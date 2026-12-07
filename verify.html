@@ -45,14 +45,16 @@ input[type=email]{direction:ltr;text-align:start}
 <div class="rs"><span data-k="noc"></span> <button type="button" id="rsb"></button></div>
 <div class="ok" id="ok" role="status"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-7"/></svg><span data-k="sent"></span></div></form>
 <div id="done"><div class="ico" style="background:#16a34a22"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></div>
-<div class="title" data-k="dt"></div><div class="sub" data-k="ds"></div><button class="btn gold go" id="bk3" data-k="lg"></button></div><div id="note" data-k="note"></div></div></main></div><script>const WAIT=60;const $=i=>document.getElementById(i);let L='ar';
+<div class="title" data-k="dt"></div><div class="sub" data-k="ds"></div><button class="btn gold go" id="bk3" data-k="lg"></button></div><div id="note" data-k="note"></div></div></main></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script>const WAIT=60;const $=i=>document.getElementById(i);let L='ar';
 const toLogin=()=>location.href='login.html';
 function base(t){document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';document.querySelectorAll('[data-k]').forEach(e=>e.innerHTML=t[e.dataset.k]);document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);$('lang').textContent=L=='ar'?'English':'العربية';$('arr').textContent=L=='ar'?'→':'←'}
 function fill(id,arr,t){const s=$(id),v=s.value;s.innerHTML=`<option value="">${t.pick}</option>`+arr.map((a,i)=>`<option value="${i}">${a[L=='ar'?0:1]}</option>`).join('')+(id=='yr'?'':`<option value="other">${t.other}</option>`);s.value=v}
 function freeBox(a,b){$(a).onchange=()=>{const on=$(a).value=='other';$(b).classList.toggle('show',on);$(b).required=on}}
 
-const T={ar:{back:"رجوع",h1:'تحقق من <span>بريدك</span>',sp:"أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى بريدك.",t:"أدخل رمز التحقق",s:"أرسلنا رمزاً من 6 أرقام إلى",ver:"تحقق",noc:"لم يصلك الرمز؟",rs:"إعادة الإرسال",rsin:"إعادة الإرسال بعد",sec:"ث",bad:"الرمز غير صحيح، حاول مرة أخرى",dt:"تم التحقق من بريدك",ds:"حسابك جاهز الآن.",lg:"تسجيل الدخول",sent:"تم إرسال رمز جديد إلى بريدك بنجاح",note:"الربط بقاعدة البيانات لم يتم بعد — هذا عرض للتصميم فقط. (للتجربة الرمز الصحيح: 123456)"},
-en:{back:"Back",h1:'Verify your <span>email</span>',sp:"Enter the 6-digit code we sent to your email.",t:"Enter verification code",s:"We sent a 6-digit code to",ver:"Verify",noc:"Did not get the code?",rs:"Resend",rsin:"Resend in",sec:"s",bad:"Incorrect code, please try again",dt:"Email verified",ds:"Your account is ready.",lg:"Log in",sent:"A new code was sent to your email successfully",note:"Database not connected yet — design preview only. (Test code: 123456)"}};
+const T={ar:{back:"رجوع",h1:'تحقق من <span>بريدك</span>',sp:"أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى بريدك.",t:"أدخل رمز التحقق",s:"أرسلنا رمزاً من 6 أرقام إلى",ver:"تحقق",noc:"لم يصلك الرمز؟",rs:"إعادة الإرسال",rsin:"إعادة الإرسال بعد",sec:"ث",bad:"الرمز غير صحيح، حاول مرة أخرى",exp:"انتهت صلاحية الرمز، اطلب رمزاً جديداً",many:"محاولات كثيرة، اطلب رمزاً جديداً",dt:"تم التحقق من بريدك",ds:"حسابك جاهز الآن.",lg:"تسجيل الدخول",sent:"تم إرسال رمز جديد إلى بريدك بنجاح",note:"الرمز صالح لفترة قصيرة، وإذا انتهت صلاحيته اطلب رمزاً جديداً.",check:"جارٍ التحقق…"},
+en:{back:"Back",h1:'Verify your <span>email</span>',sp:"Enter the 6-digit code we sent to your email.",t:"Enter verification code",s:"We sent a 6-digit code to",ver:"Verify",noc:"Did not get the code?",rs:"Resend",rsin:"Resend in",sec:"s",bad:"Incorrect code, please try again",exp:"This code has expired, request a new one",many:"Too many attempts, request a new code",dt:"Email verified",ds:"Your account is ready.",lg:"Log in",sent:"A new code was sent to your email successfully",note:"The code expires soon; request a new one if it expires.",check:"Verifying…"}};
 let left=WAIT,tm,okt;
 function mask(e){const m=(e||'').match(/^([^@]+)@([^.]+)(\..+)$/);if(!m)return 'a***@g****.com';return m[1][0]+'***@'+m[2][0]+'****'+m[3]}
 $('em').textContent=mask(new URLSearchParams(location.search).get('e'));
@@ -64,7 +66,46 @@ x.onpaste=e=>{e.preventDefault();const d=(e.clipboardData.getData('text')||'').r
 function rb(){const b=$('rsb');b.disabled=left>0;b.textContent=left>0?`${T[L].rsin} ${left} ${T[L].sec}`:T[L].rs}
 function start(){left=WAIT;rb();clearInterval(tm);tm=setInterval(()=>{left--;rb();if(left<=0)clearInterval(tm)},1000)}
 function r(){base(T[L]);rb()}$('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};
-$('rsb').onclick=()=>{bx.forEach(x=>x.value='');$('err').textContent='';o.classList.remove('bad');bx[0].focus();start();$('ok').classList.add('show');clearTimeout(okt);okt=setTimeout(()=>$('ok').classList.remove('show'),4000)};
+async function sendCode(email){
+  try{
+    const r=await window.forumAuth.auth.resend({type:'signup',email});
+    if(r.error) return {ok:false,error:r.error.message||'send_failed'};
+    return {ok:true};
+  }catch(e){return {ok:false,error:'network'};}
+}
+async function verifyCode(email,code){
+  try{
+    const r=await window.forumAuth.auth.verifyOtp({email,token:code,type:'signup'});
+    if(r.error){
+      const m=(r.error.message||'').toLowerCase();
+      return {ok:false,error:m.indexOf('expired')!==-1?'code_expired':'invalid'};
+    }
+    return {ok:true};
+  }catch(e){return {ok:false,error:'network'};}
+}
+$('rsb').onclick=async ()=>{
+  bx.forEach(x=>x.value='');$('err').textContent='';o.classList.remove('bad');bx[0].focus();
+  const email=new URLSearchParams(location.search).get('e')||'';
+  const res=await sendCode(email);
+  if(!res.ok){$('err').textContent=L==='ar'?'تعذر إرسال الرمز، حاول مرة أخرى':'Could not send the code, please try again';return;}
+  start();$('ok').classList.add('show');clearTimeout(okt);okt=setTimeout(()=>$('ok').classList.remove('show'),4000)};
 $('back').onclick=()=>history.length>1?history.back():toLogin();$('bk3').onclick=toLogin;
-$('f').onsubmit=e=>{e.preventDefault();const c=bx.map(x=>x.value).join('');if(c!=='123456'){o.classList.add('bad');$('ok').classList.remove('show');$('err').textContent=T[L].bad;return}$('f').style.display='none';$('done').style.display='block'};
+$('f').onsubmit=async e=>{
+  e.preventDefault();
+  const c=bx.map(x=>x.value).join('');
+  if(c.length!==6){o.classList.add('bad');$('ok').classList.remove('show');$('err').textContent=T[L].bad;return;}
+  $('err').textContent=T[L].check||'';
+  const email=new URLSearchParams(location.search).get('e')||'';
+  const res=await verifyCode(email,c);
+  if(!res.ok){o.classList.add('bad');$('ok').classList.remove('show');$('err').textContent=res.error==='code_expired'?(T[L].exp||T[L].bad):res.error==='too_many_attempts'?(T[L].many||T[L].bad):T[L].bad;return;}
+  if(window.forumAuth){
+    const u=await window.forumAuth.auth.getUser();
+    const user=u&&u.data&&u.data.user, md=(user&&user.user_metadata)||{};
+    if(user&&user.id){
+      await window.forumAuth.from('profiles').upsert({id:user.id,display_name:md.display_name||'',university:md.university||null,major:md.major||null,academic_year:md.academic_year||null},{onConflict:'id'});
+    }
+  }
+  $('err').textContent='';
+  $('f').style.display='none';$('done').style.display='block';
+};
 r();start();</script></body></html>

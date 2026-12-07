@@ -34,17 +34,37 @@ input[type=email]{direction:ltr;text-align:start}
 <svg class="deco" viewBox="0 0 800 120" preserveAspectRatio="none" height="90"><path d="M0 60 Q200 10 400 55 T800 40 V120 H0z" fill="#ffffff14"/><path d="M0 85 Q200 45 400 80 T800 70 V120 H0z" fill="#d4a53333"/></svg></aside><main class="main"><div class="card">
 <form id="f"><div class="ico"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#d4a533" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4M12 15v2"/></svg></div>
 <div class="title" data-k="t"></div><div class="sub" data-k="s"></div>
-<label data-k="em"></label><input type="email" required autocomplete="email" placeholder="name@example.com">
+<label data-k="em"></label><input id="e" type="email" required autocomplete="email" placeholder="name@example.com">
+<div class="err" id="err"></div>
 <button class="btn gold go" data-k="send"></button><button type="button" class="lnk" id="bk2" data-k="bk2"></button></form>
 <div id="done"><div class="ico"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></div>
-<div class="title" data-k="dt"></div><div class="sub" data-k="ds"></div><button class="btn gold go" id="bk3" data-k="bk2"></button></div><div id="note" data-k="note"></div></div></main></div><script>const $=i=>document.getElementById(i);let L='ar';
+<div class="title" data-k="dt"></div><div class="sub" data-k="ds"></div><button class="btn gold go" id="bk3" data-k="bk2"></button></div><div id="note" data-k="note"></div></div></main></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script>const $=i=>document.getElementById(i);let L='ar';
 const toLogin=()=>location.href='login.html';
 function base(t){document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';document.querySelectorAll('[data-k]').forEach(e=>e.innerHTML=t[e.dataset.k]);document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);$('lang').textContent=L=='ar'?'English':'العربية';$('arr').textContent=L=='ar'?'→':'←'}
 function fill(id,arr,t){const s=$(id),v=s.value;s.innerHTML=`<option value="">${t.pick}</option>`+arr.map((a,i)=>`<option value="${i}">${a[L=='ar'?0:1]}</option>`).join('')+(id=='yr'?'':`<option value="other">${t.other}</option>`);s.value=v}
 function freeBox(a,b){$(a).onchange=()=>{const on=$(a).value=='other';$(b).classList.toggle('show',on);$(b).required=on}}
 
-const T={ar:{back:"رجوع",h1:'استعادة <span>كلمة المرور</span>',sp:"أدخل بريدك الإلكتروني وسنرسل لك رابطاً لتعيين كلمة مرور جديدة.",t:"نسيت كلمة المرور؟",s:"لا مشكلة. اكتب البريد الذي سجلت به وسنرسل لك رابط الاستعادة.",em:"البريد الإلكتروني",send:"إرسال رابط الاستعادة",bk2:"العودة إلى تسجيل الدخول",dt:"تحقق من بريدك",ds:"إذا كان هذا البريد مسجلاً لدينا، فقد أرسلنا إليه رابطاً لإعادة تعيين كلمة المرور. تفقد صندوق الوارد والرسائل غير المرغوبة.",note:"الربط بقاعدة البيانات لم يتم بعد — هذا عرض للتصميم فقط."},
-en:{back:"Back",h1:'Reset your <span>password</span>',sp:"Enter your email and we will send you a link to set a new password.",t:"Forgot your password?",s:"No problem. Enter the email you signed up with and we will send a reset link.",em:"Email",send:"Send reset link",bk2:"Back to log in",dt:"Check your email",ds:"If this email is registered with us, we have sent it a link to reset your password. Check your inbox and spam folder.",note:"Database not connected yet — design preview only."}};
+const T={ar:{back:"رجوع",h1:'استعادة <span>كلمة المرور</span>',sp:"أدخل بريدك الإلكتروني وسنرسل لك رابطاً لتعيين كلمة مرور جديدة.",t:"نسيت كلمة المرور؟",s:"لا مشكلة. اكتب البريد الذي سجلت به وسنرسل لك رابط الاستعادة.",em:"البريد الإلكتروني",send:"إرسال رابط الاستعادة",bk2:"العودة إلى تسجيل الدخول",dt:"تحقق من بريدك",ds:"إذا كان هذا البريد مسجلاً لدينا، فقد أرسلنا إليه رابطاً لإعادة تعيين كلمة المرور. تفقد صندوق الوارد والرسائل غير المرغوبة.",note:""},
+en:{back:"Back",h1:'Reset your <span>password</span>',sp:"Enter your email and we will send you a link to set a new password.",t:"Forgot your password?",s:"No problem. Enter the email you signed up with and we will send a reset link.",em:"Email",send:"Send reset link",bk2:"Back to log in",dt:"Check your email",ds:"If this email is registered with us, we have sent it a link to reset your password. Check your inbox and spam folder.",note:""}};
 function r(){base(T[L])}$('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};
 $('back').onclick=toLogin;$('bk2').onclick=toLogin;$('bk3').onclick=toLogin;
-$('f').onsubmit=e=>{e.preventDefault();$('f').style.display='none';$('done').style.display='block'};r();</script></body></html>
+function errMsg(err){
+  const m=(err&&err.message)||'';
+  if(/rate limit/i.test(m)) return L==='ar'?'أرسلنا روابط كثيرة، انتظر قليلاً ثم حاول':'Too many links sent, wait a bit and try again';
+  if(/invalid format|invalid email/i.test(m)) return L==='ar'?'صيغة البريد الإلكتروني غير صحيحة':'Invalid email format';
+  return L==='ar'?'حدث خطأ، حاول مرة أخرى':'Something went wrong, please try again';
+}
+$('f').onsubmit=async e=>{
+  e.preventDefault();
+  const em=$('e').value.trim(), btn=e.target.querySelector('.go');
+  $('err').textContent=L==='ar'?'جارٍ إرسال الرابط…':'Sending the link…';
+  btn.disabled=true;
+  if(!window.forumAuth){$('err').textContent=L==='ar'?'تعذر الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى':'Could not reach the server, check your connection and try again';btn.disabled=false;return;}
+  const res=await window.forumAuth.auth.resetPasswordForEmail(em,{redirectTo:'https://sudanese-university-students-forum-shileydavisgp186-8092.vercel.app/reset.html'});
+  btn.disabled=false;
+  if(res.error){$('err').textContent=errMsg(res.error);return;}
+  $('err').textContent='';
+  $('f').style.display='none';$('done').style.display='block';
+};r();</script></body></html>

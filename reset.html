@@ -37,16 +37,41 @@ input[type=email]{direction:ltr;text-align:start}
 <label data-k="p1"></label><input id="a" type="password" required minlength="6" autocomplete="new-password">
 <label data-k="p2"></label><input id="b" type="password" required minlength="6" autocomplete="new-password">
 <div class="err" id="err"></div><button class="btn gold go" data-k="save"></button></form>
+<div id="bad" style="display:none;text-align:center"><div class="ico"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg></div>
+<div class="title" data-k="bt"></div><div class="sub" data-k="bs"></div><button class="btn gold go" onclick="location.href='forgot.html'" data-k="bkf"></button></div>
 <div id="done"><div class="ico"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></div>
-<div class="title" data-k="dt"></div><div class="sub" data-k="ds"></div><button class="btn gold go" id="bk3" data-k="lg"></button></div><div id="note" data-k="note"></div></div></main></div><script>const $=i=>document.getElementById(i);let L='ar';
+<div class="title" data-k="dt"></div><div class="sub" data-k="ds"></div><button class="btn gold go" id="bk3" data-k="lg"></button></div><div id="note" data-k="note"></div></div></main></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script>const $=i=>document.getElementById(i);let L='ar';
 const toLogin=()=>location.href='login.html';
 function base(t){document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';document.querySelectorAll('[data-k]').forEach(e=>e.innerHTML=t[e.dataset.k]);document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);$('lang').textContent=L=='ar'?'English':'العربية';$('arr').textContent=L=='ar'?'→':'←'}
 function fill(id,arr,t){const s=$(id),v=s.value;s.innerHTML=`<option value="">${t.pick}</option>`+arr.map((a,i)=>`<option value="${i}">${a[L=='ar'?0:1]}</option>`).join('')+(id=='yr'?'':`<option value="other">${t.other}</option>`);s.value=v}
 function freeBox(a,b){$(a).onchange=()=>{const on=$(a).value=='other';$(b).classList.toggle('show',on);$(b).required=on}}
 
-const T={ar:{back:"رجوع",h1:'كلمة مرور <span>جديدة</span>',sp:"اختر كلمة مرور جديدة لحسابك في المنتدى.",t:"تعيين كلمة مرور جديدة",s:"اكتب كلمة المرور الجديدة مرتين للتأكيد (6 أحرف على الأقل).",p1:"كلمة المرور الجديدة",p2:"تأكيد كلمة المرور",save:"حفظ كلمة المرور",mis:"كلمتا المرور غير متطابقتين",dt:"تم تغيير كلمة المرور",ds:"يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.",lg:"تسجيل الدخول",note:"الربط بقاعدة البيانات لم يتم بعد — هذا عرض للتصميم فقط."},
-en:{back:"Back",h1:'Set a <span>new</span> password',sp:"Choose a new password for your forum account.",t:"Set a new password",s:"Type the new password twice to confirm (at least 6 characters).",p1:"New password",p2:"Confirm password",save:"Save password",mis:"Passwords do not match",dt:"Password changed",ds:"You can now log in with your new password.",lg:"Log in",note:"Database not connected yet — design preview only."}};
+const T={ar:{back:"رجوع",h1:'كلمة مرور <span>جديدة</span>',sp:"اختر كلمة مرور جديدة لحسابك في المنتدى.",t:"تعيين كلمة مرور جديدة",s:"اكتب كلمة المرور الجديدة مرتين للتأكيد (6 أحرف على الأقل).",p1:"كلمة المرور الجديدة",p2:"تأكيد كلمة المرور",save:"حفظ كلمة المرور",mis:"كلمتا المرور غير متطابقتين",short:"كلمة المرور 6 أحرف على الأقل",bt:"الرابط غير صالح أو منتهي الصلاحية، اطلب رابطاً جديداً",bs:"إذا انتهت صلاحية الرابط أو استُخدم من قبل، اطلب رابط استعادة جديد من صفحة نسيت كلمة المرور.",bkf:"طلب رابط جديد",dt:"تم تغيير كلمة المرور",ds:"يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.",lg:"تسجيل الدخول",note:""},
+en:{back:"Back",h1:'Set a <span>new</span> password',sp:"Choose a new password for your forum account.",t:"Set a new password",s:"Type the new password twice to confirm (at least 6 characters).",p1:"New password",p2:"Confirm password",save:"Save password",mis:"Passwords do not match",short:"Password must be at least 6 characters",bt:"This link is invalid or expired, request a new one",bs:"If the link expired or was already used, request a new reset link from the forgot password page.",bkf:"Request a new link",dt:"Password changed",ds:"You can now log in with your new password.",lg:"Log in",note:""}};
 function r(){base(T[L]);if($('err').textContent)$('err').textContent=T[L].mis}$('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};
 $('back').onclick=toLogin;$('bk3').onclick=toLogin;
-$('f').onsubmit=e=>{e.preventDefault();if($('a').value!==$('b').value){$('err').textContent=T[L].mis;$('b').classList.add('bad');return}$('f').style.display='none';$('done').style.display='block'};
+(async()=>{
+  let session=null;
+  if(window.forumAuth){
+    const res=await window.forumAuth.auth.getSession();
+    session=res.data&&res.data.session;
+  }
+  if(!session){$('f').style.display='none';$('bad').style.display='block';}
+})();
+$('f').onsubmit=async e=>{
+  e.preventDefault();
+  if($('a').value!==$('b').value){$('err').textContent=T[L].mis;$('b').classList.add('bad');return;}
+  if($('a').value.length<6){$('err').textContent=T[L].short;$('b').classList.add('bad');return;}
+  const btn=e.target.querySelector('.go');
+  $('err').textContent=L==='ar'?'جارٍ حفظ كلمة المرور…':'Saving your password…';
+  btn.disabled=true;
+  if(!window.forumAuth){$('err').textContent=L==='ar'?'تعذر الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى':'Could not reach the server, check your connection and try again';btn.disabled=false;return;}
+  const res=await window.forumAuth.auth.updateUser({password:$('a').value});
+  btn.disabled=false;
+  if(res.error){$('err').textContent=L==='ar'?'تعذر حفظ كلمة المرور، حاول مرة أخرى':'Could not save the password, please try again';return;}
+  $('err').textContent='';
+  $('f').style.display='none';$('done').style.display='block';
+};
 $('b').oninput=()=>{$('err').textContent='';$('b').classList.remove('bad')};r();</script></body></html>

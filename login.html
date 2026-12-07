@@ -41,29 +41,95 @@ form{display:none}form.on{display:block}</style></head><body><div class="top"><b
 <svg class="deco" viewBox="0 0 800 120" preserveAspectRatio="none" height="90"><path d="M0 60 Q200 10 400 55 T800 40 V120 H0z" fill="#ffffff14"/><path d="M0 85 Q200 45 400 80 T800 70 V120 H0z" fill="#d4a53333"/></svg></aside><main class="main"><div class="card">
 <div class="tabs"><button id="t1" class="on" data-k="tl"></button><button id="t2" data-k="tr"></button></div>
 <form id="f1" class="on"><div class="title" data-k="lt"></div><div class="sub" data-k="ls"></div>
-<label data-k="em"></label><input type="email" required autocomplete="email" placeholder="name@example.com"><label data-k="pw"></label><input type="password" required autocomplete="current-password">
+<label data-k="em"></label><input id="e1" type="email" required autocomplete="email" placeholder="name@example.com"><label data-k="pw"></label><input id="p1" type="password" required autocomplete="current-password">
 <div class="links"><a class="forgot" href="forgot.html" data-k="fg"></a><a class="forgot" href="find-email.html" data-k="fe"></a></div>
 <button class="btn gold go" data-k="lbtn"></button></form>
 <form id="f2"><div class="title" data-k="rt"></div><div class="sub" data-k="rs"></div>
-<label data-k="fn"></label><input required>
+<label data-k="fn"></label><input id="nm" required>
 <label data-k="mj"></label><select id="mj" required></select><input id="mjx" class="free" data-ph="mjx">
 <label data-k="uv"></label><select id="uv" required></select><input id="uvx" class="free" data-ph="uvx">
 <label data-k="yr"></label><select id="yr" required></select>
 <label data-k="em"></label><input id="e2" type="email" required autocomplete="email" placeholder="name@example.com">
-<label data-k="pw"></label><input type="password" required minlength="6" autocomplete="new-password">
-<button class="btn gold go" data-k="rbtn"></button></form><div id="msg"></div></div></main></div><script>const D={"u": [["جامعة الخرطوم", "University of Khartoum"], ["جامعة النيلين", "Alneelain University"], ["جامعة السودان للعلوم والتكنولوجيا", "Sudan University of Science and Technology"], ["جامعة أم درمان الإسلامية", "Omdurman Islamic University"], ["جامعة أم درمان الأهلية", "Omdurman Ahlia University"], ["جامعة الجزيرة", "University of Gezira"], ["جامعة الأحفاد للبنات", "Ahfad University for Women"], ["جامعة الإمام المهدي", "Imam Almahdi University"], ["جامعة كردفان", "University of Kordofan"], ["جامعة بحري", "University of Bahri"], ["جامعة الفاشر", "University of Al-Fashir"], ["جامعة دنقلا", "University of Dongola"], ["جامعة البحر الأحمر", "Red Sea University"], ["جامعة القضارف", "University of Gadarif"], ["جامعة سنار", "Sinnar University"], ["جامعة شندي", "University of Shendi"], ["جامعة وادي النيل", "University of Wadi Elneel"], ["جامعة الزعيم الأزهري", "Alzaiem Alazhari University"], ["جامعة الرباط الوطني", "Al-Ribat National University"], ["جامعة العلوم الطبية والتكنولوجيا", "University of Medical Sciences and Technology"]], "m": [["الهندسة والتكنولوجيا", "Engineering & Technology"], ["الطب والعلوم الصحية", "Medicine & Health Sciences"], ["العلوم", "Sciences"], ["الحاسوب وتقانة المعلومات", "Computing & IT"], ["الدراسات التجارية والإدارة", "Business & Management"], ["القانون", "Law"], ["الآداب واللغات", "Arts & Languages"], ["التربية", "Education"], ["الزراعة والموارد الطبيعية", "Agriculture & Natural Resources"], ["الفنون والإعلام", "Arts & Media"]], "y": [["الأولى", "First year"], ["الثانية", "Second year"], ["الثالثة", "Third year"], ["الرابعة", "Fourth year"], ["الخامسة", "Fifth year"], ["السادسة", "Sixth year"], ["خريج", "Graduate"], ["دراسات عليا", "Postgraduate"]]};const $=i=>document.getElementById(i);let L='ar';
+<label data-k="pw"></label><input id="p2" type="password" required minlength="6" autocomplete="new-password">
+<button class="btn gold go" data-k="rbtn"></button></form><div id="msg"></div></div></main></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script>const D={"u": [["جامعة الخرطوم", "University of Khartoum"], ["جامعة النيلين", "Alneelain University"], ["جامعة السودان للعلوم والتكنولوجيا", "Sudan University of Science and Technology"], ["جامعة أم درمان الإسلامية", "Omdurman Islamic University"], ["جامعة أم درمان الأهلية", "Omdurman Ahlia University"], ["جامعة الجزيرة", "University of Gezira"], ["جامعة الأحفاد للبنات", "Ahfad University for Women"], ["جامعة الإمام المهدي", "Imam Almahdi University"], ["جامعة كردفان", "University of Kordofan"], ["جامعة بحري", "University of Bahri"], ["جامعة الفاشر", "University of Al-Fashir"], ["جامعة دنقلا", "University of Dongola"], ["جامعة البحر الأحمر", "Red Sea University"], ["جامعة القضارف", "University of Gadarif"], ["جامعة سنار", "Sinnar University"], ["جامعة شندي", "University of Shendi"], ["جامعة وادي النيل", "University of Wadi Elneel"], ["جامعة الزعيم الأزهري", "Alzaiem Alazhari University"], ["جامعة الرباط الوطني", "Al-Ribat National University"], ["جامعة العلوم الطبية والتكنولوجيا", "University of Medical Sciences and Technology"]], "m": [["الهندسة والتكنولوجيا", "Engineering & Technology"], ["الطب والعلوم الصحية", "Medicine & Health Sciences"], ["العلوم", "Sciences"], ["الحاسوب وتقانة المعلومات", "Computing & IT"], ["الدراسات التجارية والإدارة", "Business & Management"], ["القانون", "Law"], ["الآداب واللغات", "Arts & Languages"], ["التربية", "Education"], ["الزراعة والموارد الطبيعية", "Agriculture & Natural Resources"], ["الفنون والإعلام", "Arts & Media"]], "y": [["الأولى", "First year"], ["الثانية", "Second year"], ["الثالثة", "Third year"], ["الرابعة", "Fourth year"], ["الخامسة", "Fifth year"], ["السادسة", "Sixth year"], ["خريج", "Graduate"], ["دراسات عليا", "Postgraduate"]]};const $=i=>document.getElementById(i);let L='ar';
 const toLogin=()=>location.href='login.html';
 function base(t){document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';document.querySelectorAll('[data-k]').forEach(e=>e.innerHTML=t[e.dataset.k]);document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);$('lang').textContent=L=='ar'?'English':'العربية';$('arr').textContent=L=='ar'?'→':'←'}
 function fill(id,arr,t){const s=$(id),v=s.value;s.innerHTML=`<option value="">${t.pick}</option>`+arr.map((a,i)=>`<option value="${i}">${a[L=='ar'?0:1]}</option>`).join('')+(id=='yr'?'':`<option value="other">${t.other}</option>`);s.value=v}
 function freeBox(a,b){$(a).onchange=()=>{const on=$(a).value=='other';$(b).classList.toggle('show',on);$(b).required=on}}
 
-const T={ar:{back:"رجوع",h1:'أهلاً بك في منتدى <span>طلاب</span> الجامعات السودانية',sp:"مجتمع مستقل مفتوح لكل طلاب الجامعات السودانية.",tl:"تسجيل الدخول",tr:"إنشاء حساب",lt:"مرحباً بعودتك",ls:"سجّل دخولك للمتابعة",em:"البريد الإلكتروني",pw:"كلمة المرور",fg:"نسيت كلمة المرور؟",fe:"نسيت بريدك؟",lbtn:"دخول",rt:"أنشئ حسابك",rs:"التسجيل مجاني وسهل لأي طالب",fn:"الاسم",mj:"التخصص",uv:"الجامعة",yr:"السنة الدراسية",rbtn:"إنشاء الحساب",pick:"اختر...",other:"غير موجود في القائمة — سأكتبه",mjx:"اكتب تخصصك",uvx:"اكتب اسم جامعتك",ok:"الربط بقاعدة البيانات لم يتم بعد — هذا عرض للتصميم فقط."},
-en:{back:"Back",h1:'Welcome to the Sudanese Universities <span>Students</span> Forum',sp:"An independent community open to all Sudanese university students.",tl:"Log in",tr:"Sign up",lt:"Welcome back",ls:"Log in to continue",em:"Email",pw:"Password",fg:"Forgot your password?",fe:"Forgot your email?",lbtn:"Log in",rt:"Create your account",rs:"Free and easy for any student",fn:"Full name",mj:"Major",uv:"University",yr:"Academic year",rbtn:"Create account",pick:"Select...",other:"Not in the list — I will type it",mjx:"Type your major",uvx:"Type your university name",ok:"Database not connected yet — design preview only."}};
+const T={ar:{back:"رجوع",h1:'أهلاً بك في منتدى <span>طلاب</span> الجامعات السودانية',sp:"مجتمع مستقل مفتوح لكل طلاب الجامعات السودانية.",tl:"تسجيل الدخول",tr:"إنشاء حساب",lt:"مرحباً بعودتك",ls:"سجّل دخولك للمتابعة",em:"البريد الإلكتروني",pw:"كلمة المرور",fg:"نسيت كلمة المرور؟",fe:"نسيت بريدك؟",lbtn:"دخول",rt:"أنشئ حسابك",rs:"التسجيل مجاني وسهل لأي طالب",fn:"الاسم",mj:"التخصص",uv:"الجامعة",yr:"السنة الدراسية",rbtn:"إنشاء الحساب",pick:"اختر...",other:"غير موجود في القائمة — سأكتبه",mjx:"اكتب تخصصك",uvx:"اكتب اسم جامعتك"},
+en:{back:"Back",h1:'Welcome to the Sudanese Universities <span>Students</span> Forum',sp:"An independent community open to all Sudanese university students.",tl:"Log in",tr:"Sign up",lt:"Welcome back",ls:"Log in to continue",em:"Email",pw:"Password",fg:"Forgot your password?",fe:"Forgot your email?",lbtn:"Log in",rt:"Create your account",rs:"Free and easy for any student",fn:"Full name",mj:"Major",uv:"University",yr:"Academic year",rbtn:"Create account",pick:"Select...",other:"Not in the list — I will type it",mjx:"Type your major",uvx:"Type your university name"}};
 function r(){const t=T[L];base(t);fill('mj',D.m,t);fill('uv',D.u,t);fill('yr',D.y,t)}
 function tab(n){$('t1').classList.toggle('on',n==1);$('t2').classList.toggle('on',n==2);$('f1').classList.toggle('on',n==1);$('f2').classList.toggle('on',n==2);$('msg').textContent=''}
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};
 freeBox('mj','mjx');freeBox('uv','uvx');
 $('back').onclick=()=>history.length>1?history.back():location.href='index.html';
-$('f1').onsubmit=e=>{e.preventDefault();$('msg').textContent=T[L].ok};
-$('f2').onsubmit=e=>{e.preventDefault();location.href='verify.html?e='+encodeURIComponent($('e2').value.trim())};
+function authErr(err){
+  const m=(err&&err.message)||'';
+  const map={
+    'Invalid login credentials':{ar:'البريد الإلكتروني أو كلمة المرور غير صحيحة',en:'Incorrect email or password'},
+    'Email not confirmed':{ar:'البريد غير مؤكد، تحقق من بريدك',en:'Email not confirmed, check your inbox'},
+    'User already registered':{ar:'هذا البريد مسجل من قبل، سجّل دخولك',en:'This email is already registered, please log in'},
+    'Password should be at least 6 characters':{ar:'كلمة المرور 6 أحرف على الأقل',en:'Password must be at least 6 characters'},
+    'Unable to validate email address: invalid format':{ar:'صيغة البريد الإلكتروني غير صحيحة',en:'Invalid email format'},
+    'Email rate limit exceeded':{ar:'أرسلنا رموزاً كثيرة، انتظر قليلاً ثم حاول',en:'Too many codes sent, wait a bit and try again'},
+    'Too many requests':{ar:'محاولات كثيرة، حاول لاحقاً',en:'Too many attempts, try later'},
+    'Signup is disabled':{ar:'التسجيل متوقف حالياً',en:'Sign-up is currently disabled'},
+    'User not found':{ar:'لا يوجد حساب بهذا البريد',en:'No account with this email'},
+    'too_many_requests':{ar:'أرسلنا رموزاً كثيرة، انتظر قليلاً ثم حاول',en:'Too many codes sent, wait a bit and try again'},
+    'send_failed':{ar:'تعذر إرسال الرمز، حاول مرة أخرى',en:'Could not send the code, please try again'},
+    'network':{ar:'تعذر الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى',en:'Could not reach the server, check your connection and try again'}
+  };
+  for(const k in map) if(m.indexOf(k)!==-1) return map[k][L];
+  return L==='ar'?'حدث خطأ، حاول مرة أخرى':'Something went wrong, please try again';
+}
+function noClient(){
+  $('msg').textContent=L==='ar'?'تعذر الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى':'Could not reach the server, check your connection and try again';
+  return !window.forumAuth;
+}
+$('f1').onsubmit=async e=>{
+  e.preventDefault();
+  if(noClient()) return;
+  const em=$('e1').value.trim(), pw=$('p1').value, btn=e.target.querySelector('.go');
+  $('msg').textContent=L==='ar'?'جارٍ تسجيل الدخول…':'Logging in…';
+  btn.disabled=true;
+  const res=await window.forumAuth.auth.signInWithPassword({email:em,password:pw});
+  btn.disabled=false;
+  if(res.error){
+    if(/email not confirmed/i.test(res.error.message||'')){
+      await window.forumAuth.auth.resend({type:'signup',email:em});
+      location.href='verify.html?e='+encodeURIComponent(em);
+      return;
+    }
+    $('msg').textContent=authErr(res.error);
+    return;
+  }
+  location.href='index.html';
+};
+$('f2').onsubmit=async e=>{
+  e.preventDefault();
+  if(noClient()) return;
+  const msg=$('msg');
+  const name=$('nm').value.trim();
+  const mjSel=$('mj').value, uvSel=$('uv').value;
+  const mj=mjSel==='other'?$('mjx').value.trim():(D.m[+mjSel]?D.m[+mjSel][0]:'');
+  const uv=uvSel==='other'?$('uvx').value.trim():(D.u[+uvSel]?D.u[+uvSel][0]:'');
+  const yr=D.y[+$('yr').value]?D.y[+$('yr').value][0]:'';
+  const em=$('e2').value.trim(), pw=$('p2').value, btn=e.target.querySelector('.go');
+  if(!name){msg.textContent=L==='ar'?'اكتب اسمك':"Enter your name";return;}
+  if(!mj){msg.textContent=L==='ar'?'اختر تخصصك أو اكتبه':"Choose or type your major";return;}
+  if(!uv){msg.textContent=L==='ar'?'اختر جامعتك أو اكتبها':"Choose or type your university";return;}
+  if(!yr){msg.textContent=L==='ar'?'اختر سنتك الدراسية':"Choose your academic year";return;}
+  if(pw.length<6){msg.textContent=L==='ar'?'كلمة المرور 6 أحرف على الأقل':'Password must be at least 6 characters';return;}
+  msg.textContent=L==='ar'?'جارٍ إنشاء الحساب…':'Creating your account…';
+  btn.disabled=true;
+  const res=await window.forumAuth.auth.signUp({email:em,password:pw,options:{data:{display_name:name,university:uv,major:mj,academic_year:yr}}});
+  if(res.error){btn.disabled=false;msg.textContent=authErr(res.error);return;}
+  /* signUp itself sends the confirmation email with the 6-digit code
+     (Supabase custom SMTP + {{ .Token }} in the Confirm signup template). */
+  btn.disabled=false;
+  location.href='verify.html?e='+encodeURIComponent(em);
+};
 r();</script></body></html>
