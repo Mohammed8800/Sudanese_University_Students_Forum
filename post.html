@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sudanese Universities Students Forum</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+:root{--navy:#0b1f3f;--navy2:#16315f;--gold:#d4a533;--gold2:#f0cd6e;--bg:#f5f6fa;--card:#fff;--txt:#1b2437;--mut:#6b7488}
+*{box-sizing:border-box;margin:0}body{font-family:'Tajawal','Poppins',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+html[lang=en] body{font-family:'Poppins','Tajawal',sans-serif}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2));position:sticky;top:0;z-index:5;box-shadow:0 4px 18px #0b1f3f40}
+.bar{max-width:860px;margin:auto;display:flex;align-items:center;gap:10px;padding:10px 18px}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;font-weight:800;font-size:15px;flex:1;min-width:0;text-decoration:none}
+.brand svg{flex:none;width:56px;height:56px;filter:drop-shadow(0 4px 10px #00000055)}
+.btn{border:1px solid transparent;cursor:pointer;font:inherit;font-size:14px;font-weight:700;border-radius:999px;height:40px;padding:0 18px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none}
+.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--navy);box-shadow:0 6px 16px #d4a53344}
+.ghost{background:#ffffff1a;color:#fff;border-color:#ffffff44}
+.wrap{max-width:860px;margin:auto;padding:18px}
+.post,.cm{background:var(--card);border-radius:22px;padding:22px;box-shadow:0 4px 16px #0b1f3f14}
+.who{display:flex;align-items:center;gap:12px}
+.av{width:46px;height:46px;border-radius:50%;background:var(--navy);color:var(--gold2);display:grid;place-items:center;font-weight:800;flex:none}
+.who a{font-weight:800;color:var(--navy);text-decoration:none}.who a:hover{color:var(--gold)}.who small{display:block;color:var(--mut)}
+.tag{margin-inline-start:auto;font-size:12.5px;font-weight:700;color:var(--navy2);background:#fff8e1;border:1px solid var(--gold2);border-radius:999px;padding:4px 12px;text-decoration:none;white-space:nowrap}
+.post h1{font-size:23px;font-weight:800;color:var(--navy);margin:18px 0 10px;line-height:1.5}
+.post p{line-height:2;font-size:15.5px}
+.acts{display:flex;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid #eef0f5}
+.act{border:1.5px solid #dde1ec;background:#fafbfe;color:var(--navy);font:inherit;font-weight:700;font-size:14px;height:40px;border-radius:999px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.act.on{background:#fff8e1;border-color:var(--gold)}
+h2{margin:24px 0 12px;color:var(--navy);font-size:20px;display:flex;align-items:center;gap:8px}h2:before{content:"";width:6px;height:20px;border-radius:3px;background:var(--gold)}
+.c{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #eef0f5}.c:last-child{border:0}.c .av{width:38px;height:38px;font-size:14px}
+.c p{line-height:1.9;margin-top:2px}
+textarea{width:100%;min-height:90px;border:1.5px solid #dde1ec;border-radius:16px;padding:12px 14px;font:inherit;background:#fafbfe;color:var(--txt);resize:vertical}
+textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #d4a53333}
+.send{margin-top:10px}
+#msg{text-align:center;color:#b45309;font-size:13px;margin-top:10px;min-height:18px}
+#note{font-size:12.5px;color:#b45309;text-align:center;margin-top:12px}
+@media(max-width:640px){.bar{gap:8px;padding:8px 12px}.brand{font-size:12px}.brand svg{width:44px;height:44px}.btn{height:36px;font-size:13px;padding:0 12px}.post,.cm{padding:16px}.post h1{font-size:19px}.send{width:100%}}
+</style></head><body>
+<header><div class="bar"><button class="btn ghost" id="back"><span id="arr">→</span><span data-k="back"></span></button><a class="brand" href="index.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f0cd6e"/><stop offset="1" stop-color="#c8951f"/></linearGradient></defs><path d="M32 3l25 9v20c0 15-11 24-25 29C18 56 7 47 7 32V12z" fill="#0b1f3f" stroke="url(#g)" stroke-width="3"/><path d="M32 17L13 26l19 9 19-9z" fill="url(#g)"/><path d="M20 32v8c6 5 18 5 24 0v-8l-12 5z" fill="#f0cd6e"/><path d="M51 27v10" stroke="url(#g)" stroke-width="2"/></svg></a><button class="btn ghost" id="lang">English</button></div></header>
+<div class="wrap"><article class="post" id="post"></article>
+<h2 id="ch"></h2><div class="cm"><div id="cl"></div></div>
+<h2 data-k="add"></h2><div class="cm"><textarea id="ta" data-ph="ph"></textarea><button class="btn gold send" id="snd" data-k="send"></button><div id="msg"></div></div>
+<div id="note" data-k="note"></div></div>
+<script>
+const SEC={life:["الحياة الجامعية","Campus Life"],cs:["الحاسوب وتقانة المعلومات","Computing & IT"],mkt:["بيع وشراء","Buy & Sell"]};
+const P=[{s:"life",t:["كيف أذاكر لامتحانات نهاية الفصل؟","How do you study for final exams?"],b:["اقتربت الامتحانات وأريد تنظيم وقتي. هل تفضلون المذاكرة الجماعية أم الفردية؟ وكيف توزعون المواد على الأسابيع؟ أي نصيحة ستفيدني.","Exams are close and I want to organize my time. Do you prefer group or solo study? How do you spread subjects across the weeks? Any advice helps."],a:["أحمد","Ahmed"],d:["منذ ساعتين","2 hours ago"],l:14,c:[[["سارة","Sara"],["أبدأ بالمواد الأصعب في الصباح وأترك المراجعة الخفيفة للمساء.","I start with the hardest subjects in the morning and keep light review for the evening."],["منذ ساعة","1 hour ago"]],[["محمد","Mohamed"],["المذاكرة الجماعية تنفع للأسئلة والنقاش فقط، والحفظ يكون فردياً.","Group study works for questions and discussion only; memorizing is better solo."],["منذ 40 دقيقة","40 min ago"]]]},
+{s:"cs",t:["ملخص مادة هياكل البيانات","Data structures summary"],b:["جمعت ملخصاً لأهم المواضيع: القوائم المرتبطة، المكدس، الطابور، والأشجار. من يريد إضافة أمثلة أو تصحيح أي خطأ فمرحباً به.","I put together a summary of the key topics: linked lists, stacks, queues and trees. Anyone is welcome to add examples or fix mistakes."],a:["سارة","Sara"],d:["أمس","Yesterday"],l:9,c:[[["أحمد","Ahmed"],["شكراً، الملخص مرتب جداً.","Thanks, the summary is very well organized."],["أمس","Yesterday"]]]},
+{s:"mkt",t:["كتب طب مستعملة للبيع","Used medical books for sale"],b:["أبيع مجموعة كتب طب بحالة جيدة بسعر مناسب. للاستفسار اكتب تعليقاً أو راسلني.","Selling a set of medical books in good condition at a fair price. Comment or message me for details."],a:["محمد","Mohamed"],d:["منذ 3 أيام","3 days ago"],l:3,c:[]}];
+const T={ar:{back:"رجوع",ch:"التعليقات",add:"أضف تعليقاً",ph:"اكتب تعليقك هنا...",send:"نشر التعليق",like:"إعجاب",com:"تعليق",none:"لا توجد تعليقات بعد. كن أول من يعلّق.",login:"سجّل دخولك أولاً للتعليق.",note:"الربط بقاعدة البيانات لم يتم بعد — هذا عرض للتصميم فقط. المنشور والتعليقات أمثلة تجريبية."},
+en:{back:"Back",ch:"Comments",add:"Add a comment",ph:"Write your comment here...",send:"Post comment",like:"Like",com:"Comments",none:"No comments yet. Be the first to comment.",login:"Log in first to comment.",note:"Database not connected yet — design preview only. The post and comments are sample data."}};
+const $=i=>document.getElementById(i);let L='ar',liked=false;
+const n=Math.min(Math.max((+new URLSearchParams(location.search).get('p')||1)-1,0),P.length-1),p=P[n];
+const av=(a,i)=>`<div class="av">${a[i][0]}</div>`;
+function r(){const t=T[L],i=L=='ar'?0:1;
+document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
+document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);
+document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
+$('lang').textContent=L=='ar'?'English':'العربية';$('arr').textContent=L=='ar'?'→':'←';
+document.title=p.t[i]+' | Sudanese Universities Students Forum';
+$('post').innerHTML=`<div class="who">${av(p.a,i)}<div><a href="profile.html">${p.a[i]}</a><small>${p.d[i]}</small></div><a class="tag" href="section.html?s=${p.s}">${SEC[p.s][i]}</a></div><h1>${p.t[i]}</h1><p>${p.b[i]}</p><div class="acts"><button class="act ${liked?'on':''}" id="lk">♥ ${t.like} · ${p.l+(liked?1:0)}</button><span class="act" style="cursor:default">${t.com} · ${p.c.length}</span></div>`;
+$('lk').onclick=()=>{liked=!liked;r()};
+$('ch').textContent=t.ch+' ('+p.c.length+')';
+$('cl').innerHTML=p.c.length?p.c.map(c=>`<div class="c">${av(c[0],i)}<div><a href="profile.html" style="font-weight:800;color:var(--navy);text-decoration:none">${c[0][i]}</a> <small style="color:var(--mut)">${c[2][i]}</small><p>${c[1][i]}</p></div></div>`).join(''):`<p style="color:var(--mut);text-align:center;padding:14px">${t.none}</p>`}
+$('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};
+$('back').onclick=()=>history.length>1?history.back():location.href='index.html';
+$('snd').onclick=()=>{$('msg').textContent=T[L].login;setTimeout(()=>location.href='login.html',1200)};
+r();
+</script></body></html>
