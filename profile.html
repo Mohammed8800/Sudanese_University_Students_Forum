@@ -36,33 +36,77 @@ h2{margin:24px 0 12px;color:var(--navy);font-size:20px;display:flex;align-items:
 <header><div class="bar"><button class="btn ghost" id="back"><span id="arr">→</span><span data-k="back"></span></button><a class="brand" href="index.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f0cd6e"/><stop offset="1" stop-color="#c8951f"/></linearGradient></defs><path d="M32 3l25 9v20c0 15-11 24-25 29C18 56 7 47 7 32V12z" fill="#0b1f3f" stroke="url(#g)" stroke-width="3"/><path d="M32 17L13 26l19 9 19-9z" fill="url(#g)"/><path d="M20 32v8c6 5 18 5 24 0v-8l-12 5z" fill="#f0cd6e"/><path d="M51 27v10" stroke="url(#g)" stroke-width="2"/></svg></a><button class="btn ghost" id="lang">English</button></div></header>
 <div class="wrap">
 <div class="cover"><svg viewBox="0 0 800 70" preserveAspectRatio="none"><path d="M0 35 Q200 0 400 32 T800 20 V70 H0z" fill="#ffffff14"/><path d="M0 52 Q200 25 400 50 T800 40 V70 H0z" fill="#d4a53333"/></svg></div>
-<div class="pc"><div class="top"><div class="big" id="av"></div><div class="nm"><h1 id="nm"></h1><small id="jn"></small></div><button class="btn gold" id="ed" data-k="edit"></button><button class="btn" id="mg" data-k="msg" style="background:#eef0f6;color:#0b1f3f"></button></div>
+<div class="pc"><div class="top"><div class="big" id="av"></div><div class="nm"><h1 id="nm"></h1><small id="jn"></small></div><button class="btn gold" id="ed" data-k="edit"></button><button class="btn" id="mg" data-k="msg" style="background:#eef0f6;color:#0b1f3f"></button><button class="btn" id="lg" data-k="logout" style="background:#fef2f2;color:#dc2626"></button></div>
 <p class="bio" id="bio"></p>
 <div class="stats"><div class="stat"><b id="s1"></b><span data-k="posts"></span></div><div class="stat"><b id="s2"></b><span data-k="comments"></span></div><div class="stat"><b id="s3"></b><span data-k="likes"></span></div></div></div>
 <h2 data-k="sd"></h2><div class="info" id="info"></div><div class="pn" data-k="pn"></div>
 <h2 data-k="posts"></h2><div class="list" id="list"></div>
 <div id="note" data-k="note"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
 <script>
 const U={1:{n:["أحمد","Ahmed"],u:["جامعة الخرطوم","University of Khartoum"],m:["الهندسة والتكنولوجيا","Engineering & Technology"],y:["الثالثة","Third year"],j:["أكتوبر 2026","October 2026"],bio:["طالب هندسة أحب المذاكرة الجماعية وتبادل الملخصات.","Engineering student who enjoys group study and sharing summaries."],c:5,l:21,p:[1]},
 2:{n:["سارة","Sara"],u:["جامعة النيلين","Alneelain University"],m:["الحاسوب وتقانة المعلومات","Computing & IT"],y:["الرابعة","Fourth year"],j:["سبتمبر 2026","September 2026"],bio:["أهتم بالبرمجة وهياكل البيانات وأشارك ملخصاتي مع الجميع.","Interested in programming and data structures, and I share my summaries with everyone."],c:9,l:34,p:[2]},
 3:{n:["محمد","Mohamed"],u:["جامعة العلوم الطبية والتكنولوجيا","University of Medical Sciences and Technology"],m:["الطب والعلوم الصحية","Medicine & Health Sciences"],y:["الخامسة","Fifth year"],j:["نوفمبر 2026","November 2026"],bio:["طالب طب، أساعد زملائي في المراجع والكتب.","Medical student helping classmates with references and books."],c:3,l:8,p:[3]}};
-const PT=[0,[["كيف أذاكر لامتحانات نهاية الفصل؟","How do you study for final exams?"],["منذ ساعتين","2 hours ago"],2],[["ملخص مادة هياكل البيانات","Data structures summary"],["أمس","Yesterday"],1],[["كتب طب مستعملة للبيع","Used medical books for sale"],["منذ 3 أيام","3 days ago"],0]];
-const T={ar:{back:"رجوع",msg:"إرسال رسالة",edit:"تعديل الملف الشخصي",posts:"المنشورات",comments:"التعليقات",likes:"الإعجابات",sd:"بيانات الطالب",pn:"هذه البيانات تظهر هنا في الملف الشخصي فقط، ولا تظهر بجانب الاسم في المنشورات.",uv:"الجامعة",mj:"التخصص",yr:"السنة الدراسية",jn:"عضو منذ",rep:"رد",none:"لا توجد منشورات بعد.",note:"الربط بقاعدة البيانات لم يتم بعد — هذا عرض للتصميم فقط. البيانات أمثلة تجريبية."},
-en:{back:"Back",msg:"Message",edit:"Edit profile",posts:"Posts",comments:"Comments",likes:"Likes",sd:"Student details",pn:"These details appear here on the profile only, never next to the name in posts.",uv:"University",mj:"Major",yr:"Academic year",jn:"Member since",rep:"replies",none:"No posts yet.",note:"Database not connected yet — design preview only. Data is sample data."}};
+let PT=[0,[["كيف أذاكر لامتحانات نهاية الفصل؟","How do you study for final exams?"],["منذ ساعتين","2 hours ago"],2],[["ملخص مادة هياكل البيانات","Data structures summary"],["أمس","Yesterday"],1],[["كتب طب مستعملة للبيع","Used medical books for sale"],["منذ 3 أيام","3 days ago"],0]];
+const T={ar:{back:"رجوع",msg:"إرسال رسالة",edit:"تعديل الملف الشخصي",logout:"تسجيل الخروج",posts:"المنشورات",comments:"التعليقات",likes:"الإعجابات",sd:"بيانات الطالب",pn:"هذه البيانات تظهر هنا في الملف الشخصي فقط، ولا تظهر بجانب الاسم في المنشورات.",uv:"الجامعة",mj:"التخصص",yr:"السنة الدراسية",jn:"عضو منذ",rep:"رد",none:"لا توجد منشورات بعد.",note:"هذا ملف تجريبي ببيانات أمثلة، وليس ملفاً حقيقياً."},
+en:{back:"Back",msg:"Message",edit:"Edit profile",logout:"Log out",posts:"Posts",comments:"Comments",likes:"Likes",sd:"Student details",pn:"These details appear here on the profile only, never next to the name in posts.",uv:"University",mj:"Major",yr:"Academic year",jn:"Member since",rep:"replies",none:"No posts yet.",note:"This is a sample profile with example data, not a real profile."}};
 const $=i=>document.getElementById(i);let L='ar';
-const id=+new URLSearchParams(location.search).get('u'),u=U[id]||U[1];
 const ic=d=>`<div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d4a533" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></div>`;
-function r(){const t=T[L],i=L=='ar'?0:1;
+const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const EN_M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function monthYear(iso){const d=new Date(iso);if(isNaN(d))return ['',''];return [AR_M[d.getMonth()]+' '+d.getFullYear(),EN_M[d.getMonth()]+' '+d.getFullYear()]}
+function rel(iso){const ms=Date.now()-new Date(iso).getTime();const m=Math.max(0,Math.floor(ms/60000)),h=Math.floor(m/60),d=Math.floor(h/24);
+  if(m<1)return ['الآن','Just now'];if(m<60)return ['منذ '+m+' دقيقة',''+m+' min ago'];if(h<24)return ['منذ '+h+' ساعة',''+h+' hours ago'];
+  if(d===1)return ['أمس','Yesterday'];if(d<7)return ['منذ '+d+' أيام',''+d+' days ago'];if(d<30)return ['منذ '+Math.floor(d/7)+' أسابيع',''+Math.floor(d/7)+' weeks ago'];
+  return monthYear(iso)}
+let u=null,real=false,own=false,pid=null;
+const q=new URLSearchParams(location.search).get('u');
+const SAMPLE={1:1,2:2,3:3};
+function render(){const t=T[L],i=L=='ar'?0:1;
 document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
 document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);
 $('lang').textContent=L=='ar'?'English':'العربية';$('arr').textContent=L=='ar'?'→':'←';
+$('ed').style.display=own?'':'none';$('mg').style.display=(own||!u)?'none':'';$('lg').style.display=own?'':'none';
+if(!u)return;
 document.title=u.n[i]+' | Sudanese Universities Students Forum';
-$('av').textContent=u.n[i][0];$('nm').textContent=u.n[i];$('jn').textContent=t.jn+' '+u.j[i];$('bio').textContent=u.bio[i];
+$('av').textContent=(u.n[i]||'?')[0];$('nm').textContent=u.n[i];$('jn').textContent=t.jn+' '+u.j[i];
+$('bio').textContent=u.bio[i]||'';$('bio').style.display=u.bio[i]?'':'none';
 $('s1').textContent=u.p.length;$('s2').textContent=u.c;$('s3').textContent=u.l;
 $('info').innerHTML=[[t.uv,u.u[i],"M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5"],[t.mj,u.m[i],"M4 5h7a3 3 0 013 3v12a2 2 0 00-2-2H4zM20 5h-7"],[t.yr,u.y[i],"M5 4h14v16H5zM9 9h6M9 13h6"]].map(x=>`<div class="it">${ic(x[2])}<div><small>${x[0]}</small><b>${x[1]}</b></div></div>`).join('');
-$('list').innerHTML=u.p.length?u.p.map(k=>{const p=PT[k];return `<div class="row" onclick="location.href='post.html?p=${k}'"><div class="tt"><b>${p[0][i]}</b><small>${p[1][i]}</small></div><div class="rep"><b>${p[2]}</b><small>${t.rep}</small></div></div>`}).join(''):`<div class="empty">${t.none}</div>`}
-$('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};
+$('list').innerHTML=u.p.length?u.p.map(k=>{const p=PT[k];const id=p[3]||k;return `<div class="row" onclick="location.href='post.html?p=${id}'"><div class="tt"><b>${p[0][i]}</b><small>${p[1][i]}</small></div><div class="rep"><b>${p[2]}</b><small>${t.rep}</small></div></div>`}).join(''):`<div class="empty">${t.none}</div>`;
+$('note').textContent=real?'':t.note;}
+async function load(){
+  if(q&&SAMPLE[q]){const s=U[SAMPLE[q]];u={...s,p:s.p.map(k=>k-1)};PT=PT.slice(1);real=false;own=false;pid=null;render();return;}
+  if(!window.forumAuth){$('nm').textContent=L=='ar'?'تعذر الاتصال بالخادم':'Could not reach the server';render();$('note').textContent=L=='ar'?'تعذر الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى':'Could not reach the server, check your connection and try again';return;}
+  let session=null;
+  try{const r=await window.forumAuth.auth.getSession();session=r.data&&r.data.session;}catch(e){}
+  const me=session&&session.user;
+  if(q){pid=q;}
+  else if(me){pid=me.id;}
+  else{location.href='login.html';return;}
+  let prof=null;
+  try{const r=await window.forumAuth.from('profiles').select('id,display_name,university,major,academic_year,bio,created_at').eq('id',pid).maybeSingle();
+    if(!r.error&&r.data)prof=r.data;}catch(e){}
+  if(!prof&&me&&me.id===pid){const md=me.user_metadata||{};
+    prof={id:me.id,display_name:md.display_name||'',university:md.university||null,major:md.major||null,academic_year:md.academic_year||null,bio:'',created_at:me.created_at};}
+  if(!prof){$('nm').textContent=L=='ar'?'الملف غير موجود':'Profile not found';render();$('note').textContent=L=='ar'?'لم نجد ملفاً شخصياً بهذا المعرف':'No profile found with this id';return;}
+  own=!!(me&&me.id===pid);real=true;
+  let posts=[];try{const r=await window.forumAuth.from('posts').select('id,title,created_at').eq('author_id',pid).order('created_at',{ascending:false}).limit(20);posts=r.data||[];}catch(e){}
+  let cCount=0;try{const r=await window.forumAuth.from('comments').select('id',{count:'exact',head:true}).eq('author_id',pid);cCount=r.count||0;}catch(e){}
+  let likes=0,tally={};
+  if(posts.length){const ids=posts.map(x=>x.id);
+    try{const r=await window.forumAuth.from('post_likes').select('post_id').in('post_id',ids);likes=(r.data||[]).length;}catch(e){}
+    try{const r=await window.forumAuth.from('comments').select('post_id').in('post_id',ids);(r.data||[]).forEach(c=>{tally[c.post_id]=(tally[c.post_id]||0)+1;});}catch(e){}}
+  const j=monthYear(prof.created_at);
+  u={n:[prof.display_name||'—',prof.display_name||'—'],u:[prof.university||'—',prof.university||'—'],m:[prof.major||'—',prof.major||'—'],y:[prof.academic_year||'—',prof.academic_year||'—'],j:j,bio:[prof.bio||'',prof.bio||''],c:cCount,l:likes,p:posts.map((x,idx)=>idx)};
+  PT=posts.map(x=>{const r=rel(x.created_at);return [[x.title,x.title],r,tally[x.id]||0,x.id]});
+  render();}
+$('lang').onclick=()=>{L=L=='ar'?'en':'ar';render()};
 $('back').onclick=()=>history.length>1?history.back():location.href='index.html';
-$('ed').onclick=()=>location.href='login.html';$('mg').onclick=()=>location.href='chat.html?to='+(U[id]?id:1);
-r();
+$('ed').onclick=()=>location.href='login.html';
+$('mg').onclick=()=>location.href='chat.html?to='+(pid||(U[+q]?+q:1));
+$('lg').onclick=async()=>{if(window.forumAuth){try{await window.forumAuth.auth.signOut();}catch(e){}}location.href='index.html';};
+$('nm').textContent=L=='ar'?'جارٍ التحميل…':'Loading…';
+load();
 </script></body></html>

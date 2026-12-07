@@ -50,6 +50,8 @@ header{background:linear-gradient(135deg,var(--navy),var(--navy2));position:stic
 <div class="annm card annc" id="annm" style="padding:16px"></div>
 <div class="chips" id="chips"></div><div id="feed"></div><div id="note" data-k="note"></div></main>
 <aside class="rc" id="rc"></aside></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
 <script>
 const SEC=[["eng","الهندسة والتكنولوجيا","Engineering & Technology","#2563eb"],["med","الطب والعلوم الصحية","Medicine & Health Sciences","#dc2626"],["sci","العلوم","Sciences","#059669"],["cs","الحاسوب وتقانة المعلومات","Computing & IT","#7c3aed"],["bus","الدراسات التجارية والإدارة","Business & Management","#d97706"],["law","القانون","Law","#475569"],["art","الآداب واللغات","Arts & Languages","#db2777"],["edu","التربية","Education","#0891b2"],["agr","الزراعة والموارد الطبيعية","Agriculture & Natural Resources","#65a30d"],["media","الفنون والإعلام","Arts & Media","#ea580c"],["help","المساعدة الدراسية","Study Help","#0d9488"],["mkt","بيع وشراء","Buy & Sell","#ca8a04"],["lost","المفقودات والموجودات","Lost & Found","#9333ea"],["club","الأنشطة والنوادي","Activities & Clubs","#e11d48"],["jobs","وظائف ودوام جزئي","Jobs & Part-time","#1d4ed8"],["life","الحياة الجامعية","Campus Life","#16a34a"]];
 const U={1:["أحمد","Ahmed"],2:["سارة","Sara"],3:["محمد","Mohamed"]};
@@ -76,4 +78,13 @@ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{F=+b.dataset.f;r
 side(t,i);right(t,i);feed(t,i)}
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};$('q').oninput=()=>{const t=T[L];feed(t,L=='ar'?0:1)};
 r();
+/* Sidebar "Log out" signs the user out for real, then goes to the landing page. */
+document.addEventListener('click',async e=>{
+  const a=e.target.closest&&e.target.closest('.out a');
+  if(!a)return;
+  e.preventDefault();
+  if(window.forumAuth){try{await window.forumAuth.auth.signOut();}catch(_){}}
+  location.href='index.html';
+});
+
 </script><script src="nav.js"></script></body></html>
