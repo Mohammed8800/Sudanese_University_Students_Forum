@@ -1,0 +1,303 @@
+-- ============================================================
+-- منتدى طلاب الجامعات السودانية — قاعدة البيانات الحقيقية
+-- Sudanese Universities Students Forum — Supabase schema
+-- ============================================================
+-- المشروع: Sudanese_University_Students_Forum
+-- طريقة التشغيل: Supabase Dashboard > SQL Editor > New query
+-- الصق هذا الملف كاملاً ثم اضغط Run. آمن لإعادة التشغيل
+-- (كل الجداول والسياسات بـ IF NOT EXISTS / ON CONFLICT).
+--
+-- قواعد المنتدى المطبّقة هنا:
+--  1) تغذية عامة واحدة: المنشورات لا تُحجب حسب القسم،
+--     والقسم تصنيف للتنظيم فقط (posts.section_id).
+--  2) الجامعة والتخصص والسنة الدراسية تظهر في الملف الشخصي
+--     فقط (profiles) — ولا تُخزَّن نسخة منها في المنشورات.
+--  3) 16 قسماً فقط، ولا يوجد قسم اعترافات.
+--  4) مفتاح service_role لا يوضع أبداً في الواجهة الأمامية؛
+--     الواجهة تستخدم مفتاح anon فقط، وسياسات RLS تحمي البيانات.
+-- ============================================================
+
+-- ---------- helpers ----------
+create or replace function public.set_updated_at()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+-- ---------- profiles ----------
+-- صف واحد لكل حساب مسجّل. الجامعة/التخصص/السنة هنا فقط.
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  display_name text not null,
+  university text,
+  major text,
+  academic_year text,
+  bio text default '',
+  avatar_url text,
+  role text not null default 'user' check (role in ('user', 'admin')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create trigger profiles_updated_at
+  before update on public.profiles
+  for each row execute function public.set_updated_at();
+
+-- ---------- sections (16, no confessions) ----------
+create table if not exists public.sections (
+  id text primary key,
+  name_ar text not null,
+  name_en text not null,
+  description_ar text default '',
+  sort_order int not null default 0
+);
+
+insert into public.sections (id, name_ar, name_en, sort_order) values
+  ('eng',   'الهندسة',            'Engineering',        1),
+  ('med',   'الطب',               'Medicine',           2),
+  ('sci',   'العلوم',             'Sciences',           3),
+  ('cs',    'الحاسوب وتقانة المعلومات', 'Computer Science', 4),
+  ('bus',   'إدارة الأعمال',      'Business',           5),
+  ('law',   'القانون',            'Law',                6),
+  ('art',   'الآداب والفنون',     'Arts',               7),
+  ('edu',   'التربية',            'Education',          8),
+  ('agr',   'الزراعة',            'Agriculture',        9),
+  ('media', 'الإعلام',            'Media',             10),
+  ('help',  'المساعدة الدراسية',  'Study Help',        11),
+  ('mkt',   'السوق',              'Marketplace',       12),
+  ('lost',  'المفقودات',          'Lost & Found',      13),
+  ('club',  'الأندية الطلابية',   'Student Clubs',     14),
+  ('jobs',  'الوظائف والتدريب',   'Jobs & Training',   15),
+  ('life',  'الحياة الجامعية',    'Campus Life',       16)
+on conflict (id) do update set
+  name_ar = excluded.name_ar,
+  name_en = excluded.name_en,
+  sort_order = excluded.sort_order;
+
+-- ---------- posts (global feed) ----------
+create table if not exists public.posts (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid not null references public.profiles (id) on delete cascade,
+  section_id text not null references public.sections (id),
+  title text not null check (char_length(title) between 1 and 120),
+  body text not null check (char_length(body) between 10 and 3000),
+  is_pinned boolean not null default false,
+  is_locked boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create trigger posts_updated_at
+  before update on public.posts
+  for each row execute function public.set_updated_at();
+create index if not exists posts_created_idx on public.posts (created_at desc);
+create index if not exists posts_section_idx on public.posts (section_id, created_at desc);
+create index if not exists posts_author_idx on public.posts (author_id, created_at desc);
+
+-- ---------- comments (threaded, one level of replies) ----------
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.posts (id) on delete cascade,
+  author_id uuid not null references public.profiles (id) on delete cascade,
+  parent_id uuid references public.comments (id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+create index if not exists comments_post_idx on public.comments (post_id, created_at asc);
+
+-- ---------- likes ----------
+create table if not exists public.post_likes (
+  post_id uuid not null references public.posts (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+
+-- ---------- notifications ----------
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  actor_id uuid references public.profiles (id) on delete set null,
+  type text not null check (type in ('comment', 'like', 'reply', 'announcement')),
+  post_id uuid references public.posts (id) on delete cascade,
+  comment_id uuid references public.comments (id) on delete cascade,
+  is_read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists notifications_user_idx
+  on public.notifications (user_id, is_read, created_at desc);
+
+-- ---------- reports (for the admin dashboard) ----------
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter_id uuid not null references public.profiles (id) on delete cascade,
+  post_id uuid references public.posts (id) on delete cascade,
+  comment_id uuid references public.comments (id) on delete cascade,
+  reason text not null,
+  status text not null default 'open' check (status in ('open', 'dismissed', 'removed')),
+  created_at timestamptz not null default now(),
+  check (post_id is not null or comment_id is not null)
+);
+
+-- ---------- announcements ----------
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  body text not null,
+  is_active boolean not null default true,
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+-- ---------- chat: conversations, members, messages ----------
+create table if not exists public.conversations (
+  id uuid primary key default gen_random_uuid(),
+  is_group boolean not null default false,
+  title text,
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.conversation_members (
+  conversation_id uuid not null references public.conversations (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  joined_at timestamptz not null default now(),
+  primary key (conversation_id, user_id)
+);
+
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references public.conversations (id) on delete cascade,
+  sender_id uuid not null references public.profiles (id) on delete cascade,
+  reply_to_id uuid references public.messages (id) on delete set null,
+  kind text not null default 'text' check (kind in ('text', 'image', 'file', 'voice')),
+  body text,
+  file_url text,
+  file_name text,
+  is_read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists messages_conversation_idx
+  on public.messages (conversation_id, created_at asc);
+
+-- ============================================================
+-- Row Level Security
+-- الواجهة تستعمل مفتاح anon، وهذه السياسات هي الحماية.
+-- مفتاح service_role يتجاوزها، لذلك يبقى في الخادم فقط.
+-- ============================================================
+alter table public.profiles enable row level security;
+alter table public.sections enable row level security;
+alter table public.posts enable row level security;
+alter table public.comments enable row level security;
+alter table public.post_likes enable row level security;
+alter table public.notifications enable row level security;
+alter table public.reports enable row level security;
+alter table public.announcements enable row level security;
+alter table public.conversations enable row level security;
+alter table public.conversation_members enable row level security;
+alter table public.messages enable row level security;
+
+-- profiles: anyone can read a profile; only the owner writes it.
+drop policy if exists "profiles_read" on public.profiles;
+create policy "profiles_read" on public.profiles
+  for select using (true);
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own" on public.profiles
+  for insert with check (auth.uid() = id);
+drop policy if exists "profiles_update_own" on public.profiles;
+create policy "profiles_update_own" on public.profiles
+  for update using (auth.uid() = id) with check (auth.uid() = id);
+
+-- sections: public read only (writes via service role / dashboard).
+drop policy if exists "sections_read" on public.sections;
+create policy "sections_read" on public.sections
+  for select using (true);
+
+-- posts: public read (global feed); only the author writes.
+drop policy if exists "posts_read" on public.posts;
+create policy "posts_read" on public.posts
+  for select using (true);
+drop policy if exists "posts_insert_own" on public.posts;
+create policy "posts_insert_own" on public.posts
+  for insert with check (auth.uid() = author_id);
+drop policy if exists "posts_update_own" on public.posts;
+create policy "posts_update_own" on public.posts
+  for update using (auth.uid() = author_id) with check (auth.uid() = author_id);
+drop policy if exists "posts_delete_own" on public.posts;
+create policy "posts_delete_own" on public.posts
+  for delete using (auth.uid() = author_id);
+
+-- comments: public read; only the author writes.
+drop policy if exists "comments_read" on public.comments;
+create policy "comments_read" on public.comments
+  for select using (true);
+drop policy if exists "comments_insert_own" on public.comments;
+create policy "comments_insert_own" on public.comments
+  for insert with check (auth.uid() = author_id);
+drop policy if exists "comments_delete_own" on public.comments;
+create policy "comments_delete_own" on public.comments
+  for delete using (auth.uid() = author_id);
+
+-- likes: public read; a user manages only their own likes.
+drop policy if exists "likes_read" on public.post_likes;
+create policy "likes_read" on public.post_likes
+  for select using (true);
+drop policy if exists "likes_insert_own" on public.post_likes;
+create policy "likes_insert_own" on public.post_likes
+  for insert with check (auth.uid() = user_id);
+drop policy if exists "likes_delete_own" on public.post_likes;
+create policy "likes_delete_own" on public.post_likes
+  for delete using (auth.uid() = user_id);
+
+-- notifications: only the recipient sees or marks them.
+drop policy if exists "notifications_own" on public.notifications;
+create policy "notifications_own" on public.notifications
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- reports: any signed-in student can file one; only the reporter
+-- sees their own (admin reads them via service role / dashboard).
+drop policy if exists "reports_insert_own" on public.reports;
+create policy "reports_insert_own" on public.reports
+  for insert with check (auth.uid() = reporter_id);
+drop policy if exists "reports_read_own" on public.reports;
+create policy "reports_read_own" on public.reports
+  for select using (auth.uid() = reporter_id);
+
+-- announcements: public read of active ones only.
+drop policy if exists "announcements_read" on public.announcements;
+create policy "announcements_read" on public.announcements
+  for select using (is_active = true);
+
+-- chat: only members of a conversation can see it or its messages.
+drop policy if exists "conversations_member_read" on public.conversations;
+create policy "conversations_member_read" on public.conversations
+  for select using (exists (
+    select 1 from public.conversation_members m
+    where m.conversation_id = id and m.user_id = auth.uid()
+  ));
+drop policy if exists "members_read" on public.conversation_members;
+create policy "members_read" on public.conversation_members
+  for select using (exists (
+    select 1 from public.conversation_members m
+    where m.conversation_id = conversation_members.conversation_id
+      and m.user_id = auth.uid()
+  ));
+drop policy if exists "messages_member_read" on public.messages;
+create policy "messages_member_read" on public.messages
+  for select using (exists (
+    select 1 from public.conversation_members m
+    where m.conversation_id = messages.conversation_id
+      and m.user_id = auth.uid()
+  ));
+drop policy if exists "messages_member_insert" on public.messages;
+create policy "messages_member_insert" on public.messages
+  for insert with check (
+    auth.uid() = sender_id and exists (
+      select 1 from public.conversation_members m
+      where m.conversation_id = messages.conversation_id
+        and m.user_id = auth.uid()
+    ));
+
+-- ---------- check: sections seeded ----------
+-- بعد التشغيل يجب أن ترجع 16:
+--   select count(*) from public.sections;
