@@ -48,6 +48,7 @@ const S=[{"id":"eng","ar":"الهندسة والتكنولوجيا","en":"Engine
 const P=[[["كيف أبدأ في هذا المجال؟","How do I get started in this field?"],["أحمد","Ahmed"],["منذ ساعتين","2 hours ago"],12],[["ملخصات ومراجع مفيدة للفصل الدراسي","Useful summaries and references for the semester"],["سارة","Sara"],["أمس","Yesterday"],7],[["هل من يشاركني تجربته مع الامتحانات؟","Anyone willing to share their exam experience?"],["محمد","Mohamed"],["منذ 3 أيام","3 days ago"],0]];
 const T={ar:{back:"رجوع",name:"منتدى طلاب الجامعات السودانية",login:"تسجيل الدخول",home:"الرئيسية",newt:"موضوع جديد",ph:"ابحث في هذا القسم...",s1:"الأحدث",s2:"الأكثر تفاعلاً",s3:"بلا ردود",cnt:"موضوع",rep:"رد",by:"بواسطة",en:"لا توجد مواضيع مطابقة",ep:"كن أول من يكتب في هذا القسم، أو جرّب كلمات بحث أخرى.",note:"الربط بقاعدة البيانات لم يتم بعد — هذا عرض للتصميم فقط. المواضيع أمثلة تجريبية."},
 en:{back:"Back",name:"Sudanese Universities Students Forum",login:"Log in",home:"Home",newt:"New topic",ph:"Search this section...",s1:"Newest",s2:"Most active",s3:"Unanswered",cnt:"topics",rep:"replies",by:"by",en:"No matching topics",ep:"Be the first to post in this section, or try different search words.",note:"Database not connected yet — design preview only. Topics are sample data."}};
+const AU={"أحمد":1,"سارة":2,"محمد":3};
 const $=i=>document.getElementById(i);let L='ar',F=0;
 const id=new URLSearchParams(location.search).get('s'),sec=S.find(x=>x.id==id)||S[0];
 function r(){const t=T[L],i=L=='ar'?0:1;
@@ -66,7 +67,7 @@ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{F=+b.dataset.f;r
 const q=$('q').value.trim().toLowerCase();
 let d=P.filter(x=>x[4]==sec.id&&x[0][i].toLowerCase().includes(q));
 if(F==1)d=[...d].sort((a,b)=>b[3]-a[3]);if(F==2)d=d.filter(x=>!x[3]);
-$('list').innerHTML=d.length?d.map(x=>`<div class="row" onclick="location.href='post.html?p=${x[5]}'"><div class="av">${x[1][i][0]}</div><div class="tt"><b>${x[0][i]}</b><small>${t.by} ${x[1][i]} · ${x[2][i]}</small></div><div class="rep"><b>${x[3]}</b><small>${t.rep}</small></div></div>`).join(''):`<div class="empty"><b>${t.en}</b><p>${t.ep}</p><button class="btn gold" onclick="location.href='new-post.html?s='+sec.id">${t.newt}</button></div>`}
+$('list').innerHTML=d.length?d.map(x=>`<div class="row" onclick="location.href='post.html?p=${x[5]}'"><div class="av">${x[1][i][0]}</div><div class="tt"><b>${x[0][i]}</b><small>${t.by} <a href="profile.html?u=${AU[x[1][0]]}" onclick="event.stopPropagation()" style="color:var(--navy2);font-weight:700;text-decoration:none">${x[1][i]}</a> · ${x[2][i]}</small></div><div class="rep"><b>${x[3]}</b><small>${t.rep}</small></div></div>`).join(''):`<div class="empty"><b>${t.en}</b><p>${t.ep}</p><button class="btn gold" onclick="location.href='new-post.html?s='+sec.id">${t.newt}</button></div>`}
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};
 $('q').oninput=r;$('back').onclick=()=>history.length>1?history.back():location.href='index.html';
 $('lg').onclick=()=>location.href='login.html';$('nt').onclick=()=>location.href='new-post.html?s='+sec.id;

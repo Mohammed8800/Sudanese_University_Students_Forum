@@ -1,0 +1,45 @@
+/* Shared navigation for logged-in pages: header icons (desktop) + bottom tab bar (mobile) */
+(function () {
+  var P = location.pathname.split('/').pop() || 'index.html';
+  var IT = [
+    { id: 'forum.html', a: 'الرئيسية', e: 'Home', d: 'M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z' },
+    { id: 'chat.html', a: 'الرسائل', e: 'Messages', b: 2, d: 'M4 5h16v11H9l-5 4z' },
+    { id: 'new-post.html', a: 'منشور', e: 'Post', d: 'M12 5v14M5 12h14', c: 1 },
+    { id: 'notifications.html', a: 'الإشعارات', e: 'Alerts', b: 2, d: 'M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4' },
+    { id: 'profile.html', h: 'profile.html?u=1', a: 'صفحتي', e: 'Me', d: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6' }
+  ];
+  var css = '#fhd{display:flex;gap:6px;flex:none}' +
+    '#fhd a{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#ffffff1a;border:1px solid #ffffff44;text-decoration:none}' +
+    '#fhd a.on{background:linear-gradient(135deg,#f0cd6e,#d4a533);color:#0b1f3f;border-color:transparent}' +
+    '#fhd i,#fnav i{position:absolute;top:-4px;inset-inline-end:-4px;min-width:18px;height:18px;border-radius:9px;background:#dc2626;color:#fff;font:700 11px/18px sans-serif;text-align:center;padding:0 4px;font-style:normal}' +
+    '#fnav{display:none;position:fixed;inset-inline:0;bottom:0;height:62px;background:#fff;box-shadow:0 -4px 18px #0b1f3f22;z-index:4;justify-content:space-around;align-items:center;padding-bottom:env(safe-area-inset-bottom,0)}' +
+    '#fnav a{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;color:#6b7488;text-decoration:none;font:600 11px Tajawal,Poppins,sans-serif}' +
+    '#fnav a i{top:-2px;inset-inline-end:calc(50% - 22px)}' +
+    '#fnav a.on{color:#0b1f3f}#fnav a.on svg{stroke:#d4a533}' +
+    '#fnav a.c svg{background:linear-gradient(135deg,#f0cd6e,#d4a533);border-radius:50%;padding:8px;width:42px;height:42px;stroke:#0b1f3f;margin-top:-14px;box-shadow:0 6px 16px #d4a53366}' +
+    '@media(max-width:820px){#fhd{display:none}#fnav{display:flex}body{padding-bottom:62px;box-sizing:border-box}body.open #fnav{display:none}body.open{padding-bottom:0}}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  var svg = function (d) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; };
+  var link = function (x, t) {
+    return '<a href="' + (x.h || x.id) + '" class="' + (x.id == P ? 'on' : '') + (x.c ? ' c' : '') + '" data-i="' + x.id + '">' + svg(x.d) + (x.b ? '<i>' + x.b + '</i>' : '') + (t ? '<span></span>' : '') + '</a>';
+  };
+  var nav = document.createElement('nav'); nav.id = 'fnav';
+  nav.innerHTML = IT.map(function (x) { return link(x, 1); }).join('');
+  document.body.appendChild(nav);
+  var bar = document.querySelector('header .bar'), lang = document.getElementById('lang');
+  if (bar && lang && P != 'forum.html') {
+    var h = document.createElement('div'); h.id = 'fhd';
+    h.innerHTML = IT.filter(function (x) { return !x.c; }).map(function (x) { return link(x, 0); }).join('');
+    bar.insertBefore(h, lang);
+  }
+  function lab() {
+    var ar = document.documentElement.lang != 'en';
+    document.querySelectorAll('[data-i]').forEach(function (a) {
+      var x = IT.filter(function (y) { return y.id == a.dataset.i; })[0], t = ar ? x.a : x.e;
+      a.title = t; a.setAttribute('aria-label', t);
+      var s = a.querySelector('span'); if (s) s.textContent = t;
+    });
+  }
+  lab();
+  new MutationObserver(lab).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+})();

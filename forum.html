@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sudanese Universities Students Forum</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+:root{--navy:#0b1f3f;--navy2:#16315f;--gold:#d4a533;--gold2:#f0cd6e;--bg:#f5f6fa;--card:#fff;--txt:#1b2437;--mut:#6b7488}
+*{box-sizing:border-box;margin:0}body{font-family:'Tajawal','Poppins',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+html[lang=en] body{font-family:'Poppins','Tajawal',sans-serif}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2));position:sticky;top:0;z-index:5;box-shadow:0 4px 18px #0b1f3f40}
+.bar{max-width:1180px;margin:auto;display:flex;align-items:center;gap:12px;padding:10px 18px}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;font-weight:800;font-size:15px;flex:1;min-width:0;text-decoration:none}
+.brand svg{flex:none;width:56px;height:56px;filter:drop-shadow(0 4px 10px #00000055)}.brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{border:1px solid transparent;cursor:pointer;font:inherit;font-size:14px;font-weight:700;border-radius:999px;height:40px;padding:0 18px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;text-decoration:none}
+.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--navy);box-shadow:0 6px 16px #d4a53344}.ghost{background:#ffffff1a;color:#fff;border-color:#ffffff44}
+.app{max-width:1180px;margin:auto;padding:18px;display:grid;grid-template-columns:230px minmax(0,1fr) 290px;gap:18px;align-items:start}
+.card{background:var(--card);border-radius:20px;box-shadow:0 4px 16px #0b1f3f14}
+.side{position:sticky;top:94px;padding:12px}
+.me{display:flex;gap:12px;align-items:center;padding:8px;border-radius:14px;text-decoration:none;color:var(--navy);margin-bottom:6px}.me:hover{background:#fffbee}.me b{display:block}.me small{color:var(--mut)}
+.av{width:44px;height:44px;border-radius:50%;background:var(--navy);color:var(--gold2);display:grid;place-items:center;font-weight:800;flex:none}
+.mi{display:flex;gap:12px;align-items:center;padding:10px 10px;border-radius:12px;color:var(--navy);text-decoration:none;font-weight:700;font-size:14.5px}.mi:hover{background:#fffbee}.mi.on{background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--gold2)}
+.mi svg{flex:none}.mi i{margin-inline-start:auto;background:var(--gold);color:var(--navy);border-radius:10px;min-width:20px;height:20px;font:800 11.5px/20px sans-serif;text-align:center;font-style:normal;padding:0 5px}
+.sh{font-size:12.5px;color:var(--mut);font-weight:700;margin:12px 10px 4px}
+.sl{max-height:34vh;overflow-y:auto}.sl a{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;color:var(--txt);text-decoration:none;font-size:13.5px}.sl a:hover{background:#fffbee}.sl i{width:9px;height:9px;border-radius:50%;flex:none}
+.out{margin-top:8px;border-top:1px solid #eef0f5;padding-top:6px}
+.search{width:100%;height:46px;border:1.5px solid #dde1ec;border-radius:999px;padding:0 18px;font:inherit;background:#fff;color:var(--txt);margin-bottom:14px}
+.search:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #d4a53333}
+.cmp{padding:14px;margin-bottom:14px}.cmp .row{display:flex;gap:12px;align-items:center}
+.cmp .go{flex:1;text-align:start;height:46px;border-radius:999px;background:#f1f3f9;border:0;color:var(--mut);font:inherit;padding:0 18px;cursor:pointer;text-decoration:none;display:flex;align-items:center}.cmp .go:hover{background:#e8ebf4}
+.qa{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.qa a{font-size:13px;font-weight:700;color:var(--navy2);background:#fff8e1;border:1px solid var(--gold2);border-radius:999px;padding:6px 14px;text-decoration:none}
+.chips{display:inline-flex;gap:6px;background:#eef0f6;border-radius:999px;padding:4px;margin-bottom:14px}.chips button{border:0;background:none;font:inherit;font-weight:700;font-size:13.5px;height:36px;padding:0 16px;border-radius:999px;cursor:pointer;color:var(--mut)}
+.chips button.on{background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--gold2);box-shadow:0 4px 12px #0b1f3f44}
+.post{padding:18px;margin-bottom:14px}.who{display:flex;align-items:center;gap:12px}.who a.n{font-weight:800;color:var(--navy);text-decoration:none}.who a.n:hover{color:var(--gold)}.who small{display:block;color:var(--mut)}
+.tag{margin-inline-start:auto;font-size:12.5px;font-weight:700;color:var(--navy2);background:#fff8e1;border:1px solid var(--gold2);border-radius:999px;padding:4px 12px;text-decoration:none;white-space:nowrap}
+.post h3{margin:14px 0 6px;font-size:18px;line-height:1.6}.post h3 a{color:var(--navy);text-decoration:none}.post h3 a:hover{color:var(--gold)}
+.post p{line-height:1.9;color:#39435a;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.acts{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #eef0f5}
+.act{border:1.5px solid #dde1ec;background:#fafbfe;color:var(--navy);font:inherit;font-weight:700;font-size:13.5px;height:38px;border-radius:999px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}.act.on{background:#fff8e1;border-color:var(--gold)}
+.rc{display:flex;flex-direction:column;gap:14px;position:sticky;top:94px}.rc .card{padding:16px}
+.rc h4{color:var(--navy);font-size:16px;margin-bottom:10px;display:flex;align-items:center;gap:8px}.rc h4:before{content:"";width:5px;height:16px;border-radius:3px;background:var(--gold)}
+.annc{border-top:4px solid var(--gold)}.annc p{line-height:1.9;font-size:14.5px}
+.tr{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eef0f5;text-decoration:none;color:var(--txt);font-size:14px;font-weight:700}.tr:last-child{border:0}.tr:hover{color:var(--gold)}
+.tr b{width:26px;height:26px;border-radius:50%;background:var(--gold);color:var(--navy);display:grid;place-items:center;font-size:12.5px;flex:none}
+.fr{display:flex;gap:10px;align-items:center;padding:8px 0;text-decoration:none;color:var(--txt);font-weight:700;font-size:14px}.fr .av{width:36px;height:36px;font-size:14px;position:relative}.fr .av:after{content:"";position:absolute;bottom:0;inset-inline-end:0;width:10px;height:10px;border-radius:50%;background:#16a34a;border:2px solid #fff}
+.annm{display:none}.empty{padding:36px 20px;text-align:center;color:var(--mut)}
+#note{font-size:12.5px;color:#b45309;text-align:center;margin:8px 0 4px}
+@media(max-width:1020px){.app{grid-template-columns:230px minmax(0,1fr)}.rc{display:none}.annm{display:block;margin-bottom:14px}}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr);padding:12px}.side{display:none}.bar{gap:8px;padding:8px 12px}.brand svg{width:44px;height:44px}.brand{font-size:12px}.btn{height:36px;font-size:13px;padding:0 12px}.chips{display:flex}.chips button{flex:1}.post{padding:14px}.post h3{font-size:16.5px}}
+</style></head><body>
+<header><div class="bar"><a class="brand" href="forum.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f0cd6e"/><stop offset="1" stop-color="#c8951f"/></linearGradient></defs><path d="M32 3l25 9v20c0 15-11 24-25 29C18 56 7 47 7 32V12z" fill="#0b1f3f" stroke="url(#g)" stroke-width="3"/><path d="M32 17L13 26l19 9 19-9z" fill="url(#g)"/><path d="M20 32v8c6 5 18 5 24 0v-8l-12 5z" fill="#f0cd6e"/><path d="M51 27v10" stroke="url(#g)" stroke-width="2"/></svg><span data-k="name"></span></a><button class="btn ghost" id="lang">English</button></div></header>
+<div class="app">
+<aside class="card side" id="side"></aside>
+<main><input class="search" id="q" type="search" data-ph="sr">
+<div class="card cmp"><div class="row"><a class="av" href="profile.html?u=1" style="text-decoration:none">أ</a><a class="go" href="new-post.html" data-k="cm"></a></div><div class="qa"><a href="new-post.html" data-k="q1"></a><a href="new-post.html" data-k="q2"></a><a href="new-post.html" data-k="q3"></a></div></div>
+<div class="annm card annc" id="annm" style="padding:16px"></div>
+<div class="chips" id="chips"></div><div id="feed"></div><div id="note" data-k="note"></div></main>
+<aside class="rc" id="rc"></aside></div>
+<script>
+const SEC=[["eng","الهندسة والتكنولوجيا","Engineering & Technology","#2563eb"],["med","الطب والعلوم الصحية","Medicine & Health Sciences","#dc2626"],["sci","العلوم","Sciences","#059669"],["cs","الحاسوب وتقانة المعلومات","Computing & IT","#7c3aed"],["bus","الدراسات التجارية والإدارة","Business & Management","#d97706"],["law","القانون","Law","#475569"],["art","الآداب واللغات","Arts & Languages","#db2777"],["edu","التربية","Education","#0891b2"],["agr","الزراعة والموارد الطبيعية","Agriculture & Natural Resources","#65a30d"],["media","الفنون والإعلام","Arts & Media","#ea580c"],["help","المساعدة الدراسية","Study Help","#0d9488"],["mkt","بيع وشراء","Buy & Sell","#ca8a04"],["lost","المفقودات والموجودات","Lost & Found","#9333ea"],["club","الأنشطة والنوادي","Activities & Clubs","#e11d48"],["jobs","وظائف ودوام جزئي","Jobs & Part-time","#1d4ed8"],["life","الحياة الجامعية","Campus Life","#16a34a"]];
+const U={1:["أحمد","Ahmed"],2:["سارة","Sara"],3:["محمد","Mohamed"]};
+const P=[{id:1,s:"life",u:1,t:["كيف أذاكر لامتحانات نهاية الفصل؟","How do you study for final exams?"],b:["اقتربت الامتحانات وأريد تنظيم وقتي. هل تفضلون المذاكرة الجماعية أم الفردية؟ وكيف توزعون المواد على الأسابيع؟ أي نصيحة ستفيدني.","Exams are close and I want to organize my time. Do you prefer group or solo study? How do you spread subjects across the weeks? Any advice helps."],d:["منذ ساعتين","2 hours ago"],l:14,c:2},
+{id:2,s:"cs",u:2,t:["ملخص مادة هياكل البيانات","Data structures summary"],b:["جمعت ملخصاً لأهم المواضيع: القوائم المرتبطة، المكدس، الطابور، والأشجار. من يريد إضافة أمثلة أو تصحيح أي خطأ فمرحباً به.","I put together a summary of the key topics: linked lists, stacks, queues and trees. Anyone is welcome to add examples or fix mistakes."],d:["أمس","Yesterday"],l:9,c:1},
+{id:3,s:"mkt",u:3,t:["كتب طب مستعملة للبيع","Used medical books for sale"],b:["أبيع مجموعة كتب طب بحالة جيدة بسعر مناسب. للاستفسار اكتب تعليقاً أو راسلني.","Selling a set of medical books in good condition at a fair price. Comment or message me for details."],d:["منذ 3 أيام","3 days ago"],l:3,c:0}];
+const T={ar:{name:"منتدى طلاب الجامعات السودانية",sr:"ابحث في المنشورات...",cm:"ماذا تريد أن تشارك مع الطلاب؟",q1:"📷 صورة",q2:"📎 ملف",q3:"🏷️ تصنيف",f1:"الأحدث",f2:"الأكثر تفاعلاً",lk:"إعجاب",cmt:"تعليق",mf:"الأخبار",mp:"صفحتي",mm:"الرسائل",mn:"الإشعارات",mw:"منشور جديد",sec:"الأقسام",out:"تسجيل الخروج",stu:"طالب",an:"إعلان رسمي",ab:"مرحباً بكم في المنتدى! يرجى قراءة القوانين قبل النشر.",tr:"المواضيع الرائجة",on:"زملاء متصلون",none:"لا توجد منشورات مطابقة.",note:"الربط بقاعدة البيانات لم يتم بعد — هذا عرض للتصميم فقط. المنشورات أمثلة تجريبية."},
+en:{name:"Sudanese Universities Students Forum",sr:"Search posts...",cm:"What do you want to share with students?",q1:"📷 Photo",q2:"📎 File",q3:"🏷️ Category",f1:"Newest",f2:"Most active",lk:"Like",cmt:"Comments",mf:"News",mp:"My page",mm:"Messages",mn:"Notifications",mw:"New post",sec:"Sections",out:"Log out",stu:"Student",an:"Official announcement",ab:"Welcome to the forum! Please read the rules before posting.",tr:"Trending topics",on:"Classmates online",none:"No matching posts.",note:"Database not connected yet — design preview only. Posts are sample data."}};
+const $=i=>document.getElementById(i);let L='ar',F=0;const lk={};
+const ic=d=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+function side(t,i){const m=[["forum.html",t.mf,"M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z",0,1],["profile.html?u=1",t.mp,"M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6",0],["chat.html",t.mm,"M4 5h16v11H9l-5 4z",2],["notifications.html",t.mn,"M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4",2],["new-post.html",t.mw,"M12 5v14M5 12h14",0]];
+$('side').innerHTML=`<a class="me" href="profile.html?u=1"><div class="av">${U[1][i][0]}</div><div><b>${U[1][i]}</b><small>${t.stu}</small></div></a>`+m.map(x=>`<a class="mi ${x[4]?'on':''}" href="${x[0]}">${ic(x[2])}<span>${x[1]}</span>${x[3]?`<i>${x[3]}</i>`:''}</a>`).join('')+`<div class="sh">${t.sec}</div><div class="sl">${SEC.map(s=>`<a href="section.html?s=${s[0]}"><i style="background:${s[3]}"></i>${s[i+1]}</a>`).join('')}</div><div class="out"><a class="mi" href="index.html">${ic("M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9")}<span>${t.out}</span></a></div>`}
+function right(t,i){$('rc').innerHTML=`<div class="card annc"><h4>${t.an}</h4><p>${t.ab}</p></div><div class="card"><h4>${t.tr}</h4>${P.map((p,k)=>`<a class="tr" href="post.html?p=${p.id}"><b>${k+1}</b>${p.t[i]}</a>`).join('')}</div><div class="card"><h4>${t.on}</h4>${[2,3].map(u=>`<a class="fr" href="chat.html?to=${u}"><div class="av">${U[u][i][0]}</div>${U[u][i]}</a>`).join('')}</div>`;
+$('annm').innerHTML=`<h4 style="color:var(--navy);margin-bottom:6px">${t.an}</h4><p style="line-height:1.9">${t.ab}</p>`}
+function feed(t,i){const q=$('q').value.trim().toLowerCase();let d=P.filter(p=>(p.t[i]+' '+p.b[i]).toLowerCase().includes(q));
+if(F)d=[...d].sort((a,b)=>(b.l+b.c*3)-(a.l+a.c*3));
+$('feed').innerHTML=d.length?d.map(p=>{const s=SEC.find(x=>x[0]==p.s),on=lk[p.id];return `<article class="card post"><div class="who"><div class="av">${U[p.u][i][0]}</div><div><a class="n" href="profile.html?u=${p.u}">${U[p.u][i]}</a><small>${p.d[i]}</small></div><a class="tag" href="section.html?s=${p.s}">${s[i+1]}</a></div><h3><a href="post.html?p=${p.id}">${p.t[i]}</a></h3><p>${p.b[i]}</p><div class="acts"><button class="act ${on?'on':''}" data-l="${p.id}">♥ ${t.lk} · ${p.l+(on?1:0)}</button><a class="act" href="post.html?p=${p.id}">💬 ${t.cmt} · ${p.c}</a></div></article>`}).join(''):`<div class="card empty">${t.none}</div>`;
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lk[b.dataset.l]=!lk[b.dataset.l];feed(t,i)})}
+function r(){const t=T[L],i=L=='ar'?0:1;document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
+document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
+$('lang').textContent=L=='ar'?'English':'العربية';document.title=t.name;
+$('chips').innerHTML=[t.f1,t.f2].map((s,k)=>`<button class="${k==F?'on':''}" data-f="${k}">${s}</button>`).join('');
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{F=+b.dataset.f;r()});
+side(t,i);right(t,i);feed(t,i)}
+$('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};$('q').oninput=()=>{const t=T[L];feed(t,L=='ar'?0:1)};
+r();
+</script><script src="nav.js"></script></body></html>

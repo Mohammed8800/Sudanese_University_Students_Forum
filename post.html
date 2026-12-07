@@ -42,6 +42,7 @@ const P=[{s:"life",t:["كيف أذاكر لامتحانات نهاية الفص�
 {s:"mkt",t:["كتب طب مستعملة للبيع","Used medical books for sale"],b:["أبيع مجموعة كتب طب بحالة جيدة بسعر مناسب. للاستفسار اكتب تعليقاً أو راسلني.","Selling a set of medical books in good condition at a fair price. Comment or message me for details."],a:["محمد","Mohamed"],d:["منذ 3 أيام","3 days ago"],l:3,c:[]}];
 const T={ar:{back:"رجوع",ch:"التعليقات",add:"أضف تعليقاً",ph:"اكتب تعليقك هنا...",send:"نشر التعليق",like:"إعجاب",com:"تعليق",none:"لا توجد تعليقات بعد. كن أول من يعلّق.",login:"سجّل دخولك أولاً للتعليق.",note:"الربط بقاعدة البيانات لم يتم بعد — هذا عرض للتصميم فقط. المنشور والتعليقات أمثلة تجريبية."},
 en:{back:"Back",ch:"Comments",add:"Add a comment",ph:"Write your comment here...",send:"Post comment",like:"Like",com:"Comments",none:"No comments yet. Be the first to comment.",login:"Log in first to comment.",note:"Database not connected yet — design preview only. The post and comments are sample data."}};
+const AU={"أحمد":1,"سارة":2,"محمد":3};
 const $=i=>document.getElementById(i);let L='ar',liked=false;
 const n=Math.min(Math.max((+new URLSearchParams(location.search).get('p')||1)-1,0),P.length-1),p=P[n];
 const av=(a,i)=>`<div class="av">${a[i][0]}</div>`;
@@ -51,10 +52,10 @@ document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);
 document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
 $('lang').textContent=L=='ar'?'English':'العربية';$('arr').textContent=L=='ar'?'→':'←';
 document.title=p.t[i]+' | Sudanese Universities Students Forum';
-$('post').innerHTML=`<div class="who">${av(p.a,i)}<div><a href="profile.html">${p.a[i]}</a><small>${p.d[i]}</small></div><a class="tag" href="section.html?s=${p.s}">${SEC[p.s][i]}</a></div><h1>${p.t[i]}</h1><p>${p.b[i]}</p><div class="acts"><button class="act ${liked?'on':''}" id="lk">♥ ${t.like} · ${p.l+(liked?1:0)}</button><span class="act" style="cursor:default">${t.com} · ${p.c.length}</span></div>`;
+$('post').innerHTML=`<div class="who">${av(p.a,i)}<div><a href="profile.html?u=${AU[p.a[0]]}">${p.a[i]}</a><small>${p.d[i]}</small></div><a class="tag" href="section.html?s=${p.s}">${SEC[p.s][i]}</a></div><h1>${p.t[i]}</h1><p>${p.b[i]}</p><div class="acts"><button class="act ${liked?'on':''}" id="lk">♥ ${t.like} · ${p.l+(liked?1:0)}</button><span class="act" style="cursor:default">${t.com} · ${p.c.length}</span></div>`;
 $('lk').onclick=()=>{liked=!liked;r()};
 $('ch').textContent=t.ch+' ('+p.c.length+')';
-$('cl').innerHTML=p.c.length?p.c.map(c=>`<div class="c">${av(c[0],i)}<div><a href="profile.html" style="font-weight:800;color:var(--navy);text-decoration:none">${c[0][i]}</a> <small style="color:var(--mut)">${c[2][i]}</small><p>${c[1][i]}</p></div></div>`).join(''):`<p style="color:var(--mut);text-align:center;padding:14px">${t.none}</p>`}
+$('cl').innerHTML=p.c.length?p.c.map(c=>`<div class="c">${av(c[0],i)}<div><a href="profile.html?u=${AU[c[0][0]]}" style="font-weight:800;color:var(--navy);text-decoration:none">${c[0][i]}</a> <small style="color:var(--mut)">${c[2][i]}</small><p>${c[1][i]}</p></div></div>`).join(''):`<p style="color:var(--mut);text-align:center;padding:14px">${t.none}</p>`}
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};
 $('back').onclick=()=>history.length>1?history.back():location.href='index.html';
 $('snd').onclick=()=>{$('msg').textContent=T[L].login;setTimeout(()=>location.href='login.html',1200)};
