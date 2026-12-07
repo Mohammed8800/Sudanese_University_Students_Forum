@@ -76,12 +76,28 @@ en:{name:"Sudanese Universities Students Forum",tag:"Independent · Open to all 
 const AU={"أحمد":1,"سارة":2,"محمد":3};
 let L='ar';
 const FP=[[["كيف أذاكر لامتحانات نهاية الفصل؟","How do you study for final exams?"],["أحمد","Ahmed"],["منذ ساعتين","2 hours ago"],["الحياة الجامعية","Campus Life"],2],[["ملخص مادة هياكل البيانات","Data structures summary"],["سارة","Sara"],["أمس","Yesterday"],["الحاسوب وتقانة المعلومات","Computing & IT"],1],[["كتب طب مستعملة للبيع","Used medical books for sale"],["محمد","Mohamed"],["منذ 3 أيام","3 days ago"],["بيع وشراء","Buy & Sell"],0]];
+let CNT=[0,0,0,S.length];
 function feed(t){const i=L=='ar'?0:1;document.getElementById('feed').innerHTML=FP.map((x,k)=>`<div class="tr" onclick="location.href='post.html?p=${k+1}'"><div class="n">${x[1][i][0]}</div><div><b>${x[0][i]}</b><small><a href="profile.html?u=${AU[x[1][0]]}" onclick="event.stopPropagation()" style="color:var(--navy2);font-weight:700;text-decoration:none">${x[1][i]}</a> · ${x[2][i]} · ${x[3][i]} · ${x[4]} ${t.by}</small></div></div>`).join('')}
 function r(){const t=T[L];document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
 document.querySelectorAll('[data-k]').forEach(e=>e.innerHTML=t[e.dataset.k]);
 document.getElementById('lang').textContent=L=='ar'?'English':'العربية';
-document.getElementById('stats').innerHTML=t.st.map((s,i)=>`<div class="stat"><b>${[0,0,0,S.length][i]}</b><span>${s}</span></div>`).join('');
+document.getElementById('stats').innerHTML=t.st.map((s,i)=>`<div class="stat"><b>${CNT[i]}</b><span>${s}</span></div>`).join('');
 document.getElementById('grid').innerHTML=S.map(s=>`<div class="card" onclick="location.href='section.html?s=${s.id}'"><div class="ic" style="background:${s.col}1f"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${s.col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${s.p}"/></svg></div><b>${s[L]}</b><small>0 ${t.posts}</small></div>`).join('');
 document.getElementById('trend').innerHTML=t.tp.map((x,i)=>`<div class="tr" onclick="location.href='post.html?p=${i+1}'"><div class="n">${i+1}</div><div><b>${x[0]}</b><small>${x[1]} · ${[2,1,0][i]} ${t.by}</small></div></div>`).join('');feed(t);}
 document.getElementById('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};r();
+(async()=>{
+  if(!window.forumAuth)return;
+  let session=null;
+  try{const r=await window.forumAuth.auth.getSession();session=r.data&&r.data.session;}catch(e){}
+  if(session){location.replace('forum.html');return;}
+  try{
+    const rs=await Promise.all([
+      window.forumAuth.from('profiles').select('id',{count:'exact',head:true}),
+      window.forumAuth.from('posts').select('id',{count:'exact',head:true}),
+      window.forumAuth.from('comments').select('id',{count:'exact',head:true})]);
+    CNT=[rs[0].count||0,rs[1].count||0,rs[2].count||0,S.length];
+    const t=T[L];
+    document.getElementById('stats').innerHTML=t.st.map((x,i)=>`<div class="stat"><b>${CNT[i]}</b><span>${x}</span></div>`).join('');
+  }catch(e){}
+})();
 </script></body></html>
