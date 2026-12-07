@@ -55,7 +55,7 @@ header{background:linear-gradient(135deg,var(--navy),var(--navy2));position:stic
 <script>
 const SEC=[["eng","الهندسة والتكنولوجيا","Engineering & Technology","#2563eb"],["med","الطب والعلوم الصحية","Medicine & Health Sciences","#dc2626"],["sci","العلوم","Sciences","#059669"],["cs","الحاسوب وتقانة المعلومات","Computing & IT","#7c3aed"],["bus","الدراسات التجارية والإدارة","Business & Management","#d97706"],["law","القانون","Law","#475569"],["art","الآداب واللغات","Arts & Languages","#db2777"],["edu","التربية","Education","#0891b2"],["agr","الزراعة والموارد الطبيعية","Agriculture & Natural Resources","#65a30d"],["media","الفنون والإعلام","Arts & Media","#ea580c"],["help","المساعدة الدراسية","Study Help","#0d9488"],["mkt","بيع وشراء","Buy & Sell","#ca8a04"],["lost","المفقودات والموجودات","Lost & Found","#9333ea"],["club","الأنشطة والنوادي","Activities & Clubs","#e11d48"],["jobs","وظائف ودوام جزئي","Jobs & Part-time","#1d4ed8"],["life","الحياة الجامعية","Campus Life","#16a34a"]];
 const U={1:["أحمد","Ahmed"],2:["سارة","Sara"],3:["محمد","Mohamed"]};
-const P=[{id:1,s:"life",u:1,t:["كيف أذاكر لامتحانات نهاية الفصل؟","How do you study for final exams?"],b:["اقتربت الامتحانات وأريد تنظيم وقتي. هل تفضلون المذاكرة الجماعية أم الفردية؟ وكيف توزعون المواد على الأسابيع؟ أي نصيحة ستفيدني.","Exams are close and I want to organize my time. Do you prefer group or solo study? How do you spread subjects across the weeks? Any advice helps."],d:["منذ ساعتين","2 hours ago"],l:14,c:2},
+let P=[{id:1,s:"life",u:1,t:["كيف أذاكر لامتحانات نهاية الفصل؟","How do you study for final exams?"],b:["اقتربت الامتحانات وأريد تنظيم وقتي. هل تفضلون المذاكرة الجماعية أم الفردية؟ وكيف توزعون المواد على الأسابيع؟ أي نصيحة ستفيدني.","Exams are close and I want to organize my time. Do you prefer group or solo study? How do you spread subjects across the weeks? Any advice helps."],d:["منذ ساعتين","2 hours ago"],l:14,c:2},
 {id:2,s:"cs",u:2,t:["ملخص مادة هياكل البيانات","Data structures summary"],b:["جمعت ملخصاً لأهم المواضيع: القوائم المرتبطة، المكدس، الطابور، والأشجار. من يريد إضافة أمثلة أو تصحيح أي خطأ فمرحباً به.","I put together a summary of the key topics: linked lists, stacks, queues and trees. Anyone is welcome to add examples or fix mistakes."],d:["أمس","Yesterday"],l:9,c:1},
 {id:3,s:"mkt",u:3,t:["كتب طب مستعملة للبيع","Used medical books for sale"],b:["أبيع مجموعة كتب طب بحالة جيدة بسعر مناسب. للاستفسار اكتب تعليقاً أو راسلني.","Selling a set of medical books in good condition at a fair price. Comment or message me for details."],d:["منذ 3 أيام","3 days ago"],l:3,c:0}];
 const T={ar:{name:"منتدى طلاب الجامعات السودانية",sr:"ابحث في المنشورات...",cm:"ماذا تريد أن تشارك مع الطلاب؟",q1:"📷 صورة",q2:"📎 ملف",q3:"🏷️ تصنيف",f1:"الأحدث",f2:"الأكثر تفاعلاً",lk:"إعجاب",cmt:"تعليق",mf:"الأخبار",mp:"صفحتي",mm:"الرسائل",mn:"الإشعارات",mw:"منشور جديد",sec:"الأقسام",out:"تسجيل الخروج",stu:"طالب",an:"إعلان رسمي",ab:"مرحباً بكم في المنتدى! يرجى قراءة القوانين قبل النشر.",tr:"المواضيع الرائجة",on:"زملاء متصلون",none:"لا توجد منشورات مطابقة.",note:"الربط بقاعدة البيانات لم يتم بعد — هذا عرض للتصميم فقط. المنشورات أمثلة تجريبية."},
@@ -81,10 +81,57 @@ function side(t,i){const m=[["forum.html",t.mf,"M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v
 $('side').innerHTML=`<a class="me" href="profile.html"><div class="av">${ME?ME.init:U[1][i][0]}</div><div><b>${ME?ME.n:U[1][i]}</b><small>${t.stu}</small></div></a>`+m.map(x=>`<a class="mi ${x[4]?'on':''}" href="${x[0]}">${ic(x[2])}<span>${x[1]}</span>${x[3]?`<i>${x[3]}</i>`:''}</a>`).join('')+`<div class="sh">${t.sec}</div><div class="sl">${SEC.map(s=>`<a href="section.html?s=${s[0]}"><i style="background:${s[3]}"></i>${s[i+1]}</a>`).join('')}</div><div class="out"><a class="mi" href="index.html">${ic("M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9")}<span>${t.out}</span></a></div>`}
 function right(t,i){$('rc').innerHTML=`<div class="card annc"><h4>${t.an}</h4><p>${t.ab}</p></div><div class="card"><h4>${t.tr}</h4>${P.map((p,k)=>`<a class="tr" href="post.html?p=${p.id}"><b>${k+1}</b>${p.t[i]}</a>`).join('')}</div><div class="card"><h4>${t.on}</h4>${[2,3].map(u=>`<a class="fr" href="chat.html?to=${u}"><div class="av">${U[u][i][0]}</div>${U[u][i]}</a>`).join('')}</div>`;
 $('annm').innerHTML=`<h4 style="color:var(--navy);margin-bottom:6px">${t.an}</h4><p style="line-height:1.9">${t.ab}</p>`}
+const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const EN_M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function monthYear(iso){const d=new Date(iso);if(isNaN(d))return ['',''];return [AR_M[d.getMonth()]+' '+d.getFullYear(),EN_M[d.getMonth()]+' '+d.getFullYear()]}
+function rel(iso){const ms=Date.now()-new Date(iso).getTime();const m=Math.max(0,Math.floor(ms/60000)),h=Math.floor(m/60),d=Math.floor(h/24);
+  if(m<1)return ['الآن','Just now'];if(m<60)return ['منذ '+m+' دقيقة',''+m+' min ago'];if(h<24)return ['منذ '+h+' ساعة',''+h+' hours ago'];
+  if(d===1)return ['أمس','Yesterday'];if(d<7)return ['منذ '+d+' أيام',''+d+' days ago'];if(d<30)return ['منذ '+Math.floor(d/7)+' أسابيع',''+Math.floor(d/7)+' weeks ago'];
+  return monthYear(iso)}
+let FEED_REAL=false;
+async function loadFeed(){
+  if(!window.forumAuth)return;
+  let meId=null;
+  try{const r=await window.forumAuth.auth.getSession();meId=r.data&&r.data.session?r.data.session.user.id:null;}catch(e){}
+  let posts=[];
+  try{const r=await window.forumAuth.from('posts').select('id,author_id,section_id,title,body,created_at').order('created_at',{ascending:false}).limit(30);
+    posts=r.data||[];}catch(e){return;}
+  const authorIds=[...new Set(posts.map(x=>x.author_id))];
+  let authors={};
+  if(authorIds.length){try{const r=await window.forumAuth.from('profiles').select('id,display_name').in('id',authorIds);
+    (r.data||[]).forEach(a=>authors[a.id]=a.display_name);}catch(e){}}
+  const ids=posts.map(x=>x.id);
+  let likeCount={},comCount={};
+  if(ids.length){
+    try{const r=await window.forumAuth.from('post_likes').select('post_id').in('post_id',ids);
+      (r.data||[]).forEach(x=>likeCount[x.post_id]=(likeCount[x.post_id]||0)+1);}catch(e){}
+    try{const r=await window.forumAuth.from('comments').select('post_id').in('post_id',ids);
+      (r.data||[]).forEach(x=>comCount[x.post_id]=(comCount[x.post_id]||0)+1);}catch(e){}
+    if(meId){try{const r=await window.forumAuth.from('post_likes').select('post_id').eq('user_id',meId).in('post_id',ids);
+      (r.data||[]).forEach(x=>lk[x.post_id]=true);}catch(e){}}
+  }
+  P=posts.map(x=>{const nm=authors[x.author_id]||'—';return {id:x.id,s:x.section_id,u:x.author_id,t:[x.title,x.title],b:[x.body,x.body],d:rel(x.created_at),l:likeCount[x.id]||0,c:comCount[x.id]||0,an:[nm,nm],au:nm[0]};});
+  FEED_REAL=true;
+  const t=T[L],i=L=='ar'?0:1;
+  $('note').textContent='';
+  right(t,i);feed(t,i);}
+async function toggleFeedLike(id){
+  if(!FEED_REAL){lk[id]=!lk[id];feed(T[L],L=='ar'?0:1);return;}
+  if(!window.forumAuth){location.href='login.html';return;}
+  let meId=null;
+  try{const r=await window.forumAuth.auth.getSession();meId=r.data&&r.data.session?r.data.session.user.id:null;}catch(e){}
+  if(!meId){location.href='login.html';return;}
+  const was=!!lk[id];
+  try{
+    if(was){await window.forumAuth.from('post_likes').delete().eq('post_id',id).eq('user_id',meId);lk[id]=false;}
+    else{const r=await window.forumAuth.from('post_likes').insert({post_id:id,user_id:meId});if(r.error)throw r.error;lk[id]=true;}
+  }catch(e){return;}
+  const post=P.find(x=>x.id===id); if(post)post.l=Math.max(0,post.l+(was?-1:1));
+  feed(T[L],L=='ar'?0:1);}
 function feed(t,i){const q=$('q').value.trim().toLowerCase();let d=P.filter(p=>(p.t[i]+' '+p.b[i]).toLowerCase().includes(q));
 if(F)d=[...d].sort((a,b)=>(b.l+b.c*3)-(a.l+a.c*3));
-$('feed').innerHTML=d.length?d.map(p=>{const s=SEC.find(x=>x[0]==p.s),on=lk[p.id];return `<article class="card post"><div class="who"><div class="av">${U[p.u][i][0]}</div><div><a class="n" href="profile.html?u=${p.u}">${U[p.u][i]}</a><small>${p.d[i]}</small></div><a class="tag" href="section.html?s=${p.s}">${s[i+1]}</a></div><h3><a href="post.html?p=${p.id}">${p.t[i]}</a></h3><p>${p.b[i]}</p><div class="acts"><button class="act ${on?'on':''}" data-l="${p.id}">♥ ${t.lk} · ${p.l+(on?1:0)}</button><a class="act" href="post.html?p=${p.id}">💬 ${t.cmt} · ${p.c}</a></div></article>`}).join(''):`<div class="card empty">${t.none}</div>`;
-document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lk[b.dataset.l]=!lk[b.dataset.l];feed(t,i)})}
+$('feed').innerHTML=d.length?d.map(p=>{const s=SEC.find(x=>x[0]==p.s),on=lk[p.id];return `<article class="card post"><div class="who"><div class="av">${p.au||U[p.u][i][0]}</div><div><a class="n" href="profile.html?u=${p.u}">${p.an?p.an[i]:U[p.u][i]}</a><small>${p.d[i]}</small></div><a class="tag" href="section.html?s=${p.s}">${s[i+1]}</a></div><h3><a href="post.html?p=${p.id}">${p.t[i]}</a></h3><p>${p.b[i]}</p><div class="acts"><button class="act ${on?'on':''}" data-l="${p.id}">♥ ${t.lk} · ${p.l+(on?1:0)}</button><a class="act" href="post.html?p=${p.id}">💬 ${t.cmt} · ${p.c}</a></div></article>`}).join(''):`<div class="card empty">${t.none}</div>`;
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>toggleFeedLike(b.dataset.l))}
 function r(){const t=T[L],i=L=='ar'?0:1;document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
 document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
 $('lang').textContent=L=='ar'?'English':'العربية';document.title=t.name;
@@ -94,6 +141,7 @@ side(t,i);right(t,i);feed(t,i)}
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};$('q').oninput=()=>{const t=T[L];feed(t,L=='ar'?0:1)};
 r();
 loadMe();
+loadFeed();
 /* Sidebar "Log out" signs the user out for real, then goes to the landing page. */
 document.addEventListener('click',async e=>{
   const a=e.target.closest&&e.target.closest('.out a');

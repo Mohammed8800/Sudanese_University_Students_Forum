@@ -35,29 +35,91 @@ textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #d4a53
 <h2 id="ch"></h2><div class="cm"><div id="cl"></div></div>
 <h2 data-k="add"></h2><div class="cm"><textarea id="ta" data-ph="ph"></textarea><button class="btn gold send" id="snd" data-k="send"></button><div id="msg"></div></div>
 <div id="note" data-k="note"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
 <script>
-const SEC={life:["الحياة الجامعية","Campus Life"],cs:["الحاسوب وتقانة المعلومات","Computing & IT"],mkt:["بيع وشراء","Buy & Sell"]};
+const SEC={eng:["الهندسة والتكنولوجيا","Engineering & Technology"],med:["الطب والعلوم الصحية","Medicine & Health Sciences"],sci:["العلوم","Sciences"],cs:["الحاسوب وتقانة المعلومات","Computing & IT"],bus:["الدراسات التجارية والإدارة","Business & Management"],law:["القانون","Law"],art:["الآداب واللغات","Arts & Languages"],edu:["التربية","Education"],agr:["الزراعة والموارد الطبيعية","Agriculture & Natural Resources"],media:["الفنون والإعلام","Arts & Media"],help:["المساعدة الدراسية","Study Help"],mkt:["بيع وشراء","Buy & Sell"],lost:["المفقودات والموجودات","Lost & Found"],club:["الأنشطة والنوادي","Activities & Clubs"],jobs:["وظائف ودوام جزئي","Jobs & Part-time"],life:["الحياة الجامعية","Campus Life"]};
 const P=[{s:"life",t:["كيف أذاكر لامتحانات نهاية الفصل؟","How do you study for final exams?"],b:["اقتربت الامتحانات وأريد تنظيم وقتي. هل تفضلون المذاكرة الجماعية أم الفردية؟ وكيف توزعون المواد على الأسابيع؟ أي نصيحة ستفيدني.","Exams are close and I want to organize my time. Do you prefer group or solo study? How do you spread subjects across the weeks? Any advice helps."],a:["أحمد","Ahmed"],d:["منذ ساعتين","2 hours ago"],l:14,c:[[["سارة","Sara"],["أبدأ بالمواد الأصعب في الصباح وأترك المراجعة الخفيفة للمساء.","I start with the hardest subjects in the morning and keep light review for the evening."],["منذ ساعة","1 hour ago"]],[["محمد","Mohamed"],["المذاكرة الجماعية تنفع للأسئلة والنقاش فقط، والحفظ يكون فردياً.","Group study works for questions and discussion only; memorizing is better solo."],["منذ 40 دقيقة","40 min ago"]]]},
 {s:"cs",t:["ملخص مادة هياكل البيانات","Data structures summary"],b:["جمعت ملخصاً لأهم المواضيع: القوائم المرتبطة، المكدس، الطابور، والأشجار. من يريد إضافة أمثلة أو تصحيح أي خطأ فمرحباً به.","I put together a summary of the key topics: linked lists, stacks, queues and trees. Anyone is welcome to add examples or fix mistakes."],a:["سارة","Sara"],d:["أمس","Yesterday"],l:9,c:[[["أحمد","Ahmed"],["شكراً، الملخص مرتب جداً.","Thanks, the summary is very well organized."],["أمس","Yesterday"]]]},
 {s:"mkt",t:["كتب طب مستعملة للبيع","Used medical books for sale"],b:["أبيع مجموعة كتب طب بحالة جيدة بسعر مناسب. للاستفسار اكتب تعليقاً أو راسلني.","Selling a set of medical books in good condition at a fair price. Comment or message me for details."],a:["محمد","Mohamed"],d:["منذ 3 أيام","3 days ago"],l:3,c:[]}];
-const T={ar:{back:"رجوع",ch:"التعليقات",add:"أضف تعليقاً",ph:"اكتب تعليقك هنا...",send:"نشر التعليق",like:"إعجاب",com:"تعليق",none:"لا توجد تعليقات بعد. كن أول من يعلّق.",login:"سجّل دخولك أولاً للتعليق.",note:"الربط بقاعدة البيانات لم يتم بعد — هذا عرض للتصميم فقط. المنشور والتعليقات أمثلة تجريبية."},
-en:{back:"Back",ch:"Comments",add:"Add a comment",ph:"Write your comment here...",send:"Post comment",like:"Like",com:"Comments",none:"No comments yet. Be the first to comment.",login:"Log in first to comment.",note:"Database not connected yet — design preview only. The post and comments are sample data."}};
+const T={ar:{back:"رجوع",ch:"التعليقات",add:"أضف تعليقاً",ph:"اكتب تعليقك هنا...",send:"نشر التعليق",like:"إعجاب",com:"تعليق",none:"لا توجد تعليقات بعد. كن أول من يعلّق.",login:"سجّل دخولك أولاً للتعليق.",sample:"هذا منشور تجريبي، لا يمكن التعليق عليه.",note:"الربط بقاعدة البيانات لم يتم بعد — هذا عرض للتصميم فقط. المنشور والتعليقات أمثلة تجريبية."},
+en:{back:"Back",ch:"Comments",add:"Add a comment",ph:"Write your comment here...",send:"Post comment",like:"Like",com:"Comments",none:"No comments yet. Be the first to comment.",login:"Log in first to comment.",sample:"This is a sample post, you cannot comment on it.",note:"Database not connected yet — design preview only. The post and comments are sample data."}};
 const AU={"أحمد":1,"سارة":2,"محمد":3};
-const $=i=>document.getElementById(i);let L='ar',liked=false;
-const n=Math.min(Math.max((+new URLSearchParams(location.search).get('p')||1)-1,0),P.length-1),p=P[n];
-const av=(a,i)=>`<div class="av">${a[i][0]}</div>`;
-function r(){const t=T[L],i=L=='ar'?0:1;
+const $=i=>document.getElementById(i);let L='ar',liked=false,real=false,myId=null,postId=null,likeCount=0;
+const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const EN_M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function monthYear(iso){const d=new Date(iso);if(isNaN(d))return ['',''];return [AR_M[d.getMonth()]+' '+d.getFullYear(),EN_M[d.getMonth()]+' '+d.getFullYear()]}
+function rel(iso){const ms=Date.now()-new Date(iso).getTime();const m=Math.max(0,Math.floor(ms/60000)),h=Math.floor(m/60),d=Math.floor(h/24);
+  if(m<1)return ['الآن','Just now'];if(m<60)return ['منذ '+m+' دقيقة',''+m+' min ago'];if(h<24)return ['منذ '+h+' ساعة',''+h+' hours ago'];
+  if(d===1)return ['أمس','Yesterday'];if(d<7)return ['منذ '+d+' أيام',''+d+' days ago'];if(d<30)return ['منذ '+Math.floor(d/7)+' أسابيع',''+Math.floor(d/7)+' weeks ago'];
+  return monthYear(iso)}
+const q=new URLSearchParams(location.search).get('p');
+const SAMPLE={'1':0,'2':1,'3':2};
+let p=null;
+const av=(a,i)=>`<div class="av">${(a[i]||'?')[0]}</div>`;
+function render(){const t=T[L],i=L=='ar'?0:1;
 document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
 document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);
 document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
 $('lang').textContent=L=='ar'?'English':'العربية';$('arr').textContent=L=='ar'?'→':'←';
+if(!p)return;
 document.title=p.t[i]+' | Sudanese Universities Students Forum';
-$('post').innerHTML=`<div class="who">${av(p.a,i)}<div><a href="profile.html?u=${AU[p.a[0]]}">${p.a[i]}</a><small>${p.d[i]}</small></div><a class="tag" href="section.html?s=${p.s}">${SEC[p.s][i]}</a></div><h1>${p.t[i]}</h1><p>${p.b[i]}</p><div class="acts"><button class="act ${liked?'on':''}" id="lk">♥ ${t.like} · ${p.l+(liked?1:0)}</button><span class="act" style="cursor:default">${t.com} · ${p.c.length}</span></div>`;
-$('lk').onclick=()=>{liked=!liked;r()};
+const auId=p.auId||AU[p.a[0]];
+$('post').innerHTML=`<div class="who">${av(p.a,i)}<div><a href="profile.html?u=${auId}">${p.a[i]}</a><small>${p.d[i]}</small></div><a class="tag" href="section.html?s=${p.s}">${SEC[p.s]?SEC[p.s][i]:p.s}</a></div><h1>${p.t[i]}</h1><p>${p.b[i]}</p><div class="acts"><button class="act ${liked?'on':''}" id="lk">♥ ${t.like} · ${real?likeCount:p.l+(liked?1:0)}</button><span class="act" style="cursor:default">${t.com} · ${p.c.length}</span></div>`;
+$('lk').onclick=()=>toggleLike();
 $('ch').textContent=t.ch+' ('+p.c.length+')';
-$('cl').innerHTML=p.c.length?p.c.map(c=>`<div class="c">${av(c[0],i)}<div><a href="profile.html?u=${AU[c[0][0]]}" style="font-weight:800;color:var(--navy);text-decoration:none">${c[0][i]}</a> <small style="color:var(--mut)">${c[2][i]}</small><p>${c[1][i]}</p></div></div>`).join(''):`<p style="color:var(--mut);text-align:center;padding:14px">${t.none}</p>`}
-$('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};
+$('cl').innerHTML=p.c.length?p.c.map(c=>{const cid=c[3]||AU[c[0][0]];return `<div class="c">${av(c[0],i)}<div><a href="profile.html?u=${cid}" style="font-weight:800;color:var(--navy);text-decoration:none">${c[0][i]}</a> <small style="color:var(--mut)">${c[2][i]}</small><p>${c[1][i]}</p></div></div>`}).join(''):`<p style="color:var(--mut);text-align:center;padding:14px">${t.none}</p>`;
+$('note').textContent=real?'':t.note;}
+async function toggleLike(){
+  if(!real){liked=!liked;render();return;}
+  if(!myId){$('msg').textContent=T[L].login;setTimeout(()=>location.href='login.html',1200);return;}
+  try{
+    if(liked){await window.forumAuth.from('post_likes').delete().eq('post_id',postId).eq('user_id',myId);liked=false;likeCount=Math.max(0,likeCount-1);}
+    else{const r=await window.forumAuth.from('post_likes').insert({post_id:postId,user_id:myId});if(r.error)throw r.error;liked=true;likeCount++;}
+  }catch(e){$('msg').textContent=L=='ar'?'تعذر تسجيل الإعجاب':'Could not save the like';return;}
+  render();}
+async function load(){
+  // Session first (so even a sample post knows whether you are logged in).
+  let session=null;
+  if(window.forumAuth){try{const r=await window.forumAuth.auth.getSession();session=r.data&&r.data.session;}catch(e){}}
+  myId=session&&session.user?session.user.id:null;
+  // sample fallback (?p=1/2/3)
+  if(q&&SAMPLE[q]!==undefined){p=P[SAMPLE[q]];real=false;render();return;}
+  if(!window.forumAuth){$('msg').textContent=L=='ar'?'تعذر الاتصال بالخادم':'Could not reach the server';render();return;}
+  postId=q;
+  if(!postId){location.href='forum.html';return;}
+  let pr=null;
+  try{const r=await window.forumAuth.from('posts').select('id,author_id,section_id,title,body,created_at').eq('id',postId).maybeSingle();
+    if(!r.error&&r.data)pr=r.data;}catch(e){}
+  if(!pr){document.title=L=='ar'?'المنشور غير موجود':'Post not found';$('post').innerHTML=`<p style="color:var(--mut);text-align:center;padding:20px">${L=='ar'?'لم نجد هذا المنشور':'This post was not found'}</p>`;$('note').textContent='';return;}
+  let authorName='—';
+  try{const r=await window.forumAuth.from('profiles').select('display_name').eq('id',pr.author_id).maybeSingle();
+    if(!r.error&&r.data&&r.data.display_name)authorName=r.data.display_name;}catch(e){}
+  let likes=[];
+  try{const r=await window.forumAuth.from('post_likes').select('user_id').eq('post_id',postId);likes=r.data||[];}catch(e){}
+  likeCount=likes.length; liked=!!(myId&&likes.some(x=>x.user_id===myId));
+  let cmts=[];
+  try{const r=await window.forumAuth.from('comments').select('id,author_id,body,created_at').eq('post_id',postId).order('created_at',{ascending:true});cmts=r.data||[];}catch(e){}
+  const cAuthorIds=[...new Set(cmts.map(c=>c.author_id))];
+  let cAuthors={};
+  if(cAuthorIds.length){try{const r=await window.forumAuth.from('profiles').select('id,display_name').in('id',cAuthorIds);(r.data||[]).forEach(a=>cAuthors[a.id]=a.display_name);}catch(e){}}
+  real=true;
+  p={s:pr.section_id,t:[pr.title,pr.title],b:[pr.body,pr.body],a:[authorName,authorName],d:rel(pr.created_at),l:likeCount,auId:pr.author_id,
+     c:cmts.map(c=>{const nm=cAuthors[c.author_id]||'—';return [[nm,nm],[c.body,c.body],rel(c.created_at),c.author_id]})};
+  render();}
+$('lang').onclick=()=>{L=L=='ar'?'en':'ar';render()};
 $('back').onclick=()=>history.length>1?history.back():location.href='index.html';
-$('snd').onclick=()=>{$('msg').textContent=T[L].login;setTimeout(()=>location.href='login.html',1200)};
-r();
+$('snd').onclick=async()=>{
+  const body=$('ta').value.trim();
+  if(!body){$('msg').textContent='';return;}
+  if(!real){
+    if(!myId){$('msg').textContent=T[L].login;setTimeout(()=>location.href='login.html',1200);}
+    else{$('msg').textContent=T[L].sample;}
+    return;}
+  if(!myId){$('msg').textContent=T[L].login;setTimeout(()=>location.href='login.html',1200);return;}
+  $('msg').textContent='';
+  try{const r=await window.forumAuth.from('comments').insert({post_id:postId,author_id:myId,body:body});
+    if(r.error)throw r.error;}catch(e){$('msg').textContent=L=='ar'?'تعذر نشر التعليق':'Could not post the comment';return;}
+  $('ta').value=''; await load();};
+load();
 </script></body></html>

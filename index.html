@@ -75,9 +75,9 @@ const T={ar:{name:"منتدى طلاب الجامعات السودانية",tag:
 en:{name:"Sudanese Universities Students Forum",tag:"Independent · Open to all students",login:"Log in",h1:'The <span>Voice</span> of Sudanese University Students',hp:"An independent forum bringing together students from every Sudanese university to discuss, study and share experience.",join:"Join now",annT:"Official announcement",annP:"Welcome to the forum! Please read the rules before posting.",secs:"Sections",trend:"Trending topics",feed:"Latest posts",foot:"An independent forum, not affiliated with any government body or university",st:["Users","Posts","Comments","Sections"],posts:"posts",tp:[["How do you study for final exams?","Campus Life"],["Data structures summary","Computing & IT"],["Used medical books for sale","Buy & Sell"]],by:"comments"}};
 const AU={"أحمد":1,"سارة":2,"محمد":3};
 let L='ar';
-const FP=[[["كيف أذاكر لامتحانات نهاية الفصل؟","How do you study for final exams?"],["أحمد","Ahmed"],["منذ ساعتين","2 hours ago"],["الحياة الجامعية","Campus Life"],2],[["ملخص مادة هياكل البيانات","Data structures summary"],["سارة","Sara"],["أمس","Yesterday"],["الحاسوب وتقانة المعلومات","Computing & IT"],1],[["كتب طب مستعملة للبيع","Used medical books for sale"],["محمد","Mohamed"],["منذ 3 أيام","3 days ago"],["بيع وشراء","Buy & Sell"],0]];
+let FP=[[["كيف أذاكر لامتحانات نهاية الفصل؟","How do you study for final exams?"],["أحمد","Ahmed"],["منذ ساعتين","2 hours ago"],["الحياة الجامعية","Campus Life"],2],[["ملخص مادة هياكل البيانات","Data structures summary"],["سارة","Sara"],["أمس","Yesterday"],["الحاسوب وتقانة المعلومات","Computing & IT"],1],[["كتب طب مستعملة للبيع","Used medical books for sale"],["محمد","Mohamed"],["منذ 3 أيام","3 days ago"],["بيع وشراء","Buy & Sell"],0]];
 let CNT=[0,0,0,S.length];
-function feed(t){const i=L=='ar'?0:1;document.getElementById('feed').innerHTML=FP.map((x,k)=>`<div class="tr" onclick="location.href='post.html?p=${k+1}'"><div class="n">${x[1][i][0]}</div><div><b>${x[0][i]}</b><small><a href="profile.html?u=${AU[x[1][0]]}" onclick="event.stopPropagation()" style="color:var(--navy2);font-weight:700;text-decoration:none">${x[1][i]}</a> · ${x[2][i]} · ${x[3][i]} · ${x[4]} ${t.by}</small></div></div>`).join('')}
+function feed(t){const i=L=='ar'?0:1;document.getElementById('feed').innerHTML=FP.length?FP.map((x,k)=>`<div class="tr" onclick="location.href='post.html?p=${x[5]||k+1}'"><div class="n">${x[1][i][0]}</div><div><b>${x[0][i]}</b><small><a href="profile.html?u=${x[6]||AU[x[1][0]]}" onclick="event.stopPropagation()" style="color:var(--navy2);font-weight:700;text-decoration:none">${x[1][i]}</a> · ${x[2][i]} · ${x[3][i]} · ${x[4]} ${t.by}</small></div></div>`).join(''):`<div style="color:var(--mut);text-align:center;padding:18px">${L=='ar'?'لا توجد منشورات بعد. كن أول من ينشر!':'No posts yet. Be the first to post!'}</div>`}
 function r(){const t=T[L];document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
 document.querySelectorAll('[data-k]').forEach(e=>e.innerHTML=t[e.dataset.k]);
 document.getElementById('lang').textContent=L=='ar'?'English':'العربية';
@@ -85,6 +85,35 @@ document.getElementById('stats').innerHTML=t.st.map((s,i)=>`<div class="stat"><b
 document.getElementById('grid').innerHTML=S.map(s=>`<div class="card" onclick="location.href='section.html?s=${s.id}'"><div class="ic" style="background:${s.col}1f"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${s.col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${s.p}"/></svg></div><b>${s[L]}</b><small>0 ${t.posts}</small></div>`).join('');
 document.getElementById('trend').innerHTML=t.tp.map((x,i)=>`<div class="tr" onclick="location.href='post.html?p=${i+1}'"><div class="n">${i+1}</div><div><b>${x[0]}</b><small>${x[1]} · ${[2,1,0][i]} ${t.by}</small></div></div>`).join('');feed(t);}
 document.getElementById('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};r();
+const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const EN_M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function monthYear(iso){const d=new Date(iso);if(isNaN(d))return ['',''];return [AR_M[d.getMonth()]+' '+d.getFullYear(),EN_M[d.getMonth()]+' '+d.getFullYear()]}
+function rel(iso){const ms=Date.now()-new Date(iso).getTime();const m=Math.max(0,Math.floor(ms/60000)),h=Math.floor(m/60),d=Math.floor(h/24);
+  if(m<1)return ['الآن','Just now'];if(m<60)return ['منذ '+m+' دقيقة',''+m+' min ago'];if(h<24)return ['منذ '+h+' ساعة',''+h+' hours ago'];
+  if(d===1)return ['أمس','Yesterday'];if(d<7)return ['منذ '+d+' أيام',''+d+' days ago'];if(d<30)return ['منذ '+Math.floor(d/7)+' أسابيع',''+Math.floor(d/7)+' weeks ago'];
+  return monthYear(iso)}
+async function loadLandingFeed(){
+  if(!window.forumAuth)return;
+  let posts=[];
+  try{const r=await window.forumAuth.from('posts').select('id,author_id,section_id,title,body,created_at').order('created_at',{ascending:false}).limit(5);
+    posts=r.data||[];}catch(e){return;}
+  const authorIds=[...new Set(posts.map(x=>x.author_id))];
+  let authors={};
+  if(authorIds.length){try{const r=await window.forumAuth.from('profiles').select('id,display_name').in('id',authorIds);
+    (r.data||[]).forEach(a=>authors[a.id]=a.display_name);}catch(e){}}
+  const ids=posts.map(x=>x.id);
+  let comCount={};
+  if(ids.length){try{const r=await window.forumAuth.from('comments').select('post_id').in('post_id',ids);
+    (r.data||[]).forEach(x=>comCount[x.post_id]=(comCount[x.post_id]||0)+1);}catch(e){}}
+  const secName=id=>{const s=S.find(x=>x.id===id);return s?s[L=='ar'?'ar':'en']||s.ar:id;};
+  FP=posts.map(x=>{const nm=authors[x.author_id]||'—';return [[x.title,x.title],[nm,nm],rel(x.created_at),[secName(x.section_id),secName(x.section_id)],comCount[x.id]||0,x.id,x.author_id];});
+  const t=T[L];
+  feed(t);
+  const top=[...posts].sort((a,b)=>(comCount[b.id]||0)-(comCount[a.id]||0)).slice(0,3);
+  const tr=document.getElementById('trend');
+  if(tr&&top.length){const i=L=='ar'?0:1;
+    tr.innerHTML=top.map((x,k)=>`<div class="tr" onclick="location.href='post.html?p=${x.id}'"><div class="n">${k+1}</div><div><b>${x.title}</b><small>${secName(x.section_id)} · ${comCount[x.id]||0} ${t.by}</small></div></div>`).join('');}
+}
 (async()=>{
   if(!window.forumAuth)return;
   let session=null;
@@ -99,5 +128,6 @@ document.getElementById('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};r();
     const t=T[L];
     document.getElementById('stats').innerHTML=t.st.map((x,i)=>`<div class="stat"><b>${CNT[i]}</b><span>${x}</span></div>`).join('');
   }catch(e){}
+  loadLandingFeed();
 })();
 </script></body></html>

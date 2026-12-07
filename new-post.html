@@ -39,6 +39,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 <div id="done"><div class="ico"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></div>
 <div class="title" data-k="dt"></div><div class="sub" data-k="ds"></div><button class="btn gold" id="vw" data-k="view"></button></div>
 <div id="note" data-k="note"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
 <script>
 const S=[["eng","الهندسة والتكنولوجيا","Engineering & Technology"],["med","الطب والعلوم الصحية","Medicine & Health Sciences"],["sci","العلوم","Sciences"],["cs","الحاسوب وتقانة المعلومات","Computing & IT"],["bus","الدراسات التجارية والإدارة","Business & Management"],["law","القانون","Law"],["art","الآداب واللغات","Arts & Languages"],["edu","التربية","Education"],["agr","الزراعة والموارد الطبيعية","Agriculture & Natural Resources"],["media","الفنون والإعلام","Arts & Media"],["help","المساعدة الدراسية","Study Help"],["mkt","بيع وشراء","Buy & Sell"],["lost","المفقودات والموجودات","Lost & Found"],["club","الأنشطة والنوادي","Activities & Clubs"],["jobs","وظائف ودوام جزئي","Jobs & Part-time"],["life","الحياة الجامعية","Campus Life"]];
 const T={ar:{back:"رجوع",t:"منشور جديد",s:"شارك سؤالك أو فكرتك مع طلاب الجامعات السودانية.",ti:"عنوان المنشور",cat:"التصنيف",bd:"نص المنشور",min:"10 أحرف على الأقل",vis:"سيظهر منشورك في الصفحة الرئيسية لكل طلاب المنتدى، ويستطيع أي طالب التعليق عليه. التصنيف للتنظيم فقط.",pub:"نشر المنشور",cancel:"إلغاء",pick:"اختر التصنيف...",short:"النص قصير جداً، اكتب 10 أحرف على الأقل.",dt:"تم نشر المنشور",ds:"أصبح منشورك ظاهراً لكل طلاب المنتدى.",view:"عرض المنشور",note:"الربط بقاعدة البيانات لم يتم بعد — هذا عرض للتصميم فقط، ولا يُحفظ المنشور."},
@@ -50,11 +52,31 @@ document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr'
 document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);
 $('lang').textContent=L=='ar'?'English':'العربية';$('arr').textContent=L=='ar'?'→':'←';
 $('cat').innerHTML=`<option value="">${t.pick}</option>`+S.map(x=>`<option value="${x[0]}">${x[i]}</option>`).join('');$('cat').value=S.some(x=>x[0]==v)?v:'';
-if($('err').textContent)$('err').textContent=t.short}
+if($('err').textContent==T.ar.short||$('err').textContent==T.en.short)$('err').textContent=t.short}
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};
 $('back').onclick=$('cn').onclick=()=>history.length>1?history.back():location.href='index.html';
 $('bd').oninput=()=>{$('n').textContent=$('bd').value.length+' / 3000';$('err').textContent=''};
-$('f').onsubmit=e=>{e.preventDefault();if($('bd').value.trim().length<10){$('err').textContent=T[L].short;return}$('f').style.display='none';$('done').style.display='block'};
-$('vw').onclick=()=>location.href='post.html?p=1';
+let ME_ID=null;
+async function needSession(){
+  if(!window.forumAuth){$('err').textContent=L=='ar'?'تعذر الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى':'Could not reach the server, check your connection and try again';return null;}
+  let session=null;
+  try{const r=await window.forumAuth.auth.getSession();session=r.data&&r.data.session;}catch(e){}
+  if(!session||!session.user){location.href='login.html';return null;}
+  return session.user;
+}
+$('f').onsubmit=async e=>{e.preventDefault();
+  if($('bd').value.trim().length<10){$('err').textContent=T[L].short;return}
+  const title=$('ti').value.trim(),body=$('bd').value.trim(),sec=$('cat').value;
+  if(!title){$('err').textContent=L=='ar'?'اكتب عنواناً للمنشور':'Write a title for the post';return}
+  if(!sec){$('err').textContent=L=='ar'?'اختر التصنيف':'Choose a category';return}
+  const user=await needSession(); if(!user)return;
+  $('err').textContent='';
+  let ins=null;
+  try{const r=await window.forumAuth.from('posts').insert({author_id:user.id,section_id:sec,title:title,body:body}).select('id').single();
+    if(r.error)throw r.error; ins=r.data;}catch(err){$('err').textContent=L=='ar'?'تعذر نشر المنشور: '+(err.message||err):'Could not publish the post: '+(err.message||err);return}
+  $('f').style.display='none';$('done').style.display='block';
+  $('vw').onclick=()=>location.href='post.html?p='+ins.id;};
+$('vw').onclick=()=>location.href='forum.html';
+needSession().then(u=>{if(u){ME_ID=u.id;$('note').textContent='';}});
 r();
 </script></body></html>
