@@ -53,8 +53,8 @@ function base(t){document.documentElement.lang=L;document.documentElement.dir=L=
 function fill(id,arr,t){const s=$(id),v=s.value;s.innerHTML=`<option value="">${t.pick}</option>`+arr.map((a,i)=>`<option value="${i}">${a[L=='ar'?0:1]}</option>`).join('')+(id=='yr'?'':`<option value="other">${t.other}</option>`);s.value=v}
 function freeBox(a,b){$(a).onchange=()=>{const on=$(a).value=='other';$(b).classList.toggle('show',on);$(b).required=on}}
 
-const T={ar:{back:"رجوع",h1:'تحقق من <span>بريدك</span>',sp:"أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى بريدك.",t:"أدخل رمز التحقق",s:"أرسلنا رمزاً من 6 أرقام إلى",ver:"تحقق",noc:"لم يصلك الرمز؟",rs:"إعادة الإرسال",rsin:"إعادة الإرسال بعد",sec:"ث",bad:"الرمز غير صحيح، حاول مرة أخرى",exp:"انتهت صلاحية الرمز، اطلب رمزاً جديداً",many:"محاولات كثيرة، اطلب رمزاً جديداً",dt:"تم التحقق من بريدك",ds:"حسابك جاهز الآن.",lg:"تسجيل الدخول",sent:"تم إرسال رمز جديد إلى بريدك بنجاح",note:"الرمز صالح لفترة قصيرة، وإذا انتهت صلاحيته اطلب رمزاً جديداً.",check:"جارٍ التحقق…"},
-en:{back:"Back",h1:'Verify your <span>email</span>',sp:"Enter the 6-digit code we sent to your email.",t:"Enter verification code",s:"We sent a 6-digit code to",ver:"Verify",noc:"Did not get the code?",rs:"Resend",rsin:"Resend in",sec:"s",bad:"Incorrect code, please try again",exp:"This code has expired, request a new one",many:"Too many attempts, request a new code",dt:"Email verified",ds:"Your account is ready.",lg:"Log in",sent:"A new code was sent to your email successfully",note:"The code expires soon; request a new one if it expires.",check:"Verifying…"}};
+const T={ar:{back:"رجوع",h1:'تحقق من <span>بريدك</span>',sp:"أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى بريدك.",t:"أدخل رمز التحقق",s:"أرسلنا رمزاً من 6 أرقام إلى",ver:"تحقق",noc:"لم يصلك الرمز؟",rs:"إعادة الإرسال",rsin:"إعادة الإرسال بعد",sec:"ث",bad:"الرمز غير صحيح، حاول مرة أخرى",exp:"الرمز غير صحيح أو انتهت صلاحيته، تأكد من الأرقام أو اطلب رمزاً جديداً",many:"محاولات كثيرة، اطلب رمزاً جديداً",dt:"تم التحقق من بريدك",ds:"حسابك جاهز الآن.",lg:"تسجيل الدخول",sent:"تم إرسال رمز جديد إلى بريدك بنجاح",note:"الرمز صالح لفترة قصيرة، وإذا انتهت صلاحيته اطلب رمزاً جديداً.",check:"جارٍ التحقق…"},
+en:{back:"Back",h1:'Verify your <span>email</span>',sp:"Enter the 6-digit code we sent to your email.",t:"Enter verification code",s:"We sent a 6-digit code to",ver:"Verify",noc:"Did not get the code?",rs:"Resend",rsin:"Resend in",sec:"s",bad:"Incorrect code, please try again",exp:"Incorrect code or expired — check the digits, or request a new code",many:"Too many attempts, request a new code",dt:"Email verified",ds:"Your account is ready.",lg:"Log in",sent:"A new code was sent to your email successfully",note:"The code expires soon; request a new one if it expires.",check:"Verifying…"}};
 let left=WAIT,tm,okt;
 function mask(e){const m=(e||'').match(/^([^@]+)@([^.]+)(\..+)$/);if(!m)return 'a***@g****.com';return m[1][0]+'***@'+m[2][0]+'****'+m[3]}
 $('em').textContent=mask(new URLSearchParams(location.search).get('e'));
@@ -77,8 +77,10 @@ async function verifyCode(email,code){
   try{
     const r=await window.forumAuth.auth.verifyOtp({email,token:code,type:'signup'});
     if(r.error){
-      const m=(r.error.message||'').toLowerCase();
-      return {ok:false,error:m.indexOf('expired')!==-1?'code_expired':'invalid'};
+      /* Supabase returns one message for both a wrong code and an expired
+         code ("Token has expired or is invalid"), so show one combined
+         message instead of claiming expiry when the code may just be wrong. */
+      return {ok:false,error:'code_expired'};
     }
     return {ok:true};
   }catch(e){return {ok:false,error:'network'};}

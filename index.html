@@ -40,11 +40,11 @@ footer{text-align:center;color:var(--mut);padding:30px;font-size:13px}
 @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}.hero .t{padding:28px 20px}.brand small{display:none}.grid{grid-template-columns:repeat(2,1fr)}
 .bar{gap:8px;padding:8px 12px}.brand{gap:8px;font-size:12px}.brand svg{width:58px;height:58px}.btn{width:98px;height:36px;font-size:12.5px;padding:0 6px}.hero .btn{width:auto;height:40px;font-size:14px;padding:0 28px}}
 @media(max-width:480px){
-.bar{gap:6px;padding:8px 10px}
-.brand{gap:6px;font-size:11px}
+.bar{flex-wrap:wrap;gap:6px;padding:8px 10px;justify-content:center}
+.brand{flex:1 1 100%;gap:8px;font-size:14px;justify-content:center}
 .brand svg{width:34px;height:34px}
 .brand>div{min-width:0}
-.brand span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{white-space:normal;overflow:visible;text-overflow:clip}
 header .btn{width:auto;height:34px;font-size:12px;padding:0 10px}
 }
 </style></head><body>
