@@ -361,3 +361,22 @@ create policy "post_media_read" on storage.objects
 drop policy if exists "post_media_insert_auth" on storage.objects;
 create policy "post_media_insert_auth" on storage.objects
   for insert with check (bucket_id = 'post-media' and auth.role() = 'authenticated');
+-- Migration 2026-12-08: post title + body optional (user request).
+-- Run in the Supabase SQL Editor (project Sudanese_University_Students_Forum).
+-- Safe to re-run. Verify with the check query at the end.
+
+-- Relax the title/body length checks so an empty title/body is allowed.
+-- (A post must still have at least one of title/body/media — enforced in the
+--  frontend; the category is still required.)
+alter table public.posts drop constraint if exists posts_title_check;
+alter table public.posts add constraint posts_title_check
+  check (char_length(title) between 0 and 120);
+alter table public.posts drop constraint if exists posts_body_check;
+alter table public.posts add constraint posts_body_check
+  check (char_length(body) between 0 and 3000);
+
+-- Verify: should show the two relaxed checks.
+select conname, pg_get_constraintdef(oid)
+from pg_constraint
+where conrelid = 'public.posts'::regclass
+  and conname in ('posts_title_check', 'posts_body_check');
