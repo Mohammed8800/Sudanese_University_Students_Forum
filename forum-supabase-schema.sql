@@ -380,3 +380,40 @@ select conname, pg_get_constraintdef(oid)
 from pg_constraint
 where conrelid = 'public.posts'::regclass
   and conname in ('posts_title_check', 'posts_body_check');
+-- Migration 2026-12-08: chat — allow creating conversations/members + marking messages read.
+-- Run in the Supabase SQL Editor (project Sudanese_University_Students_Forum).
+-- Safe to re-run (DROP POLICY IF EXISTS). The frontend (chat.html) needs these
+-- three policies; without them creating a DM/group fails and marking a message
+-- read fails, even though the select/insert-message policies already exist.
+-- The same SQL is appended to forum-supabase-schema.sql.
+
+-- conversations: a signed-in user may create a conversation they own.
+drop policy if exists "conversations_insert_own" on public.conversations;
+create policy "conversations_insert_own" on public.conversations
+  for insert with check (auth.uid() = created_by);
+
+-- conversation_members: a user may add themselves, or anyone to a
+-- conversation they created (a DM creator must insert both their own row
+-- and the other person's row in one go).
+drop policy if exists "conversation_members_insert" on public.conversation_members;
+create policy "conversation_members_insert" on public.conversation_members
+  for insert with check (
+    auth.uid() = user_id or exists (
+      select 1 from public.conversations c
+      where c.id = conversation_members.conversation_id
+        and c.created_by = auth.uid()
+    ));
+
+-- messages: members of a conversation may update its messages
+-- (used to mark is_read = true when a conversation is opened).
+drop policy if exists "messages_update_read" on public.messages;
+create policy "messages_update_read" on public.messages
+  for update using (exists (
+    select 1 from public.conversation_members m
+    where m.conversation_id = messages.conversation_id
+      and m.user_id = auth.uid()
+  )) with check (exists (
+    select 1 from public.conversation_members m
+    where m.conversation_id = messages.conversation_id
+      and m.user_id = auth.uid()
+  ));

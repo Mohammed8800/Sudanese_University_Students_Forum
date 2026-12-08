@@ -61,8 +61,13 @@ mark{background:#fde68a;border-radius:3px;padding:0 1px}.b.hit.cur{outline:2px s
 <div class="lb" id="lb"><img id="lbi" alt=""></div>
 <input type="file" id="fi" hidden><input type="file" id="fm" accept="image/*,video/*" hidden>
 <script src="ui.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
 <script>
-const C={1:["أحمد","Ahmed"],2:["سارة","Sara"],3:["محمد","Mohamed"]};
+let C={1:["أحمد","Ahmed"],2:["سارة","Sara"],3:["محمد","Mohamed"]};
+/* --- Supabase wiring (real chats). Sample C/CH above stay as the offline
+   fallback and are replaced by real rows when Supabase loads. --- */
+let MEID=null,ME=null,REAL=false,ALLC={},rtCh=null,pollIv=null;
 let CH=[{id:1,g:0,m:[2],un:2,s:[["t",2,["السلام عليكم، عندك ملخص هياكل البيانات؟","Hi, do you have the data structures summary?"],"09:12"],["t",0,["وعليكم السلام، أيوه عندي وهبعته ليك.","Hi! Yes, I have it and I'll send it."],"09:14"],["i",0,"media/linked-list.svg","09:16"],["f",2,"data-structures.pdf","09:20","1.2 MB"],["t",2,["شكراً كتير!","Thanks a lot!"],"09:21"],["g",2,"media/gifs/heart.gif","09:22"]]},
 {id:2,g:1,n:["مجموعة هياكل البيانات","Data Structures Group"],m:[1,2],un:0,s:[["t",1,["مين عنده أسئلة السنة الماضية؟","Who has last year's questions?"],"أمس|Yesterday"],["t",2,["أنا برفعها الليلة إن شاء الله.","I'll upload them tonight."],"أمس|Yesterday"],["v",0,"0:12","أمس|Yesterday"]]},
 {id:3,g:0,m:[1],un:0,s:[["t",1,["تمام، نتقابل بكرة في المكتبة.","Ok, see you tomorrow at the library."],"أمس|Yesterday"]]}];
@@ -72,18 +77,18 @@ en:{back:"Back",h1:"Chats",nw:"New",sr:"Search chats...",f1:"All",f2:"Groups",pf
 const $=i=>document.getElementById(i);let L='ar',F=0,cur=null,dm=0,nid=10,rp=null,sb=0,sq='',sc=0,rec=null,au=null;
 const ix=()=>L=='ar'?0:1,pick=v=>Array.isArray(v)?v[ix()]:v,tm=v=>String(v).split('|')[ix()]||v;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const nm=c=>c.g?c.n[ix()]:C[c.m[0]][ix()];
-const av=c=>c.g?`<div class="av g"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0b1f3f" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M15 14c3 0 6 1.5 6 5"/></svg></div>`:`<div class="av">${C[c.m[0]][ix()][0]}</div>`;
+const nm=c=>c.g?c.n[ix()]:((C[c.m[0]]||['',''])[ix()]||'');
+const av=c=>c.g?`<div class="av g"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0b1f3f" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M15 14c3 0 6 1.5 6 5"/></svg></div>`:`<div class="av">${((C[c.m[0]]||['?','?'])[ix()]||'?')[0]}</div>`;
 const prevH=(m,t)=>{const k=m[0];if(k=='t')return esc(pick(m[2]));const x={i:['image',t.pi],g:['gif',t.pg],vd:['video',t.pvd],v:['mic',t.pv],f:['file',m[2]]}[k];return ic(x[0],15)+' '+esc(x[1])};
 const rx=v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const hl=v=>{v=esc(v);return sq?v.replace(new RegExp(rx(esc(sq)),'gi'),x=>'<mark>'+x+'</mark>'):v};
-const who=m=>m[1]?C[m[1]][ix()]:T[L].you;
+const who=m=>m[1]?((C[m[1]]||['',''])[ix()]||''):T[L].you;
 function list(){const t=T[L],q=$('q').value.trim().toLowerCase();
 const d=CH.filter(c=>(!F||c.g)&&nm(c).toLowerCase().includes(q));
 $('cl').innerHTML=d.length?d.map(c=>{const l=c.s[c.s.length-1];return `<div class="it ${cur==c.id?'on':''}" data-c="${c.id}">${av(c)}<div class="m"><b>${nm(c)}</b><small>${l?prevH(l,t):''}</small></div><div class="e">${l?tm(l[3]):''}${c.un?`<br><span class="bd">${c.un}</span>`:''}</div></div>`}).join(''):`<div class="empty">${t.el}</div>`;
-document.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>open(+e.dataset.c))}
-function open(id){cur=id;const c=CH.find(x=>x.id==id);c.un=0;sq='';sb=0;rp=null;sc=0;stopRec(0);document.body.classList.add('open');list();conv()}
-function bub(m,c,t,k){const me=!m[1],s=c.g&&!me?`<a class="s" href="profile.html?u=${m[1]}">${C[m[1]][ix()]}</a>`:'';
+document.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>open(e.dataset.c))}
+function open(id){cur=id;const c=CH.find(x=>x.id==id);if(!c)return;c.un=0;sq='';sb=0;rp=null;sc=0;stopRec(0);document.body.classList.add('open');list();conv();if(REAL)markRead(id)}
+function bub(m,c,t,k){const me=!m[1],s=c.g&&!me?`<a class="s" href="profile.html?u=${m[1]}">${(C[m[1]]||['',''])[ix()]}</a>`:'';
 const q=m.q?`<div class="q"><b>${who(m.q)}</b><span>${prevH(m.q,t)}</span></div>`:'';let b;
 const kk=m[0];
 if(kk=='t')b=hl(pick(m[2]));
@@ -111,7 +116,7 @@ if(rp){e.innerHTML=`<div class="rq"><b>${t.rto} ${who(rp)}</b><span>${prevH(rp,t
 function actBtn(){const b=$('act');if(!b)return;const has=$('ci').value.trim().length>0;b.innerHTML=ic(has?'send':'mic',22,has?'snd':'');b.setAttribute('aria-label',has?T[L].snd:T[L].mic)}
 function conv(){const t=T[L],c=CH.find(x=>x.id==cur),p=$('pc');
 if(!c){p.innerHTML=`<div class="none">${t.none}</div>`;return}
-const sub=c.g?`${c.m.length+1} ${t.mem} · ${t.you}, ${c.m.map(i=>C[i][ix()]).join(', ')}`:`<a href="profile.html?u=${c.m[0]}">${t.pf}</a>`;
+const sub=c.g?`${c.m.length+1} ${t.mem} · ${t.you}, ${c.m.map(i=>(C[i]||['',''])[ix()]).filter(Boolean).join(', ')}`:`<a href="profile.html?u=${c.m[0]}">${t.pf}</a>`;
 const bars=[8,16,10,22,14,24,12,18,9,20,13,8,17,11,21,9,14,10,18,8].map(h=>`<i style="height:${h}px"></i>`).join('');
 p.innerHTML=`<div class="ch"><button class="ib bk" id="cb" aria-label="back">${ic('arrow',22,'dir')}</button>${av(c)}<div class="m"><b>${nm(c)}</b><small>${sub}</small></div><button class="ib" id="sh" aria-label="search">${ic('search',22)}</button></div>
 <div class="sb" id="sb" style="display:${sb?'flex':'none'}"><input class="ci" id="si" placeholder="${t.ss}" value="${esc(sq)}"><span class="sn" id="sn"></span><button class="ib" id="sp" aria-label="prev" style="transform:rotate(-90deg)">${ic('arrow',18)}</button><button class="ib" id="sx" aria-label="next" style="transform:rotate(90deg)">${ic('arrow',18)}</button></div>
@@ -127,13 +132,13 @@ $('act').onclick=()=>$('ci').value.trim()?sendT():startRec();
 $('ci').oninput=actBtn;$('ci').onkeydown=e=>{if(e.key=='Enter')sendT()};
 $('rc').onclick=()=>stopRec(0);$('rs').onclick=()=>stopRec(1);
 document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const i=$('ci'),a=i.selectionStart==null?i.value.length:i.selectionStart,z=i.selectionEnd==null?a:i.selectionEnd;i.value=i.value.slice(0,a)+b.dataset.e+i.value.slice(z);i.focus();i.setSelectionRange(a+b.dataset.e.length,a+b.dataset.e.length);actBtn()});
-document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('am').classList.remove('show');const k=b.dataset.p;if(k=='m')$('fm').click();else if(k=='f')$('fi').click();else setTimeout(()=>toggleGifs($('cp'),s=>add(["g",0,s])),0)});
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('am').classList.remove('show');const k=b.dataset.p;if(k=='m')$('fm').click();else if(k=='f')$('fi').click();else setTimeout(()=>toggleGifs($('cp'),s=>{if(REAL)sendReal('image',null,s,null);else add(["g",0,s])}),0)});
 $('sh').onclick=()=>{sb=sb?0:1;sq='';sc=0;$('sb').style.display=sb?'flex':'none';$('si').value='';if(sb)$('si').focus();msgs()};
 $('si').oninput=e=>{sq=e.target.value.trim();sc=0;msgs()};$('si').onkeydown=e=>{if(e.key=='Enter'){sc++;msgs()}};
 $('sp').onclick=()=>{sc--;msgs()};$('sx').onclick=()=>{sc++;msgs()}}
 const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 function add(m){const c=CH.find(x=>x.id==cur);m[3]=now();if(rp){m.q=rp;rp=null}c.s.push(m);CH.splice(CH.indexOf(c),1);CH.unshift(c);list();conv()}
-function sendT(){const v=$('ci').value.trim();if(v){add(["t",0,v]);$('ci').focus()}}
+async function sendT(){const v=$('ci').value.trim();if(!v)return;if(REAL){const ok=await sendReal('text',v,null,null);if(ok){const i=$('ci');if(i){i.value='';i.focus()}}return}add(["t",0,v]);$('ci').focus()}
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 async function startRec(){if(rec)return;rec={t0:Date.now(),ch:[],sim:true};
 $('cp').classList.add('rec');$('rt').textContent='0:00';
@@ -142,11 +147,11 @@ try{if(navigator.mediaDevices&&window.MediaRecorder){const st=await navigator.me
 function stopRec(send){if(!rec)return;const r=rec;rec=null;clearInterval(r.iv);const d=Math.round((Date.now()-r.t0)/1000);const cp=$('cp');if(cp)cp.classList.remove('rec');
 const free=()=>r.st&&r.st.getTracks().forEach(x=>x.stop());
 if(!send||d<1){if(r.mr&&r.mr.state!='inactive')r.mr.stop();free();return}
-if(r.sim||!r.mr){free();add(["v",0,fmt(d)]);return}
-r.mr.onstop=()=>{const bl=new Blob(r.ch,{type:r.mr.mimeType||'audio/webm'});free();add(["v",0,fmt(d),0,URL.createObjectURL(bl)])};r.mr.stop()}
+if(r.sim||!r.mr){free();return} /* no real recording: send nothing (a voice message with no audio can never be played) */
+r.mr.onstop=async()=>{const bl=new Blob(r.ch,{type:r.mr.mimeType||'audio/webm'});free();if(REAL){try{const f=new File([bl],'voice.webm',{type:bl.type||'audio/webm'});const url=await uploadMedia(f,'chat');await sendReal('voice',fmt(d),url,null)}catch(e){}}else add(["v",0,fmt(d),0,URL.createObjectURL(bl)])};r.mr.stop()}
 const sz=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1)+' MB';
-$('fi').onchange=e=>{const f=e.target.files[0];if(f&&cur)add(["f",0,f.name,0,sz(f.size)]);e.target.value=''};
-$('fm').onchange=e=>{const f=e.target.files[0];if(f&&cur){const u=URL.createObjectURL(f);add([f.type.startsWith('video/')?'vd':f.type=='image/gif'?'g':'i',0,u])}e.target.value=''};
+$('fi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!cur)return;if(REAL){try{const url=await uploadMedia(f,'chat');await sendReal('file',sz(f.size),url,f.name)}catch(err){}return}add(["f",0,f.name,0,sz(f.size)])};
+$('fm').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!cur)return;if(REAL){try{const url=await uploadMedia(f,'chat');await sendReal('image',null,url,null)}catch(err){}return}const u=URL.createObjectURL(f);add([f.type.startsWith('video/')?'vd':f.type=='image/gif'?'g':'i',0,u])};
 $('lb').onclick=()=>$('lb').style.display='none';
 function dlg(){const t=T[L];$('dt').innerHTML=[t.d1,t.d2].map((s,k)=>`<button class="${k==dm?'on':''}" data-d="${k}">${s}</button>`).join('');
 $('gn').style.display=dm?'block':'none';$('pl').textContent=dm?t.p2:t.p1;
@@ -155,10 +160,11 @@ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{dm=+b.dataset.d;
 function direct(u){let c=CH.find(x=>!x.g&&x.m[0]==u);if(!c){c={id:nid++,g:0,m:[u],un:0,s:[]};CH.unshift(c)}open(c.id)}
 $('nw').onclick=()=>{dm=0;$('gi').value='';$('er').textContent='';dlg();$('dl').classList.add('show')};
 $('dx').onclick=()=>$('dl').classList.remove('show');
-$('dok').onclick=()=>{const t=T[L],s=[...document.querySelectorAll('#pk input:checked')].map(x=>+x.value);
+$('dok').onclick=async()=>{const t=T[L],s=[...document.querySelectorAll('#pk input:checked')].map(x=>x.value);
 if(dm){const n=$('gi').value.trim();if(!n){$('er').textContent=t.e1;return}if(s.length<2){$('er').textContent=t.e2;return}
+if(REAL){try{const ins=await window.forumAuth.from('conversations').insert({is_group:true,title:n,created_by:MEID}).select('id').single();if(ins.error||!ins.data)throw ins.error;const cid=ins.data.id;const mi=await window.forumAuth.from('conversation_members').insert([MEID,...s].map(u=>({conversation_id:cid,user_id:u})));if(mi.error)throw mi.error;const c={id:cid,g:1,n:[n,n],m:s,un:0,s:[]};CH.unshift(c);$('dl').classList.remove('show');open(cid)}catch(e){}return}
 const c={id:nid++,g:1,n:[n,n],m:s,un:0,s:[]};CH.unshift(c);$('dl').classList.remove('show');open(c.id)}
-else{if(!s.length){$('er').textContent=t.e3;return}$('dl').classList.remove('show');direct(s[0])}};
+else{if(!s.length){$('er').textContent=t.e3;return}$('dl').classList.remove('show');if(REAL)directReal(s[0]);else direct(+s[0])}};
 function r(){const t=T[L];document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
 document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
 document.querySelectorAll('[data-ico]').forEach(e=>{const a=e.dataset.ico.split(':');e.innerHTML=ic(a[0],+a[1],a[2])});
@@ -168,5 +174,18 @@ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{F=+b.dataset.f;r
 if($('dl').classList.contains('show'))dlg();list();conv()}
 $('q').oninput=list;$('lang').onclick=()=>{stopRec(0);L=L=='ar'?'en':'ar';r()};
 $('back').onclick=()=>history.length>1?history.back():location.href='forum.html';
-r();const to=+new URLSearchParams(location.search).get('to');if(C[to])direct(to);
+/* ---------- Supabase: real chats (same pattern as forum.html/post.html) ---------- */
+async function meUser(){if(!window.forumAuth)return null;try{const r=await window.forumAuth.auth.getSession();return r.data&&r.data.session?r.data.session.user:null}catch(e){return null}}
+async function uploadMedia(file,folder){const ext=((file.name||'').split('.').pop()||'bin').toLowerCase();const path=folder+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;const up=await window.forumAuth.storage.from('post-media').upload(path,file);if(up.error)throw up.error;return window.forumAuth.storage.from('post-media').getPublicUrl(path).data.publicUrl}
+function fmtTime(iso){const d=new Date(iso);if(isNaN(d))return '';const n=new Date();const hh=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');if(d.toDateString()==n.toDateString())return hh;const y=new Date(n);y.setDate(y.getDate()-1);if(d.toDateString()==y.toDateString())return 'أمس|Yesterday';return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')}
+function normMsg(row,byId){const me=row.sender_id===MEID?0:row.sender_id,t=fmtTime(row.created_at);let m;if(row.kind==='text')m=["t",me,row.body||'',t];else if(row.kind==='voice')m=["v",me,row.body||'0:00',t,row.file_url||''];else if(row.kind==='file')m=["f",me,row.file_name||'',t,row.body||''];else{const u=row.file_url||'';if(u.indexOf('media/gifs/')>=0)m=["g",me,u,t];else if(/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u))m=["vd",me,u,t];else m=["i",me,u,t]}m._id=row.id;if(row.reply_to_id&&byId&&byId[row.reply_to_id])m.q=byId[row.reply_to_id];return m}
+async function loadChats(){if(!window.forumAuth)return false;const me=await meUser();if(!me)return false;MEID=me.id;try{const mr=await window.forumAuth.from('conversation_members').select('conversation_id').eq('user_id',MEID);const ids=(mr.data||[]).map(x=>x.conversation_id);if(!ids.length){REAL=true;CH=[];if(Object.keys(ALLC).length)C=ALLC;list();conv();return true}const cr=await window.forumAuth.from('conversations').select('id,is_group,title,created_at').in('id',ids).order('created_at',{ascending:false});const convs=cr.data||[];const mm=await window.forumAuth.from('conversation_members').select('conversation_id,user_id').in('conversation_id',ids);const mems=mm.data||[];const msr=await window.forumAuth.from('messages').select('id,conversation_id,sender_id,reply_to_id,kind,body,file_url,file_name,created_at,is_read').in('conversation_id',ids).order('created_at',{ascending:true}).limit(500);const rows=msr.data||[];const uids=[...new Set(mems.map(x=>x.user_id))];const pr=uids.length?await window.forumAuth.from('profiles').select('id,display_name').in('id',uids):{data:[]};const names={};(pr.data||[]).forEach(x=>{names[x.id]=x.display_name||''});const C2={};Object.keys(names).forEach(id=>{C2[id]=[names[id],names[id]]});const byConv={};rows.forEach(r=>{(byConv[r.conversation_id]=byConv[r.conversation_id]||[]).push(r)});CH=convs.map(cv=>{const members=mems.filter(x=>x.conversation_id===cv.id).map(x=>x.user_id).filter(u=>u!==MEID);const rs=byConv[cv.id]||[];const byId={};const s=rs.map(r=>{const m=normMsg(r,byId);byId[r.id]=m;return m});const o={id:cv.id,g:cv.is_group?1:0,m:members,un:rs.filter(r=>r.sender_id!==MEID&&!r.is_read).length,s:s};if(cv.is_group)o.n=[cv.title||'',cv.title||''];return o});C=Object.assign({},C2,ALLC);REAL=true;list();conv();return true}catch(e){return false}}
+async function markRead(cid){if(!REAL||!window.forumAuth)return;try{await window.forumAuth.from('messages').update({is_read:true}).eq('conversation_id',cid).neq('sender_id',MEID).eq('is_read',false)}catch(e){}}
+async function sendReal(kind,body,file_url,file_name){const c=CH.find(x=>x.id==cur);if(!c||!window.forumAuth)return false;try{const ins=await window.forumAuth.from('messages').insert({conversation_id:cur,sender_id:MEID,reply_to_id:(rp&&rp._id)?rp._id:null,kind:kind,body:body||null,file_url:file_url||null,file_name:file_name||null}).select('id,created_at').single();if(ins.error||!ins.data)throw ins.error;const byId={};c.s.forEach(m=>{if(m._id)byId[m._id]=m});const m=normMsg({id:ins.data.id,conversation_id:cur,sender_id:MEID,reply_to_id:(rp&&rp._id)?rp._id:null,kind:kind,body:body,file_url:file_url,file_name:file_name,created_at:ins.data.created_at},byId);c.s.push(m);CH.splice(CH.indexOf(c),1);CH.unshift(c);rp=null;list();conv();return true}catch(e){return false}}
+async function directReal(uuid){if(!REAL)return false;let c=CH.find(x=>!x.g&&x.m[0]==uuid);if(c){open(c.id);return true}try{const ins=await window.forumAuth.from('conversations').insert({is_group:false,created_by:MEID}).select('id').single();if(ins.error||!ins.data)return false;const cid=ins.data.id;const mi=await window.forumAuth.from('conversation_members').insert([{conversation_id:cid,user_id:MEID},{conversation_id:cid,user_id:uuid}]);if(mi.error)return false;c={id:cid,g:0,m:[uuid],un:0,s:[]};CH.unshift(c);open(cid);return true}catch(e){return false}}
+async function onRemoteMsg(row){if(!REAL||!row||row.sender_id===MEID)return;const c=CH.find(x=>x.id==row.conversation_id);if(!c)return;if(c.s.some(x=>x._id===row.id))return;const byId={};c.s.forEach(m=>{if(m._id)byId[m._id]=m});c.s.push(normMsg(row,byId));CH.splice(CH.indexOf(c),1);CH.unshift(c);if(cur==c.id){c.un=0;markRead(c.id);if($('ms'))msgs()}else c.un=(c.un||0)+1;list()}
+async function pollTick(){if(!REAL||!window.forumAuth||!cur)return;try{const r=await window.forumAuth.from('messages').select('id,conversation_id,sender_id,reply_to_id,kind,body,file_url,file_name,created_at,is_read').eq('conversation_id',cur).order('created_at',{ascending:true}).limit(200);if(r.error||!r.data)return;const c=CH.find(x=>x.id==cur);if(!c)return;const rows=r.data;if(rows.length===c.s.length&&(!rows.length||rows[rows.length-1].id===c.s[c.s.length-1]._id))return;const byId={};c.s=rows.map(row=>{const m=normMsg(row,byId);byId[row.id]=m;return m});c.un=0;markRead(cur);list();if($('ms'))msgs()}catch(e){}}
+function startLive(){if(!window.forumAuth||!REAL)return;try{rtCh=window.forumAuth.channel('forum-chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{onRemoteMsg(payload.new)}).subscribe()}catch(e){}if(!pollIv)pollIv=setInterval(pollTick,20000)}
+async function bootChat(){if(!window.forumAuth){const to=new URLSearchParams(location.search).get('to');if(to&&C[to])direct(+to);return}const me=await meUser();if(!me){location.href='login.html';return}MEID=me.id;try{const pr=await window.forumAuth.from('profiles').select('display_name').eq('id',me.id).maybeSingle();ME={id:me.id,name:(pr.data&&pr.data.display_name)||''}}catch(e){ME={id:me.id,name:''}}try{const pr=await window.forumAuth.from('profiles').select('id,display_name').neq('id',me.id).limit(100);if(pr.data){pr.data.forEach(x=>{ALLC[x.id]=[x.display_name||'',x.display_name||'']})}}catch(e){}const ok=await loadChats();if(ok)startLive();const to=new URLSearchParams(location.search).get('to');if(!to)return;if(REAL&&to.length>10&&to.indexOf('-')>=0)directReal(to);else if(C[to])direct(+to)}
+r();bootChat();
 </script><script src="nav.js"></script></body></html>
