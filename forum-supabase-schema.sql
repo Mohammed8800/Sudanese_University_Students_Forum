@@ -301,3 +301,63 @@ create policy "messages_member_insert" on public.messages
 -- ---------- check: sections seeded ----------
 -- بعد التشغيل يجب أن ترجع 16:
 --   select count(*) from public.sections;
+-- Migration 2026-12-08: multi-type reactions + post/comment media (new forum design).
+-- Run in the Supabase SQL Editor (project Sudanese_University_Students_Forum).
+-- Safe to re-run (IF NOT EXISTS / DROP POLICY IF EXISTS).
+
+-- ---------- post_likes: reaction_type (7 types from ui.js) ----------
+alter table public.post_likes
+  add column if not exists reaction_type text not null default 'like'
+  check (reaction_type in ('like','love','useful','haha','wow','sad','angry'));
+
+-- upsert() needs an UPDATE policy (changing a reaction type updates the row)
+drop policy if exists "likes_update_own" on public.post_likes;
+create policy "likes_update_own" on public.post_likes
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ---------- comment reactions (new table) ----------
+create table if not exists public.comment_reactions (
+  comment_id uuid not null references public.comments (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  reaction_type text not null default 'like'
+    check (reaction_type in ('like','love','useful','haha','wow','sad','angry')),
+  created_at timestamptz not null default now(),
+  primary key (comment_id, user_id)
+);
+alter table public.comment_reactions enable row level security;
+drop policy if exists "comment_reactions_read" on public.comment_reactions;
+create policy "comment_reactions_read" on public.comment_reactions
+  for select using (true);
+drop policy if exists "comment_reactions_insert_own" on public.comment_reactions;
+create policy "comment_reactions_insert_own" on public.comment_reactions
+  for insert with check (auth.uid() = user_id);
+drop policy if exists "comment_reactions_update_own" on public.comment_reactions;
+create policy "comment_reactions_update_own" on public.comment_reactions
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "comment_reactions_delete_own" on public.comment_reactions;
+create policy "comment_reactions_delete_own" on public.comment_reactions
+  for delete using (auth.uid() = user_id);
+
+-- ---------- post media ----------
+alter table public.posts
+  add column if not exists image_urls text[] not null default '{}',
+  add column if not exists video_url text,
+  add column if not exists video_poster_url text,
+  add column if not exists file_urls jsonb not null default '[]';
+
+-- ---------- comment media ----------
+alter table public.comments
+  add column if not exists media_url text,
+  add column if not exists media_kind text check (media_kind in ('gif','img'));
+
+-- ---------- storage bucket for post/comment media (public read) ----------
+insert into storage.buckets (id, name, public)
+values ('post-media', 'post-media', true)
+on conflict (id) do nothing;
+
+drop policy if exists "post_media_read" on storage.objects;
+create policy "post_media_read" on storage.objects
+  for select using (bucket_id = 'post-media');
+drop policy if exists "post_media_insert_auth" on storage.objects;
+create policy "post_media_insert_auth" on storage.objects
+  for insert with check (bucket_id = 'post-media' and auth.role() = 'authenticated');

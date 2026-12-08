@@ -21,7 +21,7 @@
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   var svg = function (d) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; };
   var link = function (x, t) {
-    return '<a href="' + (x.h || x.id) + '" class="' + (x.id == P ? 'on' : '') + (x.c ? ' c' : '') + '" data-i="' + x.id + '">' + svg(x.d) + (x.b ? '<i>' + x.b + '</i>' : '') + (t ? '<span></span>' : '') + '</a>';
+    return '<a href="' + (x.h || x.id) + '" class="' + (x.id == P ? 'on' : '') + (x.c ? ' c' : '') + '" data-nav="' + x.id + '">' + svg(x.d) + (x.b ? '<i>' + x.b + '</i>' : '') + (t ? '<span></span>' : '') + '</a>';
   };
   var nav = document.createElement('nav'); nav.id = 'fnav';
   nav.innerHTML = IT.map(function (x) { return link(x, 1); }).join('');
@@ -34,8 +34,8 @@
   }
   function lab() {
     var ar = document.documentElement.lang != 'en';
-    document.querySelectorAll('[data-i]').forEach(function (a) {
-      var x = IT.filter(function (y) { return y.id == a.dataset.i; })[0], t = ar ? x.a : x.e;
+    document.querySelectorAll('[data-nav]').forEach(function (a) {
+      var x = IT.filter(function (y) { return y.id == a.dataset.nav; })[0], t = ar ? x.a : x.e;
       a.title = t; a.setAttribute('aria-label', t);
       var s = a.querySelector('span'); if (s) s.textContent = t;
     });

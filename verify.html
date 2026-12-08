@@ -47,7 +47,8 @@ input[type=email]{direction:ltr;text-align:start}
 <div id="done"><div class="ico" style="background:#16a34a22"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></div>
 <div class="title" data-k="dt"></div><div class="sub" data-k="ds"></div><button class="btn gold go" id="bk3" data-k="lg"></button></div><div id="note" data-k="note"></div></div></main></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js"></script>
-<script>const WAIT=60;const $=i=>document.getElementById(i);let L='ar';
+<script>
+const WAIT=60;const $=i=>document.getElementById(i);let L='ar';
 const toLogin=()=>location.href='login.html';
 function base(t){document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';document.querySelectorAll('[data-k]').forEach(e=>e.innerHTML=t[e.dataset.k]);document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);$('lang').textContent=L=='ar'?'English':'العربية';$('arr').textContent=L=='ar'?'→':'←'}
 function fill(id,arr,t){const s=$(id),v=s.value;s.innerHTML=`<option value="">${t.pick}</option>`+arr.map((a,i)=>`<option value="${i}">${a[L=='ar'?0:1]}</option>`).join('')+(id=='yr'?'':`<option value="other">${t.other}</option>`);s.value=v}
@@ -110,4 +111,5 @@ $('f').onsubmit=async e=>{
   $('err').textContent='';
   $('f').style.display='none';$('done').style.display='block';
 };
-r();start();</script></body></html>
+r();start();
+</script></body></html>
