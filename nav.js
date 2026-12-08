@@ -6,7 +6,7 @@
     { id: 'chat.html', a: 'الرسائل', e: 'Messages', b: 2, d: 'M4 5h16v11H9l-5 4z' },
     { id: 'new-post.html', a: 'منشور', e: 'Post', d: 'M12 5v14M5 12h14', c: 1 },
     { id: 'notifications.html', a: 'الإشعارات', e: 'Alerts', b: 2, d: 'M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4' },
-    { id: 'profile.html', h: 'profile.html?u=1', a: 'صفحتي', e: 'Me', d: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6' }
+    { id: 'profile.html', a: 'صفحتي', e: 'Me', d: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6' }
   ];
   var css = '#fhd{display:flex;gap:6px;flex:none}' +
     '#fhd a{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#ffffff1a;border:1px solid #ffffff44;text-decoration:none}' +
