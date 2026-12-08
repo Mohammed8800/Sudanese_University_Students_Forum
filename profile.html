@@ -46,6 +46,7 @@ h2{margin:24px 0 12px;color:var(--navy);font-size:20px;display:flex;align-items:
 <script src="auth.js"></script>
 <script>
 
+
 const U={1:{n:["أحمد","Ahmed"],u:["جامعة الخرطوم","University of Khartoum"],m:["الهندسة والتكنولوجيا","Engineering & Technology"],y:["الثالثة","Third year"],j:["أكتوبر 2026","October 2026"],bio:["طالب هندسة أحب المذاكرة الجماعية وتبادل الملخصات.","Engineering student who enjoys group study and sharing summaries."],c:5,l:21,p:[1]},
 2:{n:["سارة","Sara"],u:["جامعة النيلين","Alneelain University"],m:["الحاسوب وتقانة المعلومات","Computing & IT"],y:["الرابعة","Fourth year"],j:["سبتمبر 2026","September 2026"],bio:["أهتم بالبرمجة وهياكل البيانات وأشارك ملخصاتي مع الجميع.","Interested in programming and data structures, and I share my summaries with everyone."],c:9,l:34,p:[2]},
 3:{n:["محمد","Mohamed"],u:["جامعة العلوم الطبية والتكنولوجيا","University of Medical Sciences and Technology"],m:["الطب والعلوم الصحية","Medicine & Health Sciences"],y:["الخامسة","Fifth year"],j:["نوفمبر 2026","November 2026"],bio:["طالب طب، أساعد زملائي في المراجع والكتب.","Medical student helping classmates with references and books."],c:3,l:8,p:[3]}};
@@ -110,5 +111,6 @@ $('mg').onclick=()=>location.href='chat.html?to='+(pid||(U[+q]?+q:1));
 $('lg').onclick=async()=>{if(window.forumAuth){try{await window.forumAuth.auth.signOut();}catch(e){}}location.href='index.html';};
 $('nm').textContent=L=='ar'?'جارٍ التحميل…':'Loading…';
 load();
+
 
 </script><script src="nav.js"></script></body></html>

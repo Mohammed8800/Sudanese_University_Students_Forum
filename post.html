@@ -82,7 +82,7 @@ document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);d
 document.querySelectorAll('[data-ico]').forEach(e=>{const a=e.dataset.ico.split(':');e.innerHTML=ic(a[0],+a[1],a[2])});
 $('lang').textContent=L=='ar'?'English':'العربية';document.title=p.t[i]+' | Sudanese Universities Students Forum';
 $('im').innerHTML=ic('image',22);$('gf').innerHTML=ic('gif',24);$('snd').innerHTML=ic('send',20,'snd');
-$('post').innerHTML=`<div class="who">${avt(p.u,p.an)}<div><a class="n" href="profile.html?u=${p.u}">${p.an||U[p.u][i]}</a><small>${pk(p.d)}</small></div><a class="tag" href="section.html?s=${p.s}">${s[i]}</a></div>${p.t[i]?`<h1>${p.t[i]}</h1>`:''}${p.b[i]?`<p>${p.b[i]}</p>`:''}${media()}
+$('post').innerHTML=`<div class="who">${avt(p.u,p.an)}<div><a class="n" href="profile.html?u=${p.u}">${p.an||U[p.u][i]}</a><small>${pk(p.d)}</small></div><a class="tag" href="section.html?s=${p.s}">${s[i]}</a></div><h1>${p.t[i]}</h1><p>${p.b[i]}</p>${media()}
 <div class="sm">${rxSum(p.r,my.p)}<span class="g"></span><span>${total(p.c)} ${t.com}</span></div>
 <div class="acts">${rxBtn('p',my.p,L)}<button class="act" id="gc">${ic('comment',18)}${t.com}</button><button class="act" id="sh">${ic('share',18)}${t.share}</button></div>`;
 $('ch').textContent=t.ch+' ('+total(p.c)+')';
