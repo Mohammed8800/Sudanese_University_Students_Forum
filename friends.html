@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sudanese Universities Students Forum</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+:root{--navy:#0b1f3f;--navy2:#16315f;--gold:#d4a533;--gold2:#f0cd6e;--bg:#f5f6fa;--card:#fff;--txt:#1b2437;--mut:#6b7488}
+*{box-sizing:border-box;margin:0}body{font-family:'Tajawal','Poppins',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+html[lang=en] body{font-family:'Poppins','Tajawal',sans-serif}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2));position:sticky;top:0;z-index:5;box-shadow:0 4px 18px #0b1f3f40}
+.bar{max-width:860px;margin:auto;display:flex;align-items:center;gap:10px;padding:10px 18px}
+.brand{display:flex;align-items:center;flex:1;min-width:0;text-decoration:none}.brand svg{flex:none;width:56px;height:56px;filter:drop-shadow(0 4px 10px #00000055)}
+.btn{border:1px solid transparent;cursor:pointer;font:inherit;font-size:14px;font-weight:700;border-radius:999px;height:40px;padding:0 18px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none}
+.ghost{background:#ffffff1a;color:#fff;border-color:#ffffff44}
+.wrap{max-width:860px;margin:auto;padding:18px}
+h1{font-size:24px;font-weight:800;color:var(--navy);margin-bottom:12px}
+.search{position:relative;margin-bottom:14px}.search input{width:100%;height:48px;border:1.5px solid #dde1ec;border-radius:999px;padding:0 48px;font:inherit;background:#fff;color:var(--txt)}.search input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #d4a53333}.search .ic{position:absolute;top:13px;inset-inline-start:16px;color:var(--mut)}
+.tabs{display:flex;gap:6px;background:#eef0f6;border-radius:999px;padding:4px;margin-bottom:16px}.tabs button{flex:1;border:0;background:none;font:inherit;font-weight:700;font-size:14px;height:40px;border-radius:999px;cursor:pointer;color:var(--mut);display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.tabs button.on{background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--gold2);box-shadow:0 4px 12px #0b1f3f44}.tabs i{font-style:normal;background:var(--gold);color:var(--navy);border-radius:10px;min-width:20px;height:20px;font:800 11.5px/20px sans-serif;padding:0 5px}
+h2{font-size:17px;color:var(--navy);margin:18px 0 10px;display:flex;align-items:center;gap:8px}h2:before{content:"";width:5px;height:16px;border-radius:3px;background:var(--gold)}h2:first-child{margin-top:0}
+.list{background:var(--card);border-radius:20px;box-shadow:0 4px 16px #0b1f3f14;overflow:hidden}
+.pc{display:flex;gap:14px;align-items:center;padding:14px 16px;border-bottom:1px solid #eef0f5;flex-wrap:wrap}.pc:last-child{border:0}
+.pi{flex:1;min-width:140px}.pn{font-weight:800;font-size:16px;color:var(--navy);text-decoration:none}.pn:hover{color:var(--gold)}.pi small{display:block;color:var(--mut);margin-top:2px}
+.pa{display:flex;gap:8px;flex-wrap:wrap}
+.empty{padding:36px 20px;text-align:center;color:var(--mut);line-height:1.8}.empty .ic{color:var(--gold);margin-bottom:8px}
+#note{font-size:12.5px;color:#b45309;text-align:center;margin-top:16px}
+@media(max-width:640px){.bar{gap:8px;padding:8px 12px}.brand svg{width:44px;height:44px}.btn{height:36px;font-size:13px;padding:0 12px}.wrap{padding:12px}.tabs button{font-size:12.5px;padding:0 4px}.pa{width:100%}.pa .fb{flex:1;justify-content:center}}
+</style></head><body>
+<header><div class="bar"><button class="btn ghost" id="back"><span data-k="back"></span></button><a class="brand" href="forum.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f0cd6e"/><stop offset="1" stop-color="#c8951f"/></linearGradient></defs><path d="M32 3l25 9v20c0 15-11 24-25 29C18 56 7 47 7 32V12z" fill="#0b1f3f" stroke="url(#g)" stroke-width="3"/><path d="M32 17L13 26l19 9 19-9z" fill="url(#g)"/><path d="M20 32v8c6 5 18 5 24 0v-8l-12 5z" fill="#f0cd6e"/><path d="M51 27v10" stroke="url(#g)" stroke-width="2"/></svg></a><button class="btn ghost" id="lang">English</button></div></header>
+<div class="wrap"><h1 data-k="h1"></h1>
+<div class="search"><span id="si"></span><input id="q" type="search" data-ph="sr" autocomplete="off"></div>
+<div class="tabs" id="tabs"></div><div id="pane"></div><div id="note" data-k="note"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script><script src="ui.js"></script><script src="social.js"></script>
+<script>
+const T={ar:{back:"رجوع",h1:"الأصدقاء",sr:"ابحث عن أشخاص بالاسم...",t1:"الطلبات",t2:"اقتراحات",t3:"أصدقائي",t4:"بحث",in:"طلبات الصداقة",out:"الطلبات المرسلة",n1:"لا توجد طلبات صداقة.",n2:"لا توجد اقتراحات الآن.",n3:"لا يوجد أصدقاء بعد. ابدأ بإضافة زملائك.",n4:"لا توجد نتائج مطابقة.",hint:"اكتب اسم الشخص في خانة البحث.",mut:"أصدقاء مشتركون",rm:"إزالة",note:""},
+en:{back:"Back",h1:"Friends",sr:"Search for people by name...",t1:"Requests",t2:"Suggestions",t3:"My friends",t4:"Search",in:"Friend requests",out:"Sent requests",n1:"No friend requests.",n2:"No suggestions right now.",n3:"No friends yet. Start by adding your classmates.",n4:"No matching results.",hint:"Type a person's name in the search box.",mut:"mutual friends",rm:"Remove",note:""}};
+const $=i=>document.getElementById(i);let L='ar',tab=new URLSearchParams(location.search).get('tab')||'req';const tabs=['req','sug','all','find'];
+if(tabs.indexOf(tab)<0)tab='req';
+$('q').value=new URLSearchParams(location.search).get('q')||'';if($('q').value)tab='find';
+const lg=()=>L=='ar'?'ar':'en';
+let REAL=false,MEID=null,RD={i:[],o:[],f:[],b:[]},SUG=[],SEARCH=[],MUT={},hiddenSug=new Set(),searchTimer=null;
+const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function meUser(){if(!window.forumAuth)return null;try{const r=await window.forumAuth.auth.getSession();return r.data&&r.data.session?r.data.session.user:null;}catch(e){return null}}
+async function loadFriends(){
+if(!window.forumAuth)return false;
+const me=await meUser();if(!me){location.href='login.html';return false;}
+MEID=me.id;
+const fr=await window.forumAuth.from('friendships').select('id,requester_id,addressee_id,status').or('requester_id.eq.'+MEID+',addressee_id.eq.'+MEID);
+if(fr.error)throw fr.error;
+const rows=fr.data||[];
+const otherIds=[...new Set(rows.map(x=>x.requester_id===MEID?x.addressee_id:x.requester_id))];
+const profs={};
+if(otherIds.length){const pr=await window.forumAuth.from('profiles').select('id,display_name,avatar_url').in('id',otherIds);(pr.data||[]).forEach(u=>{profs[u.id]=u;});}
+const gp=id=>profs[id]||{id:id,display_name:'',avatar_url:''};
+const rel={i:[],o:[],f:[],b:[]};
+rows.forEach(x=>{const other=x.requester_id===MEID?x.addressee_id:x.requester_id;const pp=gp(other);
+if(x.status==='pending'){if(x.addressee_id===MEID)rel.i.push(pp);else rel.o.push(pp);}
+else if(x.status==='accepted')rel.f.push(pp);
+else if(x.status==='blocked')rel.b.push(pp);});
+RD=rel;
+const ex=new Set(otherIds);ex.add(MEID);
+const sg=await window.forumAuth.from('profiles').select('id,display_name,avatar_url').neq('id',MEID).limit(50);
+SUG=(sg.data||[]).filter(u=>!ex.has(u.id)).slice(0,20);
+const myF=new Set(rel.f.map(pp=>pp.id));
+MUT={};
+const cand=[...rel.i,...rel.o,...rel.f,...rel.b,...SUG];
+if(cand.length){
+const ids=cand.map(pp=>pp.id);
+const q1=await window.forumAuth.from('friendships').select('requester_id,addressee_id').eq('status','accepted').in('requester_id',ids);
+const q2=await window.forumAuth.from('friendships').select('requester_id,addressee_id').eq('status','accepted').in('addressee_id',ids);
+const fset={};
+(q1.data||[]).forEach(x=>{(fset[x.requester_id]=fset[x.requester_id]||new Set()).add(x.addressee_id);});
+(q2.data||[]).forEach(x=>{(fset[x.addressee_id]=fset[x.addressee_id]||new Set()).add(x.requester_id);});
+cand.forEach(pp=>{const fs=fset[pp.id]||new Set();let n=0;fs.forEach(f=>{if(myF.has(f))n++;});MUT[pp.id]=n;});
+}
+REAL=true;return true;}
+async function loadSearch(q){
+q=(q||'').replace(/[%_]/g,'').trim();if(!q){SEARCH=[];return;}
+const r=await window.forumAuth.from('profiles').select('id,display_name,avatar_url').ilike('display_name','%'+q+'%').neq('id',MEID).limit(20);
+const blocked=new Set(RD.b.map(pp=>pp.id));
+SEARCH=(r.data||[]).filter(u=>!blocked.has(u.id));}
+const stateOf=id=>RD.b.some(pp=>pp.id===id)?'blocked':RD.f.some(pp=>pp.id===id)?'friend':RD.i.some(pp=>pp.id===id)?'in':RD.o.some(pp=>pp.id===id)?'out':'none';
+const avHtml=(pp,s)=>pp.avatar_url?`<span class="av2" style="width:${s}px;height:${s}px"><img src="${esc(pp.avatar_url)}" alt=""></span>`:`<span class="av2" style="width:${s}px;height:${s}px;font-size:${Math.round(s*0.42)}px">${esc((pp.display_name||'?')[0])}</span>`;
+function frBtnReal(pp,L,extra){
+const s=stateOf(pp.id),t=FS[L];
+const b=(a,c,i,txt)=>`<button type="button" class="fb ${c}" data-fr="${a}:${pp.id}">${i?ic(i,16):''}${txt}</button>`;
+let out='';
+if(s=='none')out=b('add','pri','userplus',t.add);
+else if(s=='out')out=b('cancel','','close',t.cancel);
+else if(s=='in')out=b('accept','pri','check',t.accept)+b('decline','','',t.decline);
+else if(s=='friend')out=b('unfriend','','usercheck',t.friends);
+else if(s=='blocked')out=b('unblock','','block',t.unblock);
+if(extra&&s!='blocked')out+=`<a class="fb" href="chat.html?to=${pp.id}">${ic('comment',16)}${t.msg}</a>`;
+return out;}
+const rowReal=(pp,t,extra)=>`<div class="pc"><a href="profile.html?u=${pp.id}">${avHtml(pp,56)}</a><div class="pi"><a class="pn" href="profile.html?u=${pp.id}">${esc(pp.display_name||'')}</a><small>${MUT[pp.id]||0} ${t.mut}</small></div><div class="pa">${frBtnReal(pp,L,extra)}</div></div>`;
+const listReal=(arr,t,msg,none)=>arr.length?`<div class="list">${arr.map(pp=>rowReal(pp,t,msg)).join('')}</div>`:`<div class="list"><div class="empty">${ic('users',36)}<div>${none}</div></div></div>`;
+function rReal(){const t=T[L];document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
+document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
+$('lang').textContent=L=='ar'?'English':'العربية';$('si').innerHTML=ic('search',20);document.title=t.h1+' | Sudanese Universities Students Forum';
+$('tabs').innerHTML=[['req',t.t1,RD.i.length],['sug',t.t2,0],['all',t.t3,RD.f.length],['find',t.t4,0]].map(x=>`<button class="${x[0]==tab?'on':''}" data-t="${x[0]}">${x[1]}${x[2]?`<i>${x[2]}</i>`:''}</button>`).join('');
+let h='';
+if(tab=='req'){h=`<h2>${t.in}</h2>${listReal(RD.i,t,0,t.n1)}`+(RD.o.length?`<h2>${t.out}</h2>${listReal(RD.o,t,0,'')}`:'')}
+else if(tab=='sug'){const sug=SUG.filter(pp=>!hiddenSug.has(pp.id));h=sug.length?`<div class="list">${sug.map(pp=>`<div class="pc"><a href="profile.html?u=${pp.id}">${avHtml(pp,56)}</a><div class="pi"><a class="pn" href="profile.html?u=${pp.id}">${esc(pp.display_name||'')}</a><small>${MUT[pp.id]||0} ${t.mut}</small></div><div class="pa">${frBtnReal(pp,L)}<button class="fb" data-hide="${pp.id}">${t.rm}</button></div></div>`).join('')}</div>`:`<div class="list"><div class="empty">${t.n2}</div></div>`}
+else if(tab=='all'){const q=$('q').value.trim().toLowerCase();h=listReal(RD.f.filter(pp=>(pp.display_name||'').toLowerCase().includes(q)),t,1,t.n3)}
+else{const q=$('q').value.trim();h=!q?`<div class="list"><div class="empty">${ic('search',36)}<div>${t.hint}</div></div></div>`:listReal(SEARCH,t,1,t.n4)}
+$('pane').innerHTML=h;}
+const row=(id,t,extra)=>`<div class="pc"><a href="profile.html?u=${id}">${AV(id,56)}</a><div class="pi"><a class="pn" href="profile.html?u=${id}">${nm(id,L)}</a><small>${frMutual(id)} ${t.mut}</small></div><div class="pa">${frBtn(id,L,extra)}</div></div>`;
+const list=(ids,t,msg,none)=>ids.length?`<div class="list">${ids.map(i=>row(i,t,msg)).join('')}</div>`:`<div class="list"><div class="empty">${ic('users',36)}<div>${none}</div></div></div>`;
+const hid=()=>DB.get('hidden',[]);
+function rSample(){const t=T[L];document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
+document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
+$('lang').textContent=L=='ar'?'English':'العربية';$('si').innerHTML=ic('search',20);document.title=t.h1+' | Sudanese Universities Students Forum';
+const fi=frList('i'),fo=frList('o'),ff=frList('f'),bl=frList('b');
+const sug=Object.keys(PEOPLE).map(Number).filter(i=>i!=1&&frState(i)=='none'&&hid().indexOf(i)<0);
+$('tabs').innerHTML=[['req',t.t1,fi.length],['sug',t.t2,0],['all',t.t3,ff.length],['find',t.t4,0]].map(x=>`<button class="${x[0]==tab?'on':''}" data-t="${x[0]}">${x[1]}${x[2]?`<i>${x[2]}</i>`:''}</button>`).join('');
+let h='';
+if(tab=='req'){h=`<h2>${t.in}</h2>${list(fi,t,0,t.n1)}`+(fo.length?`<h2>${t.out}</h2>${list(fo,t,0,'')}`:'')}
+else if(tab=='sug'){h=sug.length?`<div class="list">${sug.map(i=>`<div class="pc"><a href="profile.html?u=${i}">${AV(i,56)}</a><div class="pi"><a class="pn" href="profile.html?u=${i}">${nm(i,L)}</a><small>${frMutual(i)} ${t.mut}</small></div><div class="pa">${frBtn(i,L)}<button class="fb" data-hide="${i}">${t.rm}</button></div></div>`).join('')}</div>`:`<div class="list"><div class="empty">${t.n2}</div></div>`}
+else if(tab=='all'){const q=$('q').value.trim().toLowerCase();h=list(ff.filter(i=>!q||nm(i,'ar').toLowerCase().includes(q)||nm(i,'en').toLowerCase().includes(q)),t,1,t.n3)}
+else{const q=$('q').value.trim().toLowerCase();h=!q?`<div class="list"><div class="empty">${ic('search',36)}<div>${t.hint}</div></div></div>`:list(Object.keys(PEOPLE).map(Number).filter(i=>i!=1&&bl.indexOf(i)<0&&(nm(i,'ar').toLowerCase().includes(q)||nm(i,'en').toLowerCase().includes(q))),t,1,t.n4)}
+$('pane').innerHTML=h;}
+function r(){if(REAL)rReal();else rSample();}
+async function frAction(id,a){
+try{
+if(a==='add'){const rr=await window.forumAuth.from('friendships').insert({requester_id:MEID,addressee_id:id,status:'pending'});if(rr.error)throw rr.error;}
+else if(a==='cancel'){await window.forumAuth.from('friendships').delete().eq('requester_id',MEID).eq('addressee_id',id).eq('status','pending');}
+else if(a==='accept'){const rr=await window.forumAuth.from('friendships').update({status:'accepted'}).eq('requester_id',id).eq('addressee_id',MEID).eq('status','pending');if(rr.error)throw rr.error;}
+else if(a==='decline'){await window.forumAuth.from('friendships').delete().eq('requester_id',id).eq('addressee_id',MEID).eq('status','pending');}
+else if(a==='unfriend'){await window.forumAuth.from('friendships').delete().eq('requester_id',MEID).eq('addressee_id',id);await window.forumAuth.from('friendships').delete().eq('requester_id',id).eq('addressee_id',MEID);}
+else if(a==='block'){await window.forumAuth.from('friendships').delete().eq('requester_id',MEID).eq('addressee_id',id);await window.forumAuth.from('friendships').delete().eq('requester_id',id).eq('addressee_id',MEID);const rr=await window.forumAuth.from('friendships').insert({requester_id:MEID,addressee_id:id,status:'blocked'});if(rr.error)throw rr.error;}
+else if(a==='unblock'){await window.forumAuth.from('friendships').delete().eq('requester_id',MEID).eq('addressee_id',id);await window.forumAuth.from('friendships').delete().eq('requester_id',id).eq('addressee_id',MEID);}
+}catch(e){return;}
+try{await loadFriends();}catch(e){}
+r();}
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;r()}};
+$('q').oninput=()=>{const v=$('q').value.trim();if(v&&tab!='all')tab='find';if(REAL){clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{try{await loadSearch(v);}catch(e){}r();},300);r();}else r();};
+$('pane').addEventListener('click',async e=>{
+const hb=e.target.closest('[data-hide]');
+if(hb){if(REAL){hiddenSug.add(hb.dataset.hide);}else{const h=hid();h.push(+hb.dataset.hide);DB.set('hidden',h);}r();return;}
+const b=e.target.closest('[data-fr]');
+if(!b)return;
+if(!REAL)return;
+const parts=b.dataset.fr.split(':'),a=parts[0],id=parts[1];
+if(a==='unfriend'&&!b.dataset.sure){b.dataset.sure=1;b.classList.add('warn');b.innerHTML=ic('userminus',16)+FS[L].sure;return;}
+await frAction(id,a);});
+$('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};$('back').onclick=()=>history.length>1?history.back():location.href='forum.html';
+r();
+(async()=>{try{const ok=await loadFriends();if(ok){r();}else{bindFr($('pane'),()=>{if(!REAL)r();});}}catch(e){bindFr($('pane'),()=>{if(!REAL)r();});}})();
+</script><script src="nav.js"></script></body></html>

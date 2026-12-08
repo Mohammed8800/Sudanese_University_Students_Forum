@@ -1,0 +1,173 @@
+/* Shared social layer (needs ui.js first): people, friends, modal, toast, share sheet, who-reacted list */
+(function () {
+  var mem = {};
+  window.DB = {
+    get: function (k, d) { try { var v = localStorage.getItem('sf_' + k); if (v !== null) return JSON.parse(v); } catch (e) {} return k in mem ? mem[k] : d; },
+    set: function (k, v) { mem[k] = v; try { localStorage.setItem('sf_' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var UNI = { kh: ['جامعة الخرطوم', 'University of Khartoum'], nl: ['جامعة النيلين', 'Alneelain University'], um: ['جامعة العلوم الطبية والتكنولوجيا', 'University of Medical Sciences and Technology'], su: ['جامعة السودان للعلوم والتكنولوجيا', 'Sudan University of Science and Technology'], oi: ['جامعة أم درمان الإسلامية', 'Omdurman Islamic University'], gz: ['جامعة الجزيرة', 'University of Gezira'] };
+  var MJ = { eng: ['الهندسة والتكنولوجيا', 'Engineering & Technology'], med: ['الطب والعلوم الصحية', 'Medicine & Health Sciences'], cs: ['الحاسوب وتقانة المعلومات', 'Computing & IT'], law: ['القانون', 'Law'], art: ['الآداب واللغات', 'Arts & Languages'], agr: ['الزراعة والموارد الطبيعية', 'Agriculture & Natural Resources'], edu: ['التربية', 'Education'], bus: ['الدراسات التجارية والإدارة', 'Business & Management'] };
+  var YR = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة'], YE = ['First year', 'Second year', 'Third year', 'Fourth year', 'Fifth year', 'Sixth year'];
+  var mk = function (n, u, m, y, b) { return { n: n, u: UNI[u], m: MJ[m], y: [YR[y - 1], YE[y - 1]], b: b }; };
+  window.UNIS = UNI; window.MAJORS = MJ; window.YEARS = [YR, YE];
+  window.PEOPLE = {
+    1: mk(['أحمد', 'Ahmed'], 'kh', 'eng', 3, ['طالب هندسة أحب المذاكرة الجماعية وتبادل الملخصات.', 'Engineering student who enjoys group study and sharing summaries.']),
+    2: mk(['سارة', 'Sara'], 'nl', 'cs', 4, ['أهتم بالبرمجة وهياكل البيانات وأشارك ملخصاتي مع الجميع.', 'Interested in programming and data structures, and I share my summaries with everyone.']),
+    3: mk(['محمد', 'Mohamed'], 'um', 'med', 5, ['طالب طب، أساعد زملائي في المراجع والكتب.', 'Medical student helping classmates with references and books.']),
+    4: mk(['خالد', 'Khalid'], 'su', 'eng', 2, ['أحب الرياضيات والدوائر الكهربائية.', 'I love mathematics and electric circuits.']),
+    5: mk(['هدى', 'Huda'], 'nl', 'art', 3, ['أدرس اللغة الإنجليزية وأحب الترجمة.', 'Studying English and I love translation.']),
+    6: mk(['عمر', 'Omar'], 'kh', 'law', 4, ['طالب قانون مهتم بالمناظرات.', 'Law student interested in debating.']),
+    7: mk(['مريم', 'Mariam'], 'um', 'med', 2, ['أحب الأحياء والتمريض.', 'I love biology and nursing.']),
+    8: mk(['يوسف', 'Yousif'], 'gz', 'agr', 3, ['أدرس الإنتاج النباتي.', 'Studying plant production.']),
+    9: mk(['آمنة', 'Amna'], 'oi', 'edu', 4, ['مستقبلاً معلمة إن شاء الله.', 'Hoping to become a teacher.']),
+    10: mk(['حسن', 'Hassan'], 'kh', 'bus', 1, ['طالب سنة أولى أبحث عن أصدقاء جدد.', 'First-year student looking for new friends.']),
+    11: mk(['ندى', 'Nada'], 'nl', 'cs', 3, ['مطورة ويب مبتدئة.', 'Beginner web developer.']),
+    12: mk(['إبراهيم', 'Ibrahim'], 'su', 'eng', 5, ['مشروع التخرج عن الطاقة الشمسية.', 'Graduation project on solar energy.'])
+  };
+  var lang = function () { return document.documentElement.lang == 'en' ? 'en' : 'ar'; };
+  window.ME = function () { return DB.get('me', {}); };
+  window.nm = function (id, L) { L = L || lang(); var m = ME(); return id == 1 && m.n ? m.n : PEOPLE[id].n[L == 'en' ? 1 : 0]; };
+  window.person = function (id, L) {
+    L = L || lang(); var p = PEOPLE[id], i = L == 'en' ? 1 : 0, m = id == 1 ? ME() : {};
+    return { name: nm(id, L), bio: m.b != null ? m.b : p.b[i], u: m.u || p.u[i], m: m.m || p.m[i], y: m.y || p.y[i] };
+  };
+  window.AV = function (id, s, x) {
+    s = s || 44; var m = id == 1 ? ME() : {}, ini = nm(id).charAt(0);
+    return '<span class="av2 ' + (x || '') + '" style="width:' + s + 'px;height:' + s + 'px;font-size:' + Math.round(s * 0.42) + 'px">' + (m.av ? '<img src="' + m.av + '" alt="">' : ini) + '</span>';
+  };
+  /* friends */
+  var FR = function () { return DB.get('fr', { f: [2, 3, 6], i: [5], o: [8], b: [] }); };
+  window.frList = function (l) { return FR()[l].slice(); };
+  window.frState = function (id) {
+    if (id == 1) return 'me'; var r = FR();
+    if (r.b.indexOf(id) > -1) return 'blocked'; if (r.f.indexOf(id) > -1) return 'friend';
+    if (r.i.indexOf(id) > -1) return 'in'; if (r.o.indexOf(id) > -1) return 'out'; return 'none';
+  };
+  window.frAct = function (id, a) {
+    var r = FR(), rm = function (l) { var i = r[l].indexOf(id); if (i > -1) r[l].splice(i, 1); };
+    if (a == 'add') r.o.push(id); else if (a == 'cancel') rm('o'); else if (a == 'accept') { rm('i'); r.f.push(id); }
+    else if (a == 'decline') rm('i'); else if (a == 'unfriend') rm('f');
+    else if (a == 'block') { rm('f'); rm('i'); rm('o'); r.b.push(id); } else if (a == 'unblock') rm('b');
+    DB.set('fr', r);
+  };
+  window.frMutual = function (id) { var f = FR().f; return ((id * 7) % 5) + (f.indexOf(id) > -1 ? 0 : 1); };
+  var FS = {
+    ar: { add: 'إضافة صديق', cancel: 'إلغاء الطلب', accept: 'تأكيد', decline: 'حذف', friends: 'أصدقاء', unf: 'إلغاء الصداقة', sure: 'تأكيد إلغاء الصداقة', blocked: 'محظور', unblock: 'إلغاء الحظر', msg: 'رسالة', copy: 'نسخ الرابط', copied: 'تم نسخ الرابط', share: 'مشاركة', close: 'إغلاق',
+      sf: 'مشاركة الآن على صفحتي', sfd: 'ينشر المنشور على صفحتك أمام زملائك', sc: 'إرسال في محادثة', scd: 'أرسله لصديق أو مجموعة', say: 'قل شيئاً عن هذا المنشور...', pub: 'مشاركة', sent: 'تمت المشاركة على صفحتك', sentc: 'تم الإرسال', ext: 'مشاركة عبر', more: 'المزيد', title: 'مشاركة المنشور', grp: 'مجموعة هياكل البيانات', all: 'الكل', react: 'التفاعلات', mutual: 'أصدقاء مشتركون' },
+    en: { add: 'Add friend', cancel: 'Cancel request', accept: 'Confirm', decline: 'Delete', friends: 'Friends', unf: 'Unfriend', sure: 'Confirm unfriend', blocked: 'Blocked', unblock: 'Unblock', msg: 'Message', copy: 'Copy link', copied: 'Link copied', share: 'Share', close: 'Close',
+      sf: 'Share now on my page', sfd: 'Posts it on your page for your classmates', sc: 'Send in a chat', scd: 'Send to a friend or group', say: 'Say something about this post...', pub: 'Share', sent: 'Shared on your page', sentc: 'Sent', ext: 'Share via', more: 'More', title: 'Share post', grp: 'Data Structures Group', all: 'All', react: 'Reactions', mutual: 'mutual friends' }
+  };
+  window.FS = FS;
+  window.frBtn = function (id, L, withMsg) {
+    L = L || lang(); var s = frState(id), t = FS[L], h = '', b = function (a, c, i, txt) { return '<button type="button" class="fb ' + c + '" data-fr="' + a + ':' + id + '">' + (i ? ic(i, 16) : '') + txt + '</button>'; };
+    if (s == 'me') return '';
+    if (s == 'none') h = b('add', 'pri', 'userplus', t.add);
+    else if (s == 'out') h = b('cancel', '', 'close', t.cancel);
+    else if (s == 'in') h = b('accept', 'pri', 'check', t.accept) + b('decline', '', '', t.decline);
+    else if (s == 'friend') h = b('unfriend', '', 'usercheck', t.friends);
+    else if (s == 'blocked') h = b('unblock', '', 'block', t.unblock);
+    if (withMsg && s != 'blocked') h += '<a class="fb" href="chat.html?to=' + id + '">' + ic('comment', 16) + t.msg + '</a>';
+    return h;
+  };
+  window.bindFr = function (root, cb) {
+    if (root._fr) return; root._fr = 1;
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fr]'); if (!b) return;
+      var p = b.dataset.fr.split(':'), a = p[0], id = +p[1], L = lang();
+      if (a == 'unfriend' && !b.dataset.sure) { b.dataset.sure = 1; b.classList.add('warn'); b.innerHTML = ic('userminus', 16) + FS[L].sure; return; }
+      frAct(id, a); if (cb) cb(id, a);
+    });
+  };
+  /* modal + toast */
+  window.openModal = function (title, html, mount) {
+    var old = document.getElementById('sfmd'); if (old) old.remove();
+    var o = document.createElement('div'); o.className = 'mdl'; o.id = 'sfmd';
+    o.innerHTML = '<div class="mdc"><div class="mdh"><h3></h3><button type="button" class="mdx" aria-label="close">' + ic('close', 20) + '</button></div><div class="mdb">' + html + '</div></div>';
+    o.querySelector('h3').textContent = title; document.body.appendChild(o);
+    var close = function () { o.remove(); document.removeEventListener('keydown', esc); }, esc = function (e) { if (e.key == 'Escape') close(); };
+    o.onclick = function (e) { if (e.target === o || e.target.closest('.mdx')) close(); }; document.addEventListener('keydown', esc);
+    var r = { el: o, body: o.querySelector('.mdb'), close: close }; if (mount) mount(r); return r;
+  };
+  window.toast = function (m) {
+    var e = document.getElementById('sftoast');
+    if (!e) { e = document.createElement('div'); e.id = 'sftoast'; document.body.appendChild(e); }
+    e.textContent = m; e.className = 'show'; clearTimeout(e._t); e._t = setTimeout(function () { e.className = ''; }, 2200);
+  };
+  window.postUrl = function (id, hash) { return new URL('post.html?p=' + id + (hash ? '#' + hash : ''), location.href).href; };
+  window.copyText = function (txt, L) {
+    var done = function () { toast(FS[L || lang()].copied); };
+    try { navigator.clipboard.writeText(txt).then(done, function () { fb(); }); } catch (e) { fb(); }
+    function fb() { var t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); done(); }
+  };
+  /* share sheet */
+  var brand = function (bg, inner) { return '<span class="sbd" style="background:' + bg + '">' + inner + '</span>'; };
+  window.openShare = function (o) {
+    var L = o.L || lang(), t = FS[L], url = postUrl(o.id), enc = encodeURIComponent;
+    var ext = [
+      ['https://wa.me/?text=' + enc(o.t + ' ' + url), brand('#25d366', ic('comment', 20)), 'WhatsApp'],
+      ['https://t.me/share/url?url=' + enc(url) + '&text=' + enc(o.t), brand('#2aabee', ic('send', 20)), 'Telegram'],
+      ['https://www.facebook.com/sharer/sharer.php?u=' + enc(url), brand('#1877f2', '<b style="font:800 22px Poppins,sans-serif;color:#fff">f</b>'), 'Facebook'],
+      ['https://twitter.com/intent/tweet?text=' + enc(o.t) + '&url=' + enc(url), brand('#111', '<b style="font:800 18px Poppins,sans-serif;color:#fff">X</b>'), 'X'],
+      ['mailto:?subject=' + enc(o.t) + '&body=' + enc(url), brand('#6b7488', ic('mail', 20)), 'Email']
+    ];
+    var chats = frList('f').map(function (i) { return ['u' + i, AV(i, 36), nm(i, L)]; }).concat([['g2', '<span class="av2 g" style="width:36px;height:36px">' + ic('users', 18) + '</span>', t.grp]]);
+    var html = '<div class="shr"><div class="shrow"><input class="shu" readonly value="' + url + '"><button type="button" class="fb pri" data-a="copy">' + ic('copy', 16) + t.copy + '</button></div>' +
+      '<button type="button" class="shi" data-a="feed">' + ic('share', 22) + '<span><b>' + t.sf + '</b><small>' + t.sfd + '</small></span></button>' +
+      '<div class="shfeed" hidden><textarea placeholder="' + t.say + '"></textarea><button type="button" class="fb pri" data-a="pub">' + t.pub + '</button></div>' +
+      '<button type="button" class="shi" data-a="chat">' + ic('comment', 22) + '<span><b>' + t.sc + '</b><small>' + t.scd + '</small></span></button>' +
+      '<div class="shchat" hidden>' + chats.map(function (c) { return '<button type="button" class="shc" data-c="' + c[0] + '">' + c[1] + '<span>' + c[2] + '</span><i>' + ic('send', 16, 'snd') + '</i></button>'; }).join('') + '</div>' +
+      '<div class="shx"><b>' + t.ext + '</b><div>' + ext.map(function (x) { return '<a href="' + x[0] + '" target="_blank" rel="noopener" title="' + x[2] + '">' + x[1] + '<small>' + x[2] + '</small></a>'; }).join('') +
+      (navigator.share ? '<a href="#" data-a="native" title="' + t.more + '">' + brand('#0b1f3f', ic('more', 20)) + '<small>' + t.more + '</small></a>' : '') + '</div></div></div>';
+    openModal(t.title, html, function (m) {
+      m.body.onclick = function (e) {
+        var b = e.target.closest('[data-a],[data-c]'); if (!b) return;
+        if (b.dataset.c) { var ob = DB.get('outbox', []); ob.push({ to: b.dataset.c, pid: o.id, t: o.t, url: url }); DB.set('outbox', ob); toast(t.sentc); b.classList.add('done'); return; }
+        var a = b.dataset.a;
+        if (a == 'copy') { copyText(url, L); }
+        else if (a == 'feed') { m.body.querySelector('.shfeed').hidden = !m.body.querySelector('.shfeed').hidden; }
+        else if (a == 'chat') { m.body.querySelector('.shchat').hidden = !m.body.querySelector('.shchat').hidden; }
+        else if (a == 'pub') { var sh = DB.get('shared', []); sh.unshift({ pid: o.id, text: m.body.querySelector('textarea').value.trim(), w: Date.now() }); DB.set('shared', sh); toast(t.sent); m.close(); if (o.onShared) o.onShared(); }
+        else if (a == 'native') { e.preventDefault(); navigator.share({ title: o.t, url: url }).catch(function () {}); }
+      };
+    });
+  };
+  /* who reacted */
+  var POOL = [3, 2, 6, 4, 5, 7, 8, 9, 10, 11, 12];
+  window.reactorsOf = function (counts, mine) {
+    var keys = Object.keys(counts).filter(function (k) { return counts[k] > 0; }).sort(function (a, b) { return counts[b] - counts[a]; }), out = [], n = 0;
+    if (mine) out.push({ id: 1, k: mine });
+    keys.forEach(function (k) { for (var j = 0; j < counts[k]; j++) { out.push({ id: POOL[n % POOL.length], k: k }); n++; } });
+    var seen = {}; return out.filter(function (r) { if (seen[r.id]) return false; seen[r.id] = 1; return true; });
+  };
+  window.showReactors = function (counts, mine, L) {
+    L = L || lang(); var t = FS[L], list = reactorsOf(counts, mine), cur = 'all', ks = [];
+    list.forEach(function (r) { if (ks.indexOf(r.k) < 0) ks.push(r.k); });
+    var lab = function (k) { var x = RX.filter(function (y) { return y.k == k; })[0]; return L == 'en' ? x.e : x.a; };
+    openModal(t.react, '<div class="rxt"></div><div class="rxl"></div>', function (m) {
+      var tabs = m.body.querySelector('.rxt'), box = m.body.querySelector('.rxl');
+      var draw = function () {
+        tabs.innerHTML = '<button type="button" class="' + (cur == 'all' ? 'on' : '') + '" data-t="all">' + t.all + ' ' + list.length + '</button>' + ks.map(function (k) { return '<button type="button" class="' + (cur == k ? 'on' : '') + '" data-t="' + k + '" title="' + lab(k) + '">' + rxIcon(k, 22) + '<b>' + list.filter(function (r) { return r.k == k; }).length + '</b></button>'; }).join('');
+        box.innerHTML = list.filter(function (r) { return cur == 'all' || r.k == cur; }).map(function (r) {
+          return '<div class="rxr"><a class="rxa" href="profile.html?u=' + r.id + '">' + AV(r.id, 46) + '<span class="rxb2">' + rxIcon(r.k, 18) + '</span></a><div class="rxn"><a href="profile.html?u=' + r.id + '">' + nm(r.id, L) + '</a></div><div class="rxf">' + frBtn(r.id, L) + '</div></div>';
+        }).join('');
+      };
+      tabs.onclick = function (e) { var b = e.target.closest('[data-t]'); if (b) { cur = b.dataset.t; draw(); } };
+      bindFr(m.body, draw); draw();
+    });
+  };
+  var css = '.av2{display:inline-grid;place-items:center;border-radius:50%;background:#0b1f3f;color:#f0cd6e;font-weight:800;overflow:hidden;flex:none;vertical-align:middle}.av2 img{width:100%;height:100%;object-fit:cover;display:block}.av2.g{background:linear-gradient(135deg,#f0cd6e,#d4a533);color:#0b1f3f}' +
+    '.fb{height:36px;border-radius:999px;border:1.5px solid #dde1ec;background:#fafbfe;color:#0b1f3f;font:700 13px Tajawal,Poppins,sans-serif;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}.fb:hover{background:#fff8e1}.fb.pri{background:linear-gradient(135deg,#f0cd6e,#d4a533);border-color:transparent}.fb.warn{background:#dc2626;color:#fff;border-color:#dc2626}' +
+    '.mdl{position:fixed;inset:0;background:#0b1f3f99;display:grid;place-items:center;z-index:100;padding:16px}.mdc{background:#fff;border-radius:22px;width:100%;max-width:480px;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px #0b1f3f66}' +
+    '.mdh{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid #eef0f5}.mdh h3{flex:1;font-size:18px;color:#0b1f3f;text-align:center;margin:0}.mdx{width:36px;height:36px;border-radius:50%;border:0;background:#eef0f6;color:#0b1f3f;display:grid;place-items:center;cursor:pointer}.mdb{overflow-y:auto;padding:12px 16px 18px}' +
+    '@media(max-width:640px){.mdl{place-items:end center;padding:0}.mdc{border-radius:22px 22px 0 0;max-width:none;max-height:90vh}}' +
+    '#sftoast{position:fixed;inset-inline:0;bottom:90px;margin:auto;width:max-content;max-width:90%;background:#0b1f3f;color:#f0cd6e;padding:10px 20px;border-radius:999px;font:700 14px Tajawal,Poppins,sans-serif;opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none;z-index:200}#sftoast.show{opacity:1;transform:none}' +
+    '.shrow{display:flex;gap:8px}.shu{flex:1;min-width:0;height:36px;border:1.5px solid #dde1ec;border-radius:999px;padding:0 14px;font:13px Poppins,sans-serif;direction:ltr;background:#fafbfe;color:#6b7488}' +
+    '.shi{display:flex;gap:14px;align-items:center;width:100%;text-align:start;border:0;background:none;padding:12px 4px;margin-top:8px;cursor:pointer;color:#0b1f3f;font-family:inherit;border-top:1px solid #eef0f5}.shi small{display:block;color:#6b7488;font-weight:400}.shi b{font-size:15px}.shi>.ic{background:#fff8e1;border-radius:50%;padding:10px;width:44px;height:44px;color:#b8860b}' +
+    '.shfeed textarea{width:100%;min-height:80px;border:1.5px solid #dde1ec;border-radius:14px;padding:10px 14px;font:inherit;background:#fafbfe;margin:6px 0}.shfeed{margin-bottom:8px}.shfeed[hidden],.shchat[hidden]{display:none}' +
+    '.shc{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:8px 4px;cursor:pointer;font:700 14.5px Tajawal,Poppins,sans-serif;color:#0b1f3f;text-align:start}.shc span{flex:1}.shc:hover{background:#fffbee}.shc.done i{color:#16a34a}' +
+    '.shx{border-top:1px solid #eef0f5;margin-top:10px;padding-top:12px}.shx b{font-size:14px;color:#6b7488}.shx>div{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}.shx a{display:grid;justify-items:center;gap:4px;text-decoration:none;color:#0b1f3f;font:600 12px Poppins,sans-serif;width:62px}' +
+    '.sbd{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff}' +
+    '.rxt{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid #eef0f5;margin-bottom:8px}.rxt button{border:0;background:none;padding:8px 12px;cursor:pointer;font:700 14px Tajawal,Poppins,sans-serif;color:#6b7488;display:inline-flex;gap:5px;align-items:center;white-space:nowrap;border-bottom:3px solid transparent}.rxt button.on{color:#0b1f3f;border-bottom-color:#d4a533}' +
+    '.rxr{display:flex;align-items:center;gap:12px;padding:8px 0}.rxa{position:relative;display:block;text-decoration:none}.rxb2{position:absolute;bottom:-4px;inset-inline-end:-4px;display:block;background:#fff;border-radius:50%;line-height:0;padding:1px}.rxn{flex:1;min-width:0;font-weight:700}.rxn a{color:#0b1f3f;text-decoration:none}.rxf{display:flex;gap:6px}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+})();

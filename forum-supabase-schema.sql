@@ -417,3 +417,43 @@ create policy "messages_update_read" on public.messages
     where m.conversation_id = messages.conversation_id
       and m.user_id = auth.uid()
   ));
+
+-- 2026-12-08: profile cover_url + settings jsonb, friendships table (friends feature).
+-- Migration 2026-12-08: profile cover + settings, friendships table.
+-- Run in Supabase Dashboard -> SQL Editor (project Sudanese_University_Students_Forum).
+-- Expected result: "Success. No rows returned."
+alter table public.profiles add column if not exists cover_url text;
+alter table public.profiles add column if not exists settings jsonb not null default '{}';
+create table if not exists public.friendships (
+  id uuid primary key default gen_random_uuid(),
+  requester_id uuid not null references public.profiles(id) on delete cascade,
+  addressee_id uuid not null references public.profiles(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending','accepted','blocked')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (requester_id, addressee_id),
+  check (requester_id <> addressee_id)
+);
+alter table public.friendships enable row level security;
+drop policy if exists friendships_read on public.friendships;
+create policy friendships_read on public.friendships for select using (true);
+drop policy if exists friendships_insert_own on public.friendships;
+create policy friendships_insert_own on public.friendships for insert with check (auth.uid() = requester_id);
+drop policy if exists friendships_update_party on public.friendships;
+create policy friendships_update_party on public.friendships for update using (auth.uid() = requester_id or auth.uid() = addressee_id);
+drop policy if exists friendships_delete_party on public.friendships;
+create policy friendships_delete_party on public.friendships for delete using (auth.uid() = requester_id or auth.uid() = addressee_id);
+
+-- 2026-12-08 (addition): delete-account support policies (profiles/messages/members delete own).
+-- Delete-account support (needed by settings.html "delete account"):
+-- without these, deleting your own profile row / sent messages /
+-- conversation memberships is blocked by RLS and silently deletes nothing.
+drop policy if exists "profiles_delete_own" on public.profiles;
+create policy "profiles_delete_own" on public.profiles
+  for delete using (auth.uid() = id);
+drop policy if exists "messages_delete_own" on public.messages;
+create policy "messages_delete_own" on public.messages
+  for delete using (auth.uid() = sender_id);
+drop policy if exists "members_delete_own" on public.conversation_members;
+create policy "members_delete_own" on public.conversation_members
+  for delete using (auth.uid() = user_id);

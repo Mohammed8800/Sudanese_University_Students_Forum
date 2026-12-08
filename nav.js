@@ -8,6 +8,11 @@
     { id: 'notifications.html', a: 'الإشعارات', e: 'Alerts', b: 2, d: 'M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4' },
     { id: 'profile.html', a: 'صفحتي', e: 'Me', d: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6' }
   ];
+  /* Desktop header only: friends + settings (NOT in the mobile bottom tab bar). */
+  var HD = [
+    { id: 'friends.html', a: 'الأصدقاء', e: 'Friends', ic: 'users', ih: '<circle cx="9" cy="8" r="3.200"/><path d="M3 20c0-3.500 2.800-5.500 6-5.500s6 2 6 5.500"/><circle cx="17" cy="9" r="2.500"/><path d="M16 14.500c3 0 5 1.600 5 4.500"/>' },
+    { id: 'settings.html', a: 'الإعدادات', e: 'Settings', ic: 'gear', ih: '<circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.700 1.700 0 00.3 1.800l.1.1a2 2 0 11-2.800 2.800l-.1-.1a1.700 1.700 0 00-1.800-.3 1.700 1.700 0 00-1 1.500V21a2 2 0 11-4 0v-.1a1.700 1.700 0 00-1.100-1.500 1.700 1.700 0 00-1.800.3l-.1-.1a2 2 0 11-2.800-2.800l.1-.1a1.700 1.700 0 00.3-1.800 1.700 1.700 0 00-1.500-1H3a2 2 0 110-4h.1a1.700 1.700 0 001.500-1.100 1.700 1.700 0 00-.3-1.800l-.1-.1a2 2 0 112.800-2.800l.1.1a1.700 1.700 0 001.800.3H9a1.700 1.700 0 001-1.500V3a2 2 0 114 0v.1a1.700 1.700 0 001 1.500 1.700 1.700 0 001.800-.3l-.1-.1a2 2 0 112.800 2.800l.1.1a1.700 1.700 0 00-.3 1.800V9a1.700 1.700 0 001.500 1H21a2 2 0 110 4h-.1a1.700 1.700 0 00-1.500 1z"/>' }
+  ];
   var css = '#fhd{display:flex;gap:6px;flex:none}' +
     '#fhd a{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#ffffff1a;border:1px solid #ffffff44;text-decoration:none}' +
     '#fhd a.on{background:linear-gradient(135deg,#f0cd6e,#d4a533);color:#0b1f3f;border-color:transparent}' +
@@ -32,7 +37,8 @@
   }
   var svg = function (d) { return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; };
   var link = function (x, t) {
-    return '<a href="' + (x.h || x.id) + '" class="' + (x.id == P ? 'on' : '') + (x.c ? ' c' : '') + '" data-nav="' + x.id + '">' + svg(x.d) + (x.b ? '<i>' + x.b + '</i>' : '') + (t ? '<span></span>' : '') + '</a>';
+    var icon = (x.ic && window.ic) ? window.ic(x.ic, 22) : (x.ih ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + x.ih + '</svg>' : svg(x.d));
+    return '<a href="' + (x.h || x.id) + '" class="' + (x.id == P ? 'on' : '') + (x.c ? ' c' : '') + '" data-nav="' + x.id + '">' + icon + (x.b ? '<i>' + x.b + '</i>' : '') + (t ? '<span></span>' : '') + '</a>';
   };
   if (!isAuth) {
   var nav = document.createElement('nav'); nav.id = 'fnav';
@@ -41,7 +47,7 @@
   var bar = document.querySelector('header .bar'), lang = document.getElementById('lang');
   if (bar && lang && P != 'forum.html') {
     var h = document.createElement('div'); h.id = 'fhd';
-    h.innerHTML = IT.filter(function (x) { return !x.c; }).map(function (x) { return link(x, 0); }).join('');
+    h.innerHTML = IT.filter(function (x) { return !x.c; }).concat(HD).map(function (x) { return link(x, 0); }).join('');
     bar.insertBefore(h, lang);
   }
   }
@@ -49,7 +55,7 @@
     var ar = document.documentElement.lang != 'en';
     if (bk) { bk.title = ar ? 'رجوع' : 'Back'; bk.setAttribute('aria-label', bk.title); }
     document.querySelectorAll('[data-nav]').forEach(function (a) {
-      var x = IT.filter(function (y) { return y.id == a.dataset.nav; })[0], t = ar ? x.a : x.e;
+      var x = IT.concat(HD).filter(function (y) { return y.id == a.dataset.nav; })[0]; if (!x) return; var t = ar ? x.a : x.e;
       a.title = t; a.setAttribute('aria-label', t);
       var s = a.querySelector('span'); if (s) s.textContent = t;
     });

@@ -1,0 +1,94 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sudanese Universities Students Forum</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+:root{--navy:#0b1f3f;--navy2:#16315f;--gold:#d4a533;--gold2:#f0cd6e;--bg:#f5f6fa;--card:#fff;--txt:#1b2437;--mut:#6b7488}
+*{box-sizing:border-box;margin:0}body{font-family:'Tajawal','Poppins',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+html[lang=en] body{font-family:'Poppins','Tajawal',sans-serif}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2));position:sticky;top:0;z-index:5;box-shadow:0 4px 18px #0b1f3f40}
+.bar{max-width:760px;margin:auto;display:flex;align-items:center;gap:10px;padding:10px 18px}
+.brand{display:flex;align-items:center;flex:1;min-width:0;text-decoration:none}.brand svg{flex:none;width:56px;height:56px;filter:drop-shadow(0 4px 10px #00000055)}
+.btn{border:1px solid transparent;cursor:pointer;font:inherit;font-size:14px;font-weight:700;border-radius:999px;height:40px;padding:0 18px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none}
+.ghost{background:#ffffff1a;color:#fff;border-color:#ffffff44}.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--navy);box-shadow:0 6px 16px #d4a53344}.gh2{background:#eef0f6;color:var(--navy)}
+.wrap{max-width:760px;margin:auto;padding:18px}
+.card{background:var(--card);border-radius:22px;box-shadow:0 4px 16px #0b1f3f14;overflow:hidden;margin-bottom:14px}
+.cv{height:150px;background:linear-gradient(135deg,var(--navy),#1d4380) center/cover;position:relative}
+.cv .cb{position:absolute;bottom:10px;inset-inline-end:10px}
+.round{width:40px;height:40px;border-radius:50%;border:0;background:#ffffffee;color:var(--navy);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px #0b1f3f44}
+.avw{position:relative;width:104px;height:104px;margin:-52px 22px 0;border-radius:50%;border:4px solid var(--gold);background:var(--navy);flex:none;box-shadow:0 8px 20px #0b1f3f44}.avw .av2{width:100%!important;height:100%!important;font-size:42px!important}.avw .round{position:absolute;bottom:-4px;inset-inline-end:-4px;width:36px;height:36px}
+.body{padding:14px 22px 22px}
+h1{font-size:22px;font-weight:800;color:var(--navy);padding:16px 22px 0}
+label{display:block;font-size:14px;font-weight:700;color:var(--navy);margin:16px 0 6px}
+input[type=text],select,textarea{width:100%;border:1.5px solid #dde1ec;border-radius:14px;padding:0 14px;font:inherit;background:#fafbfe;color:var(--txt)}
+input[type=text],select{height:46px}textarea{min-height:100px;padding:12px 14px;line-height:1.8;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #d4a53333}
+.cnt{text-align:end;color:var(--mut);font-size:12.5px;margin-top:4px}.oth{margin-top:8px;display:none}
+.row{display:flex;gap:10px;margin-top:22px}.row .btn{flex:1;height:46px;font-size:15px}
+.er{color:#dc2626;font-size:13px;min-height:18px;margin-top:8px}
+#note{font-size:12.5px;color:#b45309;text-align:center;margin-top:8px}
+@media(max-width:640px){.bar{gap:8px;padding:8px 12px}.brand svg{width:44px;height:44px}.btn{height:36px;font-size:13px;padding:0 12px}.wrap{padding:12px}.cv{height:120px}.body{padding:12px 16px 18px}.avw{margin-inline:16px}}
+</style></head><body>
+<header><div class="bar"><button class="btn ghost" id="back"><span data-k="back"></span></button><a class="brand" href="forum.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f0cd6e"/><stop offset="1" stop-color="#c8951f"/></linearGradient></defs><path d="M32 3l25 9v20c0 15-11 24-25 29C18 56 7 47 7 32V12z" fill="#0b1f3f" stroke="url(#g)" stroke-width="3"/><path d="M32 17L13 26l19 9 19-9z" fill="url(#g)"/><path d="M20 32v8c6 5 18 5 24 0v-8l-12 5z" fill="#f0cd6e"/><path d="M51 27v10" stroke="url(#g)" stroke-width="2"/></svg></a><button class="btn ghost" id="lang">English</button></div></header>
+<div class="wrap"><div class="card"><div class="cv" id="cv"><button class="round cb" id="cvb" aria-label="cover"></button></div>
+<div class="avw" id="avw"><span id="avs"></span><button class="round" id="avb" aria-label="photo"></button></div>
+<h1 data-k="h1"></h1>
+<div class="body"><label data-k="nm"></label><input type="text" id="n" maxlength="50">
+<label data-k="bi"></label><textarea id="b" maxlength="160"></textarea><div class="cnt" id="bc"></div>
+<label data-k="un"></label><select id="u"></select><input type="text" class="oth" id="uo" maxlength="80">
+<label data-k="mj"></label><select id="m"></select><input type="text" class="oth" id="mo" maxlength="80">
+<label data-k="yr"></label><select id="y"></select>
+<div class="er" id="er"></div>
+<div class="row"><button class="btn gh2" id="cn" data-k="cancel"></button><button class="btn gold" id="sv" data-k="save"></button></div></div></div>
+<div id="note" data-k="note"></div></div>
+<input type="file" id="fa" accept="image/*" hidden><input type="file" id="fc" accept="image/*" hidden>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script><script src="ui.js"></script><script src="social.js"></script>
+<script>
+const T={ar:{back:"رجوع",h1:"تعديل الملف الشخصي",nm:"الاسم",bi:"نبذة عنك",un:"الجامعة",mj:"التخصص",yr:"السنة الدراسية",oth:"أخرى (اكتب الاسم)",wr:"اكتب اسمها هنا",cancel:"إلغاء",save:"حفظ التغييرات",e1:"الاسم مطلوب.",e2:"تعذر حفظ الملف، حاول مرة أخرى.",up1:"تعذر رفع الصورة، حاول مرة أخرى.",ok:"تم حفظ ملفك الشخصي",note:""},
+en:{back:"Back",h1:"Edit profile",nm:"Name",bi:"About you",un:"University",mj:"Major",yr:"Academic year",oth:"Other (type the name)",wr:"Type the name here",cancel:"Cancel",save:"Save changes",e1:"Name is required.",e2:"Could not save the profile, try again.",up1:"Could not upload the image, try again.",ok:"Your profile was saved",note:""}};
+const $=i=>document.getElementById(i);let L='ar',D={n:'',b:'',u:'',m:'',y:'',av:'',cv:''},draft={av:'',cv:''};
+const lg=()=>L=='ar'?0:1,uni=Object.keys(UNIS),maj=Object.keys(MAJORS);
+const known=(v,map)=>Object.keys(map).find(k=>map[k][0]==v||map[k][1]==v);
+let uSel='_p',mSel='_p',ySel='_p';
+let uOth='',mOth='';
+function fill(){const t=T[L],i=lg();
+document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
+document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);$('lang').textContent=L=='ar'?'English':'العربية';
+$('cvb').innerHTML=ic('camera',20);$('avb').innerHTML=ic('camera',18);
+if(draft.cv)$('cv').style.backgroundImage=`url(${draft.cv})`;
+$('avs').innerHTML=draft.av?`<span class="av2" style="width:100%;height:100%;font-size:42px"><img src="${draft.av}" alt=""></span>`:`<span class="av2" style="width:100%;height:100%;font-size:42px">${(D.n||'?')[0]}</span>`;
+$('n').value=$('n').value||D.n;$('b').value=$('b').value||D.b;$('bc').textContent=$('b').value.length+' / 160';
+const opts=(map,keys,sel)=>keys.map(k=>`<option value="${k}" ${sel==k?'selected':''}>${map[k][i]}</option>`).join('')+`<option value="_o" ${sel=='_o'?'selected':''}>${t.oth}</option>`;
+$('u').innerHTML=opts(UNIS,uni,uSel!='_p'?uSel:'kh');$('m').innerHTML=opts(MAJORS,maj,mSel!='_p'?mSel:'eng');
+$('y').innerHTML=YEARS[i].map((y,k)=>`<option value="${k}" ${String(k)==(ySel=='_p'?'2':ySel)?'selected':''}>${y}</option>`).join('');
+$('uo').style.display=$('u').value=='_o'?'block':'none';$('mo').style.display=$('m').value=='_o'?'block':'none';$('uo').placeholder=$('mo').placeholder=t.wr;$('uo').value=uOth;$('mo').value=mOth;
+document.title=t.h1+' | Sudanese Universities Students Forum'}
+const shrink=(file,max,cb)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(file)};
+function dataURLtoBlob(d){const a=d.split(','),m=a[0].match(/:(.*?);/),b=atob(a[1]);let n=b.length;const u=new Uint8Array(n);while(n--)u[n]=b.charCodeAt(n);return new Blob([u],{type:m[1]});}
+async function uploadImage(file,folder){const ext=((file.name||'').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';const path=folder+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;const up=await window.forumAuth.storage.from('post-media').upload(path,file);if(up.error)throw up.error;return window.forumAuth.storage.from('post-media').getPublicUrl(path).data.publicUrl;}
+async function meUser(){if(!window.forumAuth)return null;try{const r=await window.forumAuth.auth.getSession();return r.data&&r.data.session?r.data.session.user:null;}catch(e){return null}}
+async function loadProfile(){
+if(!window.forumAuth){$('er').textContent=L=='ar'?'تعذر الاتصال بالخادم':'Could not reach the server';return;}
+const me=await meUser();if(!me){location.href='login.html';return;}
+let prof=null;
+try{const r=await window.forumAuth.from('profiles').select('display_name,bio,university,major,academic_year,avatar_url').eq('id',me.id).maybeSingle();if(!r.error&&r.data)prof=r.data;}catch(e){}
+try{const r2=await window.forumAuth.from('profiles').select('cover_url').eq('id',me.id).maybeSingle();if(!r2.error&&r2.data&&prof)prof.cover_url=r2.data.cover_url;}catch(e){}
+if(prof){D={n:prof.display_name||'',b:prof.bio||'',u:prof.university||'',m:prof.major||'',y:prof.academic_year||'',av:prof.avatar_url||'',cv:prof.cover_url||''};}
+else{const md=me.user_metadata||{};D={n:md.display_name||'',b:'',u:md.university||'',m:md.major||'',y:md.academic_year||'',av:'',cv:''};}
+draft={av:D.av||'',cv:D.cv||''};
+uSel=D.u?(known(D.u,UNIS)||'_o'):'_p';mSel=D.m?(known(D.m,MAJORS)||'_o'):'_p';
+ySel=D.y?String(Math.max(0,YEARS[0].indexOf(D.y)>-1?YEARS[0].indexOf(D.y):YEARS[1].indexOf(D.y))):'_p';
+uOth=uSel=='_o'?D.u:'';mOth=mSel=='_o'?D.m:'';
+fill();}
+$('avb').onclick=()=>$('fa').click();$('cvb').onclick=()=>$('fc').click();
+$('fa').onchange=e=>{const f=e.target.files[0];if(f)shrink(f,400,async d=>{draft.av=d;fill();try{draft.av=await uploadImage(dataURLtoBlob(d),'avatars');fill();}catch(err){toast(T[L].up1);}});e.target.value=''};
+$('fc').onchange=e=>{const f=e.target.files[0];if(f)shrink(f,1100,async d=>{draft.cv=d;fill();try{draft.cv=await uploadImage(dataURLtoBlob(d),'covers');fill();}catch(err){toast(T[L].up1);}});e.target.value=''};
+$('b').oninput=()=>$('bc').textContent=$('b').value.length+' / 160';
+$('u').onchange=()=>{uSel=$('u').value;fill()};$('m').onchange=()=>{mSel=$('m').value;fill()};$('uo').oninput=()=>uOth=$('uo').value;$('mo').oninput=()=>mOth=$('mo').value;$('y').onchange=()=>ySel=$('y').value;
+$('sv').onclick=async()=>{const t=T[L],i=lg();if(!$('n').value.trim()){$('er').textContent=t.e1;return}
+const me=await meUser();if(!me){location.href='login.html';return;}
+const uk=$('u').value,mk=$('m').value;
+const uu=uk=='_o'?($('uo').value.trim()||D.u||''):((UNIS[uk]||UNIS.kh)[0]),mm=mk=='_o'?($('mo').value.trim()||D.m||''):((MAJORS[mk]||MAJORS.eng)[0]);
+const av=(draft.av&&draft.av.indexOf('data:')!==0)?draft.av:(D.av||null),cv=(draft.cv&&draft.cv.indexOf('data:')!==0)?draft.cv:(D.cv||null);
+const up=await window.forumAuth.from('profiles').upsert({id:me.id,display_name:$('n').value.trim(),bio:$('b').value.trim(),university:uu,major:mm,academic_year:YEARS[0][+$('y').value],avatar_url:av,cover_url:cv});
+if(up.error){$('er').textContent=t.e2;return;}
+toast(t.ok);setTimeout(()=>location.href='profile.html',600)};
+$('lang').onclick=()=>{L=L=='ar'?'en':'ar';fill()};$('cn').onclick=$('back').onclick=()=>history.length>1?history.back():location.href='profile.html';
+fill();loadProfile();
+</script><script src="nav.js"></script></body></html>
