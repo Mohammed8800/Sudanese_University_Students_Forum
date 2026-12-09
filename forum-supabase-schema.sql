@@ -521,3 +521,83 @@ create policy "notifications_update_own" on public.notifications
 
 create policy "notifications_delete_own" on public.notifications
   for delete using (auth.uid() = user_id);
+-- ============================================================
+-- Forum admin panel — 2026-12-09
+-- Makes Mohamed Yagoub's account an admin and adds the RLS
+-- policies the real admin panel needs. Run once in the
+-- Supabase SQL Editor. No frontend secret is involved.
+-- ============================================================
+
+-- Admin check helper (SECURITY DEFINER so it never recurses:
+-- profiles_read is already using(true), and this runs as owner).
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+stable
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
+
+-- 1) Promote the owner's account to admin.
+--    ppookk77@gmail.com / محمد يعقوب
+update public.profiles
+set role = 'admin'
+where id = '169f5e92-a6aa-41e0-bd31-8a84fa7cc4fc';
+
+-- 2) Admin policies: update/delete any profile (role, suspend),
+--    update/delete any post (pin, remove), delete any comment,
+--    read/update reports, manage announcements.
+drop policy if exists "profiles_update_admin" on public.profiles;
+create policy "profiles_update_admin" on public.profiles
+  for update using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "profiles_delete_admin" on public.profiles;
+create policy "profiles_delete_admin" on public.profiles
+  for delete using (public.is_admin());
+
+drop policy if exists "posts_update_admin" on public.posts;
+create policy "posts_update_admin" on public.posts
+  for update using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "posts_delete_admin" on public.posts;
+create policy "posts_delete_admin" on public.posts
+  for delete using (public.is_admin());
+
+drop policy if exists "comments_delete_admin" on public.comments;
+create policy "comments_delete_admin" on public.comments
+  for delete using (public.is_admin());
+
+drop policy if exists "reports_read_admin" on public.reports;
+create policy "reports_read_admin" on public.reports
+  for select using (public.is_admin());
+
+drop policy if exists "reports_update_admin" on public.reports;
+create policy "reports_update_admin" on public.reports
+  for update using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "announcements_insert_admin" on public.announcements;
+create policy "announcements_insert_admin" on public.announcements
+  for insert with check (public.is_admin());
+
+drop policy if exists "announcements_update_admin" on public.announcements;
+create policy "announcements_update_admin" on public.announcements
+  for update using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "announcements_delete_admin" on public.announcements;
+create policy "announcements_delete_admin" on public.announcements
+  for delete using (public.is_admin());
+
+-- Verification (run after the above):
+-- select id, display_name, role from public.profiles
+--   where id = '169f5e92-a6aa-41e0-bd31-8a84fa7cc4fc';
+-- select tablename, policyname from pg_policies
+--   where policyname like '%_admin' order by tablename, policyname;
+-- Expected: role = 'admin', 10 admin policies.
