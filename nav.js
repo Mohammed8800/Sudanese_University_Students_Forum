@@ -3,13 +3,12 @@
   var P = location.pathname.split('/').pop() || 'index.html';
   var AUTH = ['login.html', 'verify.html', 'forgot.html', 'reset.html', 'find-email.html'];
   var isAuth = AUTH.indexOf(P) > -1;
-  var frN = 1; try { var f = JSON.parse(localStorage.getItem('sf_fr')); if (f && f.i) frN = f.i.length; } catch (e) {}
   var IT = [
     { id: 'forum.html', a: 'الرئيسية', e: 'Home', d: 'M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z' },
-    { id: 'chat.html', a: 'الرسائل', e: 'Messages', b: 2, d: 'M4 5h16v11H9l-5 4z' },
+    { id: 'chat.html', a: 'الرسائل', e: 'Messages', d: 'M4 5h16v11H9l-5 4z' },
     { id: 'new-post.html', a: 'منشور', e: 'Post', d: 'M12 5v14M5 12h14', c: 1 },
-    { id: 'notifications.html', a: 'الإشعارات', e: 'Alerts', b: 2, d: 'M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4' },
-    { id: 'friends.html', a: 'الأصدقاء', e: 'Friends', b: frN, d: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3.500 2.800-5.500 6-5.500s6 2 6 5.500M17 5.500a3 3 0 010 5.500M19.500 15c1.200.8 1.500 2.200 1.500 4', hd: 1 },
+    { id: 'notifications.html', a: 'الإشعارات', e: 'Alerts', d: 'M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4' },
+    { id: 'friends.html', a: 'الأصدقاء', e: 'Friends', d: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3.500 2.800-5.500 6-5.500s6 2 6 5.500M17 5.500a3 3 0 010 5.500M19.500 15c1.200.8 1.500 2.200 1.500 4', hd: 1 },
     { id: 'menu.html', a: 'القائمة', e: 'Menu', d: 'M4 7h16M4 12h16M4 17h16', alt: ['settings.html', 'profile.html', 'edit-profile.html'], altb: ['friends.html'] }
   ];
   var on = function (x, bottom) { return x.id == P || (x.alt && x.alt.indexOf(P) > -1) || (bottom && x.altb && x.altb.indexOf(P) > -1); };
@@ -58,5 +57,39 @@
     });
   }
   lab();
+  /* Real badges: unread notifications / unread messages / pending friend
+     requests. Hidden when 0 or when there is no session — never a fake
+     number. Counts are refreshed on every page load. */
+  function setBadge(id, n) {
+    document.querySelectorAll('a[data-nav="' + id + '"]').forEach(function (a) {
+      var b = a.querySelector('i');
+      if (n > 0) {
+        var t = n > 99 ? '99+' : String(n);
+        if (b) b.textContent = t;
+        else a.insertAdjacentHTML('beforeend', '<i>' + t + '</i>');
+      } else if (b) b.remove();
+    });
+  }
+  async function refreshBadges() {
+    if (!window.forumAuth) return;
+    var me = null;
+    try { var s = await window.forumAuth.auth.getSession(); me = s.data && s.data.session && s.data.session.user; } catch (e) {}
+    if (!me) { setBadge('notifications.html', 0); setBadge('chat.html', 0); setBadge('friends.html', 0); return; }
+    var nN = 0, nM = 0, nF = 0;
+    try { var r1 = await window.forumAuth.from('notifications').select('id').eq('user_id', me.id).eq('is_read', false); nN = (r1.data || []).length; } catch (e) {}
+    try {
+      var r2 = await window.forumAuth.from('conversation_members').select('conversation_id').eq('user_id', me.id);
+      var ids = (r2.data || []).map(function (x) { return x.conversation_id; });
+      if (ids.length) {
+        var r3 = await window.forumAuth.from('messages').select('id').in('conversation_id', ids).neq('sender_id', me.id).eq('is_read', false);
+        nM = (r3.data || []).length;
+      }
+    } catch (e) {}
+    try { var r4 = await window.forumAuth.from('friendships').select('id').eq('addressee_id', me.id).eq('status', 'pending'); nF = (r4.data || []).length; } catch (e) {}
+    setBadge('notifications.html', nN);
+    setBadge('chat.html', nM);
+    setBadge('friends.html', nF);
+  }
+  refreshBadges();
   new MutationObserver(lab).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 })();

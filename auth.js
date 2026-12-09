@@ -13,6 +13,30 @@
   var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   window.forumAuth = client; /* shared client for login.html / verify.html */
 
+  /* Real notifications: insert a row addressed to another user.
+     o = {userId, type, postId, commentId}. Never throws — a failed
+     notification must never break the action that triggered it. */
+  window.notifyUser = async function (o) {
+    try {
+      if (!window.forumAuth || !o || !o.userId || !o.type) return;
+      var s = await client.auth.getSession();
+      var me = s && s.data && s.data.session && s.data.session.user;
+      if (!me || o.userId === me.id) return;
+      if (o.type === 'like') {
+        var q = client.from('notifications').select('id')
+          .eq('user_id', o.userId).eq('actor_id', me.id).eq('type', 'like')
+          .eq('post_id', o.postId || null).eq('is_read', false);
+        if (o.commentId) q = q.eq('comment_id', o.commentId);
+        var ex = await q.limit(1);
+        if (!ex.error && ex.data && ex.data.length) return;
+      }
+      await client.from('notifications').insert({
+        user_id: o.userId, actor_id: me.id, type: o.type,
+        post_id: o.postId || null, comment_id: o.commentId || null, is_read: false
+      });
+    } catch (e) {}
+  };
+
   function isAr() { return (document.documentElement.getAttribute('lang') || 'ar') !== 'en'; }
 
   function renderHeader(session) {

@@ -26,17 +26,22 @@ header{background:linear-gradient(135deg,var(--navy),var(--navy2));position:stic
 <header><div class="bar"><button class="btn ghost" id="back"><span data-k="back"></span></button><a class="brand" href="forum.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f0cd6e"/><stop offset="1" stop-color="#c8951f"/></linearGradient></defs><path d="M32 3l25 9v20c0 15-11 24-25 29C18 56 7 47 7 32V12z" fill="#0b1f3f" stroke="url(#g)" stroke-width="3"/><path d="M32 17L13 26l19 9 19-9z" fill="url(#g)"/><path d="M20 32v8c6 5 18 5 24 0v-8l-12 5z" fill="#f0cd6e"/><path d="M51 27v10" stroke="url(#g)" stroke-width="2"/></svg></a><button class="btn ghost" id="lang">English</button></div></header>
 <div class="wrap"><div class="head"><h1 id="h1"></h1><button class="mark" id="all"></button></div>
 <div class="chips" id="chips"></div><div class="list" id="list"></div><div id="note" data-k="note"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
 <script src="ui.js"></script><script src="social.js"></script><script src="posts.js"></script>
 <script>
-const N=[{id:'n1',y:'comment',a:2,p:1,c:'c1',w:['منذ 5 دقائق','5 min ago']},{id:'n2',y:'reply',a:2,p:1,c:'c3',w:['منذ 40 دقيقة','40 min ago']},{id:'n3',y:'react',a:3,k:'love',p:1,w:['منذ ساعة','1 hour ago']},{id:'n4',y:'req',a:5,w:['منذ ساعتين','2 hours ago']},{id:'n5',y:'reply',a:2,p:2,c:'c6',w:['أمس','Yesterday']},{id:'n6',y:'accept',a:3,w:['أمس','Yesterday']},{id:'n7',y:'ann',w:['منذ 3 أيام','3 days ago']}];
+let N=[{id:'n1',y:'comment',a:2,p:1,c:'c1',w:['منذ 5 دقائق','5 min ago']},{id:'n2',y:'reply',a:2,p:1,c:'c3',w:['منذ 40 دقيقة','40 min ago']},{id:'n3',y:'react',a:3,k:'love',p:1,w:['منذ ساعة','1 hour ago']},{id:'n4',y:'req',a:5,w:['منذ ساعتين','2 hours ago']},{id:'n5',y:'reply',a:2,p:2,c:'c6',w:['أمس','Yesterday']},{id:'n6',y:'accept',a:3,w:['أمس','Yesterday']},{id:'n7',y:'ann',w:['منذ 3 أيام','3 days ago']}];
 const READ0=['n5','n6','n7'];
-const T={ar:{back:"رجوع",h1:"الإشعارات",all:"تحديد الكل كمقروء",f1:"الكل",f2:"غير المقروءة",comment:"علّق على منشورك",reply:"ردّ على تعليقك في",react:"تفاعل مع منشورك",req:"أرسل لك طلب صداقة",accept:"قبل طلب صداقتك",ann:"إعلان رسمي: مرحباً بكم في المنتدى! يرجى قراءة القوانين قبل النشر.",go:"اذهب إلى التعليق",gop:"اذهب إلى المنشور",gop2:"عرض الملف الشخصي",en:"لا توجد إشعارات",ep:"ستظهر هنا التعليقات والردود والتفاعلات وطلبات الصداقة.",note:""},
-en:{back:"Back",h1:"Notifications",all:"Mark all as read",f1:"All",f2:"Unread",comment:"commented on your post",reply:"replied to your comment on",react:"reacted to your post",req:"sent you a friend request",accept:"accepted your friend request",ann:"Official announcement: Welcome to the forum! Please read the rules before posting.",go:"Go to comment",gop:"Go to post",gop2:"View profile",en:"No notifications",ep:"Comments, replies, reactions and friend requests will show up here.",note:""}};
+const T={ar:{back:"رجوع",h1:"الإشعارات",all:"تحديد الكل كمقروء",f1:"الكل",f2:"غير المقروءة",comment:"علّق على منشورك",reply:"ردّ على تعليقك في",react:"تفاعل مع منشورك",share:"شارك منشورك",req:"أرسل لك طلب صداقة",accept:"قبل طلب صداقتك",ann:"إعلان رسمي: مرحباً بكم في المنتدى! يرجى قراءة القوانين قبل النشر.",go:"اذهب إلى التعليق",gop:"اذهب إلى المنشور",gop2:"عرض الملف الشخصي",vrq:"عرض الطلبات",en:"لا توجد إشعارات",ep:"ستظهر هنا التعليقات والردود والتفاعلات وطلبات الصداقة.",note:""},
+en:{back:"Back",h1:"Notifications",all:"Mark all as read",f1:"All",f2:"Unread",comment:"commented on your post",reply:"replied to your comment on",react:"reacted to your post",share:"shared your post",req:"sent you a friend request",accept:"accepted your friend request",ann:"Official announcement: Welcome to the forum! Please read the rules before posting.",go:"Go to comment",gop:"Go to post",gop2:"View profile",vrq:"View requests",en:"No notifications",ep:"Comments, replies, reactions and friend requests will show up here.",note:""}};
 const $=i=>document.getElementById(i);let L='ar',F=0,RD=DB.get('nread',READ0);
-const cfg={comment:['#2563eb','comment'],reply:['#0d9488','reply'],req:['#d4a533','userplus'],accept:['#16a34a','usercheck'],ann:['#d4a533','bell']};
+let REAL=false,MEID=null,RN={},PT={},CB={},RK={};
+const cfg={comment:['#2563eb','comment'],reply:['#0d9488','reply'],share:['#7c3aed','share'],req:['#d4a533','userplus'],accept:['#16a34a','usercheck'],ann:['#d4a533','bell']};
 const fc=(p,id)=>{for(const c of POSTS[p].c){if(c.id==id)return c;for(const r of c.rep||[])if(r.id==id)return r}};
 const href=x=>x.y=='req'?'friends.html?tab=req':x.y=='accept'?'profile.html?u='+x.a:x.y=='ann'?'forum.html':'post.html?p='+x.p+(x.c?'#'+x.c:'');
 const isUn=x=>RD.indexOf(x.id)<0;
+const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];const EN_M=['January','February','March','April','May','June','July','August','September','October','November','December'];function rel(iso){const ms=Date.now()-new Date(iso).getTime();const m=Math.max(0,Math.floor(ms/60000)),h=Math.floor(m/60),d=Math.floor(h/24);if(m<1)return ['الآن','Just now'];if(m<60)return ['منذ '+m+' دقيقة',''+m+' min ago'];if(h<24)return ['منذ '+h+' ساعة',''+h+' hours ago'];if(d===1)return ['أمس','Yesterday'];if(d<7)return ['منذ '+d+' أيام',''+d+' days ago'];const dt=new Date(iso);return [AR_M[dt.getMonth()]+' '+dt.getFullYear(),EN_M[dt.getMonth()]+' '+dt.getFullYear()];}
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function r(){const t=T[L],i=L=='ar'?0:1,un=N.filter(isUn).length;
 document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
 document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);$('lang').textContent=L=='ar'?'English':'العربية';
@@ -46,16 +51,46 @@ $('chips').innerHTML=[t.f1,t.f2].map((s,k)=>`<button class="${k==F?'on':''}" dat
 const d=N.filter(x=>!F||isUn(x));
 $('list').innerHTML=d.length?d.map(x=>{let av,badge,txt,extra='';
 if(x.y=='ann'){av=`<span class="av2 g" style="width:48px;height:48px">${ic('bell',24)}</span>`;badge='';txt=t.ann}
-else{av=AV(x.a,48);const c=x.y=='react'?['#fff',null]:cfg[x.y];badge=x.y=='react'?`<span class="bd" style="padding:0;border:0">${rxIcon(x.k,24)}</span>`:`<span class="bd" style="background:${c[0]}">${ic(c[1],13)}</span>`;
-const ttl=x.p?` «${POSTS[x.p].t[i]}»`:'';txt=`<b>${nm(x.a,L)}</b> ${t[x.y]}${(x.y=='comment'||x.y=='reply'||x.y=='react')?ttl:''}`;
-if(x.c){const cc=fc(x.p,x.c);if(cc)extra=`<div class="qt">${(Array.isArray(cc.t)?cc.t[i]:cc.t).replace(/</g,'&lt;')}</div>`}
-if(x.y=='req')extra=`<div class="fa">${frBtn(x.a,L)}</div>`}
+else{
+if(x.real){const a=RN[x.a]||{n:'',av:''};av=a.av?`<span class="av2" style="width:48px;height:48px"><img src="${esc(a.av)}" alt=""></span>`:`<span class="av2" style="width:48px;height:48px;font-size:20px">${esc((a.n||'?')[0])}</span>`;}else av=AV(x.a,48);
+const c=x.y=='react'?['#fff',null]:cfg[x.y];badge=x.y=='react'?`<span class="bd" style="padding:0;border:0">${rxIcon(x.k||'like',24)}</span>`:`<span class="bd" style="background:${c[0]}">${ic(c[1],13)}</span>`;
+const ttl=x.p?(x.real?(PT[x.p]?` «${esc(PT[x.p])}»`:''):` «${postTitle(POSTS[x.p],i)}»`):'';
+const an=x.real?esc(RN[x.a]?RN[x.a].n:''):nm(x.a,L);
+txt=`<b>${an}</b> ${t[x.y]}${(x.y=='comment'||x.y=='reply'||x.y=='react'||x.y=='share')?ttl:''}`;
+if(x.c){const cc=x.real?(CB[x.c]?{t:CB[x.c]}:null):fc(x.p,x.c);if(cc)extra=`<div class="qt">${(Array.isArray(cc.t)?cc.t[i]:cc.t).replace(/</g,'&lt;')}</div>`}
+if(x.y=='req')extra=x.real?`<div class="fa"><a class="fb pri" href="friends.html?tab=req">${t.vrq}</a></div>`:`<div class="fa">${frBtn(x.a,L)}</div>`}
 const lab=x.c?t.go:x.y=='accept'?t.gop2:x.y=='req'?'':x.y=='ann'?'':t.gop;
 return `<div class="nt ${isUn(x)?'un':''}" data-n="${x.id}"><div class="ni">${av}${badge}</div><div class="nb"><p>${txt}</p>${extra}<small>${x.w[i]}</small>${lab?`<div class="go">${lab}${ic('chev',14,'dir')}</div>`:''}</div></div>`}).join(''):`<div class="empty"><b>${t.en}</b>${t.ep}</div>`}
-$('list').addEventListener('click',e=>{if(e.target.closest('[data-fr]'))return;const n=e.target.closest('[data-n]');if(!n)return;const x=N.find(y=>y.id==n.dataset.n);if(RD.indexOf(x.id)<0){RD.push(x.id);DB.set('nread',RD)}location.href=href(x)});
+$('list').addEventListener('click',async e=>{if(e.target.closest('[data-fr]'))return;const n=e.target.closest('[data-n]');if(!n)return;const x=N.find(y=>y.id==n.dataset.n);if(!x)return;if(RD.indexOf(x.id)<0){RD.push(x.id);if(REAL&&window.forumAuth){try{await window.forumAuth.from('notifications').update({is_read:true}).eq('id',x.id);}catch(err){}}else DB.set('nread',RD);}location.href=href(x)});
 bindFr($('list'),r);
 $('chips').onclick=e=>{const b=e.target.closest('[data-f]');if(b){F=+b.dataset.f;r()}};
-$('all').onclick=()=>{RD=N.map(x=>x.id);DB.set('nread',RD);r()};
+$('all').onclick=async()=>{if(REAL&&window.forumAuth&&MEID){try{await window.forumAuth.from('notifications').update({is_read:true}).eq('user_id',MEID).eq('is_read',false);}catch(e){}}RD=N.map(x=>x.id);if(!REAL)DB.set('nread',RD);r()};
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};$('back').onclick=()=>history.length>1?history.back():location.href='forum.html';
+async function loadReal(){
+if(!window.forumAuth)return false;
+let session=null;try{const r=await window.forumAuth.auth.getSession();session=r.data&&r.data.session;}catch(e){}
+const me=session&&session.user;if(!me)return false;
+MEID=me.id;
+const r=await window.forumAuth.from('notifications').select('id,user_id,actor_id,type,post_id,comment_id,is_read,created_at').eq('user_id',me.id).order('created_at',{ascending:false}).limit(50);
+if(r.error)throw r.error;
+const rows=r.data||[];
+const actorIds=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))];
+const postIds=[...new Set(rows.map(x=>x.post_id).filter(Boolean))];
+const commentIds=[...new Set(rows.map(x=>x.comment_id).filter(Boolean))];
+const pr=actorIds.length?await window.forumAuth.from('profiles').select('id,display_name,avatar_url').in('id',actorIds):{data:[]};
+const po=postIds.length?await window.forumAuth.from('posts').select('id,title,body').in('id',postIds):{data:[]};
+const co=commentIds.length?await window.forumAuth.from('comments').select('id,body').in('id',commentIds):{data:[]};
+const pl=(postIds.length&&actorIds.length)?await window.forumAuth.from('post_likes').select('post_id,user_id,reaction_type').in('post_id',postIds).in('user_id',actorIds):{data:[]};
+const cr=(commentIds.length&&actorIds.length)?await window.forumAuth.from('comment_reactions').select('comment_id,user_id,reaction_type').in('comment_id',commentIds).in('user_id',actorIds):{data:[]};
+RN={};(pr.data||[]).forEach(u=>{RN[u.id]={n:u.display_name||'',av:u.avatar_url||''};});
+PT={};(po.data||[]).forEach(x=>{PT[x.id]=postTitle({t:[x.title||'',x.title||''],b:[x.body||'',x.body||'']},0);});
+CB={};(co.data||[]).forEach(x=>{CB[x.id]=x.body||'';});
+RK={};(pl.data||[]).forEach(x=>{RK[x.post_id+'|'+x.user_id]=x.reaction_type||'like';});
+(cr.data||[]).forEach(x=>{RK[x.comment_id+'|'+x.user_id]=x.reaction_type||'like';});
+N=rows.map(x=>{const y=x.type==='like'?'react':x.type==='friend_request'?'req':x.type==='friend_accept'?'accept':x.type==='announcement'?'ann':x.type;
+return {id:x.id,y:y,a:x.actor_id,p:x.post_id,c:x.comment_id,k:x.type==='like'?(RK[(x.comment_id||x.post_id)+'|'+x.actor_id]||'like'):undefined,w:rel(x.created_at),real:true};});
+RD=rows.filter(r2=>r2.is_read).map(r2=>r2.id);
+REAL=true;return true;}
 r();
+(async()=>{try{const ok=await loadReal();if(ok)r();}catch(e){}})();
 </script><script src="nav.js"></script></body></html>

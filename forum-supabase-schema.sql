@@ -457,3 +457,44 @@ create policy "messages_delete_own" on public.messages
 drop policy if exists "members_delete_own" on public.conversation_members;
 create policy "members_delete_own" on public.conversation_members
   for delete using (auth.uid() = user_id);
+
+-- 2026-12-09 (addition): real notifications (see forum-pages-migration-20261209-notifications.sql).
+-- Root cause: the only policy was notifications_own (for all using
+-- auth.uid() = user_id), so nobody could insert a notification for
+-- someone else — every cross-user insert failed with 42501.
+do $$
+declare
+  cname text;
+begin
+  for cname in
+    select conname from pg_constraint
+    where conrelid = 'public.notifications'::regclass
+      and contype = 'c'
+      and pg_get_constraintdef(oid) ilike '%comment%'
+  loop
+    execute 'alter table public.notifications drop constraint ' || quote_ident(cname);
+  end loop;
+end $$;
+
+alter table public.notifications drop constraint if exists notifications_type_check;
+alter table public.notifications
+  add constraint notifications_type_check
+  check (type in ('comment', 'like', 'reply', 'announcement', 'friend_request', 'friend_accept', 'share'));
+
+drop policy if exists "notifications_own" on public.notifications;
+drop policy if exists "notifications_select_own" on public.notifications;
+drop policy if exists "notifications_insert_by_actor" on public.notifications;
+drop policy if exists "notifications_update_own" on public.notifications;
+drop policy if exists "notifications_delete_own" on public.notifications;
+
+create policy "notifications_select_own" on public.notifications
+  for select using (auth.uid() = user_id);
+
+create policy "notifications_insert_by_actor" on public.notifications
+  for insert with check (auth.uid() = actor_id);
+
+create policy "notifications_update_own" on public.notifications
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create policy "notifications_delete_own" on public.notifications
+  for delete using (auth.uid() = user_id);
