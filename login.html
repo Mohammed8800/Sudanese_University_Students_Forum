@@ -51,9 +51,7 @@ form{display:none}form.on{display:block}</style></head><body><div class="top"><b
 <label data-k="yr"></label><select id="yr" required></select>
 <label data-k="em"></label><input id="e2" type="email" required autocomplete="email" placeholder="name@example.com">
 <label data-k="pw"></label><input id="p2" type="password" required minlength="6" autocomplete="new-password">
-<button class="btn gold go" data-k="rbtn"></button></form><div id="msg"></div></div></main></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js"></script>
-<script>
+<button class="btn gold go" data-k="rbtn"></button></form><div id="msg"></div></div></main></div><script>
 const D={"u": [["جامعة الخرطوم", "University of Khartoum"], ["جامعة النيلين", "Alneelain University"], ["جامعة السودان للعلوم والتكنولوجيا", "Sudan University of Science and Technology"], ["جامعة أم درمان الإسلامية", "Omdurman Islamic University"], ["جامعة أم درمان الأهلية", "Omdurman Ahlia University"], ["جامعة الجزيرة", "University of Gezira"], ["جامعة الأحفاد للبنات", "Ahfad University for Women"], ["جامعة الإمام المهدي", "Imam Almahdi University"], ["جامعة كردفان", "University of Kordofan"], ["جامعة بحري", "University of Bahri"], ["جامعة الفاشر", "University of Al-Fashir"], ["جامعة دنقلا", "University of Dongola"], ["جامعة البحر الأحمر", "Red Sea University"], ["جامعة القضارف", "University of Gadarif"], ["جامعة سنار", "Sinnar University"], ["جامعة شندي", "University of Shendi"], ["جامعة وادي النيل", "University of Wadi Elneel"], ["جامعة الزعيم الأزهري", "Alzaiem Alazhari University"], ["جامعة الرباط الوطني", "Al-Ribat National University"], ["جامعة العلوم الطبية والتكنولوجيا", "University of Medical Sciences and Technology"]], "m": [["الهندسة والتكنولوجيا", "Engineering & Technology"], ["الطب والعلوم الصحية", "Medicine & Health Sciences"], ["العلوم", "Sciences"], ["الحاسوب وتقانة المعلومات", "Computing & IT"], ["الدراسات التجارية والإدارة", "Business & Management"], ["القانون", "Law"], ["الآداب واللغات", "Arts & Languages"], ["التربية", "Education"], ["الزراعة والموارد الطبيعية", "Agriculture & Natural Resources"], ["الفنون والإعلام", "Arts & Media"]], "y": [["الأولى", "First year"], ["الثانية", "Second year"], ["الثالثة", "Third year"], ["الرابعة", "Fourth year"], ["الخامسة", "Fifth year"], ["السادسة", "Sixth year"], ["خريج", "Graduate"], ["دراسات عليا", "Postgraduate"]]};const $=i=>document.getElementById(i);let L='ar';
 const toLogin=()=>location.href='login.html';
 function base(t){document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';document.querySelectorAll('[data-k]').forEach(e=>e.innerHTML=t[e.dataset.k]);document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);$('lang').textContent=L=='ar'?'English':'العربية';$('arr').textContent=L=='ar'?'→':'←'}
@@ -134,4 +132,6 @@ $('f2').onsubmit=async e=>{
   location.href='verify.html?e='+encodeURIComponent(em);
 };
 r();
-</script><script src="nav.js"></script></body></html>
+</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script src="nav.js"></script></body></html>

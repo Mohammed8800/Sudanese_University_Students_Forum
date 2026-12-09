@@ -12,10 +12,12 @@
     4: { s: 'cs', u: 2, t: ['محاضرة: أساسيات قواعد البيانات (فيديو)', 'Lecture: Database basics (video)'], b: ['سجّلت شرح المحاضرة الأولى عن الجداول والصفوف والمفاتيح. شاهدوا الفيديو وحمّلوا الملاحظات، وأخبروني بأي سؤال.', 'I recorded the first lecture on tables, rows and keys. Watch the video, download the notes, and tell me if you have any questions.'], d: ['منذ 20 دقيقة', '20 min ago'], r: { like: 6, useful: 9, wow: 1 }, sh: 5,
       m: [{ k: 'vid', s: 'media/lecture-db.mp4', p: 'media/lecture-db-poster.png', d: '0:05' }, { k: 'file', n: 'database-basics-notes.pdf', s: 'PDF · 80 KB', u: 'media/database-basics-notes.pdf' }],
       c: [{ id: 'c7', u: 3, t: ['الشرح واضح جداً، هل يوجد جزء ثانٍ؟', 'The explanation is very clear, is there a part two?'], w: ['منذ 10 دقائق', '10 min ago'], r: { like: 1 }, rep: [] }] },
-    5: { s: 'life', u: 6, t: ['صور من حفل التخرج', 'Graduation ceremony photos'], b: ['مبروك لكل دفعة التخرج! هذه بعض اللقطات الجميلة من الحفل، أضيفوا صوركم في التعليقات.', 'Congratulations to all graduates! Here are some beautiful moments from the ceremony, add your photos in the comments.'], d: ['منذ 5 ساعات', '5 hours ago'], r: { love: 12, like: 7, wow: 3 }, sh: 9,
+    5: { s: 'life', u: 6, t: ['صور من حفل التخرج', 'Graduation ceremony photos'], b: ['مبروك لكل دفعة <b><span style="color:#e11d48">التخرج</span></b>! هذه بعض اللقطات الجميلة من الحفل، أضيفوا صوركم في التعليقات.', 'Congratulations to all <b><span style="color:#e11d48">graduates</span></b>! Here are some beautiful moments from the ceremony, add your photos in the comments.'], d: ['منذ 5 ساعات', '5 hours ago'], r: { love: 12, like: 7, wow: 3 }, sh: 9,
       m: [I('grad1.jpg'), I('grad2.jpg'), I('grad3.jpg'), I('grad4.jpg'), I('grad5.jpg')],
       c: [{ id: 'c8', u: 4, t: ['مبروك للجميع، صور رائعة!', 'Congratulations everyone, amazing photos!'], w: ['منذ ساعة', '1 hour ago'], r: { like: 2 }, rep: [{ id: 'c9', u: 6, to: 4, t: ['الله يبارك فيك يا خالد', 'Bless you Khalid'], w: ['منذ 50 دقيقة', '50 min ago'], r: { love: 1 } }] }] }
   };
   window.POST_ORDER = [5, 4, 2, 1, 3];
+  try { (DB.get('newposts', []) || []).forEach(function (x) { POSTS[x.id] = x; POST_ORDER.unshift(x.id); }); } catch (e) {}
+  window.postTitle = function (p, i) { return (p.t[i] || '').trim() || stripHTML(p.b[i] || '').trim().slice(0, 60); };
   window.totalComments = function (p) { return p.c.reduce(function (s, x) { return s + 1 + (x.rep ? x.rep.length : 0); }, 0); };
 })();

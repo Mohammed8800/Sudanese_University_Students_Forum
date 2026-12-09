@@ -4,59 +4,58 @@
 html[lang=en] body{font-family:'Poppins','Tajawal',sans-serif}
 header{background:linear-gradient(135deg,var(--navy),var(--navy2));position:sticky;top:0;z-index:5;box-shadow:0 4px 18px #0b1f3f40}
 .bar{max-width:760px;margin:auto;display:flex;align-items:center;gap:10px;padding:10px 18px}
-.brand{display:flex;align-items:center;flex:1;min-width:0;text-decoration:none}
-.brand svg{flex:none;width:56px;height:56px;filter:drop-shadow(0 4px 10px #00000055)}
+.brand{display:flex;align-items:center;flex:1;min-width:0;text-decoration:none}.brand svg{flex:none;width:56px;height:56px;filter:drop-shadow(0 4px 10px #00000055)}
 .btn{border:1px solid transparent;cursor:pointer;font:inherit;font-size:14px;font-weight:700;border-radius:999px;height:40px;padding:0 18px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none}
-.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--navy);box-shadow:0 6px 16px #d4a53344}
 .ghost{background:#ffffff1a;color:#fff;border-color:#ffffff44}
 .wrap{max-width:760px;margin:auto;padding:18px}
-.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.head h1{font-size:24px;font-weight:800;color:var(--navy);flex:1}
-.mark{border:1.5px solid #dde1ec;background:#fff;color:var(--navy);font:inherit;font-weight:700;font-size:13.5px;height:40px;border-radius:999px;padding:0 16px;cursor:pointer}
-.mark:disabled{color:#a3a9b8;cursor:default}
-.chips{display:inline-flex;gap:6px;background:#eef0f6;border-radius:999px;padding:4px;margin:16px 0}
-.chips button{border:0;background:none;font:inherit;font-weight:700;font-size:13.5px;height:38px;padding:0 18px;border-radius:999px;cursor:pointer;color:var(--mut)}
-.chips button.on{background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--gold2);box-shadow:0 4px 12px #0b1f3f44}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.head h1{font-size:24px;font-weight:800;color:var(--navy);flex:1}
+.mark{border:1.5px solid #dde1ec;background:#fff;color:var(--navy);font:inherit;font-weight:700;font-size:13.5px;height:40px;border-radius:999px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.mark:disabled{color:#a3a9b8;cursor:default}
+.chips{display:inline-flex;gap:6px;background:#eef0f6;border-radius:999px;padding:4px;margin:16px 0}.chips button{border:0;background:none;font:inherit;font-weight:700;font-size:13.5px;height:38px;padding:0 18px;border-radius:999px;cursor:pointer;color:var(--mut)}.chips button.on{background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--gold2);box-shadow:0 4px 12px #0b1f3f44}
 .list{background:var(--card);border-radius:20px;box-shadow:0 4px 16px #0b1f3f14;overflow:hidden}
-.nt{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-bottom:1px solid #eef0f5;cursor:pointer;position:relative}
-.nt:last-child{border:0}.nt:hover{background:#fafbfe}
-.nt.un{background:#fffbee}.nt.un:hover{background:#fff6dc}
-.nt.un:before{content:"";position:absolute;inset-inline-end:10px;top:20px;width:9px;height:9px;border-radius:50%;background:var(--gold)}
-.ni{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
-.nt p{line-height:1.8;font-size:15px;padding-inline-end:18px}.nt small{color:var(--mut)}
-.nt a{color:var(--navy);font-weight:800;text-decoration:none}.nt a:hover{color:var(--gold)}
+.nt{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-bottom:1px solid #eef0f5;cursor:pointer;position:relative}.nt:last-child{border:0}.nt:hover{background:#fafbfe}
+.nt.un{background:#fffbee}.nt.un:hover{background:#fff6dc}.nt.un:before{content:"";position:absolute;inset-inline-end:10px;top:20px;width:9px;height:9px;border-radius:50%;background:var(--gold)}
+.ni{position:relative;flex:none}.ni .bd{position:absolute;bottom:-4px;inset-inline-end:-4px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid #fff;color:#fff}
+.nb{flex:1;min-width:0;padding-inline-end:16px}.nb p{line-height:1.8;font-size:15px}.nb b{color:var(--navy)}.nb small{color:var(--mut)}
+.qt{margin-top:6px;background:#f1f3f9;border-radius:12px;padding:8px 12px;color:#39435a;font-size:13.5px;line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.go{display:inline-flex;gap:4px;align-items:center;color:var(--navy2);font-weight:700;font-size:12.5px;margin-top:6px}
+.fa{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .empty{padding:44px 20px;text-align:center;color:var(--mut);line-height:1.8}.empty b{display:block;font-size:18px;color:var(--navy)}
 #note{font-size:12.5px;color:#b45309;text-align:center;margin-top:16px}
-@media(max-width:640px){.bar{gap:8px;padding:8px 12px}.brand svg{width:44px;height:44px}.btn{height:36px;font-size:13px;padding:0 12px}.head h1{font-size:21px}.mark{width:100%}.chips{display:flex}.chips button{flex:1;padding:0 8px}.nt{padding:14px}}
+@media(max-width:640px){.bar{gap:8px;padding:8px 12px}.brand svg{width:44px;height:44px}.btn{height:36px;font-size:13px;padding:0 12px}.head h1{font-size:21px}.mark{width:100%;justify-content:center}.chips{display:flex}.chips button{flex:1;padding:0 8px}.nt{padding:14px}}
 </style></head><body>
-<header><div class="bar"><button class="btn ghost" id="back"><span id="arr">→</span><span data-k="back"></span></button><a class="brand" href="forum.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f0cd6e"/><stop offset="1" stop-color="#c8951f"/></linearGradient></defs><path d="M32 3l25 9v20c0 15-11 24-25 29C18 56 7 47 7 32V12z" fill="#0b1f3f" stroke="url(#g)" stroke-width="3"/><path d="M32 17L13 26l19 9 19-9z" fill="url(#g)"/><path d="M20 32v8c6 5 18 5 24 0v-8l-12 5z" fill="#f0cd6e"/><path d="M51 27v10" stroke="url(#g)" stroke-width="2"/></svg></a><button class="btn ghost" id="lang">English</button></div></header>
-<div class="wrap"><div class="head"><h1 id="h1"></h1><button class="mark" id="all" data-k="all"></button></div>
-<div class="chips" id="chips"></div><div class="list" id="list"></div>
-<div id="note" data-k="note"></div></div>
+<header><div class="bar"><button class="btn ghost" id="back"><span data-k="back"></span></button><a class="brand" href="forum.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f0cd6e"/><stop offset="1" stop-color="#c8951f"/></linearGradient></defs><path d="M32 3l25 9v20c0 15-11 24-25 29C18 56 7 47 7 32V12z" fill="#0b1f3f" stroke="url(#g)" stroke-width="3"/><path d="M32 17L13 26l19 9 19-9z" fill="url(#g)"/><path d="M20 32v8c6 5 18 5 24 0v-8l-12 5z" fill="#f0cd6e"/><path d="M51 27v10" stroke="url(#g)" stroke-width="2"/></svg></a><button class="btn ghost" id="lang">English</button></div></header>
+<div class="wrap"><div class="head"><h1 id="h1"></h1><button class="mark" id="all"></button></div>
+<div class="chips" id="chips"></div><div class="list" id="list"></div><div id="note" data-k="note"></div></div>
+<script src="ui.js"></script><script src="social.js"></script><script src="posts.js"></script>
 <script>
-const AU={"أحمد":1,"سارة":2,"محمد":3};
-const PT={1:["كيف أذاكر لامتحانات نهاية الفصل؟","How do you study for final exams?"],2:["ملخص مادة هياكل البيانات","Data structures summary"]};
-const N=[{y:"comment",u:1,a:["سارة","Sara"],p:1,w:["منذ 5 دقائق","5 min ago"]},{y:"like",u:1,a:["محمد","Mohamed"],p:1,w:["منذ ساعة","1 hour ago"]},{y:"reply",u:0,a:["أحمد","Ahmed"],p:2,w:["أمس","Yesterday"]},{y:"ann",u:0,w:["منذ 3 أيام","3 days ago"]}];
-const IC={comment:["#2563eb","M4 5h16v11H9l-5 4z"],like:["#e11d48","M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.500-7 10-7 10z"],reply:["#0d9488","M9 14L4 9l5-5M4 9h9a7 7 0 017 7v2"],ann:["#d4a533","M3 11v2l12 5V6zM15 9a3 3 0 010 6M6 14l1 6"]};
-const T={ar:{back:"رجوع",h1:"الإشعارات",all:"تحديد الكل كمقروء",f1:"الكل",f2:"غير المقروءة",comment:"علّق على منشورك",like:"أعجبه منشورك",reply:"ردّ على تعليقك في",ann:"إعلان رسمي: مرحباً بكم في المنتدى! يرجى قراءة القوانين قبل النشر.",en:"لا توجد إشعارات",ep:"ستظهر هنا التعليقات والردود والإعجابات على نشاطك.",note:""},
-en:{back:"Back",h1:"Notifications",all:"Mark all as read",f1:"All",f2:"Unread",comment:"commented on your post",like:"liked your post",reply:"replied to your comment on",ann:"Official announcement: Welcome to the forum! Please read the rules before posting.",en:"No notifications",ep:"Comments, replies and likes on your activity will show up here.",note:""}};
-const $=i=>document.getElementById(i);let L='ar',F=0;
-function r(){const t=T[L],i=L=='ar'?0:1,un=N.filter(x=>x.u).length;
+const N=[{id:'n1',y:'comment',a:2,p:1,c:'c1',w:['منذ 5 دقائق','5 min ago']},{id:'n2',y:'reply',a:2,p:1,c:'c3',w:['منذ 40 دقيقة','40 min ago']},{id:'n3',y:'react',a:3,k:'love',p:1,w:['منذ ساعة','1 hour ago']},{id:'n4',y:'req',a:5,w:['منذ ساعتين','2 hours ago']},{id:'n5',y:'reply',a:2,p:2,c:'c6',w:['أمس','Yesterday']},{id:'n6',y:'accept',a:3,w:['أمس','Yesterday']},{id:'n7',y:'ann',w:['منذ 3 أيام','3 days ago']}];
+const READ0=['n5','n6','n7'];
+const T={ar:{back:"رجوع",h1:"الإشعارات",all:"تحديد الكل كمقروء",f1:"الكل",f2:"غير المقروءة",comment:"علّق على منشورك",reply:"ردّ على تعليقك في",react:"تفاعل مع منشورك",req:"أرسل لك طلب صداقة",accept:"قبل طلب صداقتك",ann:"إعلان رسمي: مرحباً بكم في المنتدى! يرجى قراءة القوانين قبل النشر.",go:"اذهب إلى التعليق",gop:"اذهب إلى المنشور",gop2:"عرض الملف الشخصي",en:"لا توجد إشعارات",ep:"ستظهر هنا التعليقات والردود والتفاعلات وطلبات الصداقة.",note:""},
+en:{back:"Back",h1:"Notifications",all:"Mark all as read",f1:"All",f2:"Unread",comment:"commented on your post",reply:"replied to your comment on",react:"reacted to your post",req:"sent you a friend request",accept:"accepted your friend request",ann:"Official announcement: Welcome to the forum! Please read the rules before posting.",go:"Go to comment",gop:"Go to post",gop2:"View profile",en:"No notifications",ep:"Comments, replies, reactions and friend requests will show up here.",note:""}};
+const $=i=>document.getElementById(i);let L='ar',F=0,RD=DB.get('nread',READ0);
+const cfg={comment:['#2563eb','comment'],reply:['#0d9488','reply'],req:['#d4a533','userplus'],accept:['#16a34a','usercheck'],ann:['#d4a533','bell']};
+const fc=(p,id)=>{for(const c of POSTS[p].c){if(c.id==id)return c;for(const r of c.rep||[])if(r.id==id)return r}};
+const href=x=>x.y=='req'?'friends.html?tab=req':x.y=='accept'?'profile.html?u='+x.a:x.y=='ann'?'forum.html':'post.html?p='+x.p+(x.c?'#'+x.c:'');
+const isUn=x=>RD.indexOf(x.id)<0;
+function r(){const t=T[L],i=L=='ar'?0:1,un=N.filter(isUn).length;
 document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
-document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);
-$('lang').textContent=L=='ar'?'English':'العربية';$('arr').textContent=L=='ar'?'→':'←';
+document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);$('lang').textContent=L=='ar'?'English':'العربية';
 $('h1').textContent=t.h1+(un?' ('+un+')':'');document.title=t.h1+' | Sudanese Universities Students Forum';
-$('all').disabled=!un;
+$('all').innerHTML=ic('check',16)+t.all;$('all').disabled=!un;
 $('chips').innerHTML=[t.f1,t.f2].map((s,k)=>`<button class="${k==F?'on':''}" data-f="${k}">${s}</button>`).join('');
-document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{F=+b.dataset.f;r()});
-const d=N.map((x,k)=>[x,k]).filter(([x])=>!F||x.u);
-$('list').innerHTML=d.length?d.map(([x,k])=>{const c=IC[x.y],q=x.p?` «${PT[x.p][i]}»`:'';
-const who=x.a?`<a href="profile.html?u=${AU[x.a[0]]}" onclick="event.stopPropagation()">${x.a[i]}</a> `:'';
-const txt=x.y=='ann'?t.ann:who+t[x.y]+q;
-return `<div class="nt ${x.u?'un':''}" data-n="${k}"><div class="ni" style="background:${c[0]}1f"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c[0]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${c[1]}"/></svg></div><div><p>${txt}</p><small>${x.w[i]}</small></div></div>`}).join(''):`<div class="empty"><b>${t.en}</b>${t.ep}</div>`;
-document.querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{const x=N[+e.dataset.n];x.u=0;location.href=x.p?'post.html?p='+x.p:'index.html'})}
-$('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};
-$('all').onclick=()=>{N.forEach(x=>x.u=0);r()};
-$('back').onclick=()=>history.length>1?history.back():location.href='forum.html';
+const d=N.filter(x=>!F||isUn(x));
+$('list').innerHTML=d.length?d.map(x=>{let av,badge,txt,extra='';
+if(x.y=='ann'){av=`<span class="av2 g" style="width:48px;height:48px">${ic('bell',24)}</span>`;badge='';txt=t.ann}
+else{av=AV(x.a,48);const c=x.y=='react'?['#fff',null]:cfg[x.y];badge=x.y=='react'?`<span class="bd" style="padding:0;border:0">${rxIcon(x.k,24)}</span>`:`<span class="bd" style="background:${c[0]}">${ic(c[1],13)}</span>`;
+const ttl=x.p?` «${POSTS[x.p].t[i]}»`:'';txt=`<b>${nm(x.a,L)}</b> ${t[x.y]}${(x.y=='comment'||x.y=='reply'||x.y=='react')?ttl:''}`;
+if(x.c){const cc=fc(x.p,x.c);if(cc)extra=`<div class="qt">${(Array.isArray(cc.t)?cc.t[i]:cc.t).replace(/</g,'&lt;')}</div>`}
+if(x.y=='req')extra=`<div class="fa">${frBtn(x.a,L)}</div>`}
+const lab=x.c?t.go:x.y=='accept'?t.gop2:x.y=='req'?'':x.y=='ann'?'':t.gop;
+return `<div class="nt ${isUn(x)?'un':''}" data-n="${x.id}"><div class="ni">${av}${badge}</div><div class="nb"><p>${txt}</p>${extra}<small>${x.w[i]}</small>${lab?`<div class="go">${lab}${ic('chev',14,'dir')}</div>`:''}</div></div>`}).join(''):`<div class="empty"><b>${t.en}</b>${t.ep}</div>`}
+$('list').addEventListener('click',e=>{if(e.target.closest('[data-fr]'))return;const n=e.target.closest('[data-n]');if(!n)return;const x=N.find(y=>y.id==n.dataset.n);if(RD.indexOf(x.id)<0){RD.push(x.id);DB.set('nread',RD)}location.href=href(x)});
+bindFr($('list'),r);
+$('chips').onclick=e=>{const b=e.target.closest('[data-f]');if(b){F=+b.dataset.f;r()}};
+$('all').onclick=()=>{RD=N.map(x=>x.id);DB.set('nread',RD);r()};
+$('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};$('back').onclick=()=>history.length>1?history.back():location.href='forum.html';
 r();
 </script><script src="nav.js"></script></body></html>

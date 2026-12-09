@@ -19,6 +19,9 @@ select,input[type=password],input[type=email],input[type=text]{height:42px;borde
 .form{display:grid;gap:10px;max-width:380px;padding:10px 0}.form input{width:100%}.er{color:#dc2626;font-size:13px;min-height:18px}
 .fb{height:36px;border-radius:999px;border:1.5px solid #dde1ec;background:#fafbfe;color:var(--navy);font:inherit;font-weight:700;font-size:13px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}.fb.red{color:#dc2626;border-color:#fca5a5}.fb.red.sure{background:#dc2626;color:#fff}
 .pr{display:flex;gap:12px;align-items:center;flex:1;min-width:160px}.pr b{font-size:15px}
+.nav button.red{color:#dc2626;margin-top:4px;border-top:1px solid #eef0f5;border-radius:0 0 12px 12px}.nav button.red:hover{background:#fef2f2}
+textarea{width:100%;min-height:120px;border:1.5px solid #dde1ec;border-radius:12px;padding:10px 12px;font:inherit;background:#fafbfe;color:var(--txt);line-height:1.8;resize:vertical}textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #d4a53333}
+details.fq{border-bottom:1px solid #eef0f5;padding:12px 0}.fq summary{font-weight:700;cursor:pointer;color:var(--navy)}.fq p{color:var(--mut);margin-top:8px;line-height:1.8;font-size:14px}.tg{font-size:12.5px;font-weight:700;color:#92660a;background:#fff8e1;border:1px solid var(--gold2);border-radius:999px;padding:4px 12px}
 .empty{padding:30px 10px;text-align:center;color:var(--mut)}
 #note{font-size:12.5px;color:#b45309;text-align:center;margin-top:16px;grid-column:1/-1}
 @media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr);padding:12px}.nav{position:static;display:flex;flex-wrap:wrap;gap:4px;padding:6px}.nav button{width:auto;flex:1 1 auto;padding:9px 12px;font-size:13px}.nav button .ic{display:none}.bar{gap:8px;padding:8px 12px}.brand svg{width:44px;height:44px}.btn{height:36px;font-size:13px;padding:0 12px}.panel{padding:4px 14px 10px}}
@@ -27,7 +30,7 @@ select,input[type=password],input[type=email],input[type=text]{height:42px;borde
 <div class="wrap"><h1 data-k="h1"></h1><div class="nav" id="nav"></div><div class="panel" id="panel"></div><div id="note" data-k="note"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script><script src="ui.js"></script><script src="social.js"></script>
 <script>
-const T={ar:{back:"رجوع",h1:"الإعدادات",s0:"عام",s1:"الأمان وكلمة المرور",s2:"الخصوصية",s3:"الإشعارات",s4:"المحظورون",s5:"الحساب",
+const T={ar:{back:"رجوع",h1:"الإعدادات",s0:"عام",s1:"الأمان وكلمة المرور",s2:"الخصوصية",s3:"الإشعارات",s4:"المحظورون",s5:"الحساب",s6:"الدعم والمساعدة",sd:"اكتب مشكلتك أو اقتراحك وسيصلك الرد على بريدك الإلكتروني.",c1:"مشكلة تقنية",c2:"اقتراح أو فكرة",c3:"الإبلاغ عن مستخدم أو محتوى",c4:"مشكلة في الحساب",c5:"أخرى",sm:"اكتب رسالتك هنا...",sendt:"إرسال إلى الدعم",se1:"اكتب رسالتك (10 أحرف على الأقل).",tkok:"تم استلام طلبك، سنرد عليك قريباً",mail:"البريد الإلكتروني للدعم",mailb:"مراسلة الدعم",myt:"طلباتي",st1:"قيد المراجعة",nt:"لم ترسل أي طلب بعد.",faq:"أسئلة شائعة",q1:"كيف أغيّر كلمة المرور؟",an1:"من الإعدادات ← الأمان وكلمة المرور، ثم أدخل كلمتك الحالية والجديدة.",q2:"كيف أحذف منشوراً أو تعليقاً؟",an2:"اضغط على النقاط الثلاث بجانب المحتوى الذي كتبته واختر حذف.",q3:"كيف أبلغ عن مستخدم؟",an3:"افتح ملفه الشخصي أو أرسل لنا من هذه الصفحة وسنراجع البلاغ.",
 g1:"الاسم والملف الشخصي",g1d:"عدّل اسمك وصورتك ونبذتك وبيانات دراستك",edit:"تعديل",g2:"البريد الإلكتروني",g3:"المنتدى",g3d:"هذا المنتدى مستقل وغير تابع لأي جهة حكومية أو جامعة.",
 pw:"تغيير كلمة المرور",cur:"كلمة المرور الحالية",nw:"كلمة المرور الجديدة",cf:"تأكيد كلمة المرور الجديدة",save:"حفظ التغيير",ps:"تم تغيير كلمة المرور",pe1:"أدخل كلمة المرور الحالية.",pe2:"كلمة المرور الجديدة 6 أحرف على الأقل.",pe3:"كلمتا المرور غير متطابقتين.",pe0:"كلمة المرور الحالية غير صحيحة.",
 tw:"التحقق بخطوتين",twd:"رمز من 6 أرقام يُرسل إلى بريدك عند تسجيل الدخول",la:"تنبيهات تسجيل الدخول",lad:"أخبرني عند الدخول من جهاز جديد",ss:"الأجهزة المسجّلة",cd:"هذا الجهاز",so:"تسجيل الخروج",so2:"تسجيل الخروج من الأجهزة الأخرى",se:"تعذر حفظ الإعدادات، حاول مرة أخرى.",
@@ -37,7 +40,7 @@ n1:"التعليقات على منشوراتي",n2:"الردود على تعلي
 bl:"لا يوجد أحد في قائمة الحظر.",ub:"إلغاء الحظر",
 a1:"تنزيل نسخة من بياناتي",a1d:"ملف يحتوي منشوراتك وتعليقاتك ورسائلك",dl:"تنزيل",a2:"تعطيل الحساب مؤقتاً",a2d:"يختفي ملفك ومنشوراتك حتى تسجّل الدخول من جديد",a3:"حذف الحساب نهائياً",a3d:"لا يمكن التراجع عن هذا الإجراء",del:"حذف",sure:"اضغط للتأكيد",a4:"تسجيل الخروج",req:"تم تجهيز الطلب",done:"تم الحفظ",
 note:""},
-en:{back:"Back",h1:"Settings",s0:"General",s1:"Security & password",s2:"Privacy",s3:"Notifications",s4:"Blocked",s5:"Account",
+en:{back:"Back",h1:"Settings",s0:"General",s1:"Security & password",s2:"Privacy",s3:"Notifications",s4:"Blocked",s5:"Account",s6:"Help & support",sd:"Describe your problem or idea and the reply will reach your email.",c1:"Technical problem",c2:"Suggestion or idea",c3:"Report a user or content",c4:"Account problem",c5:"Other",sm:"Write your message here...",sendt:"Send to support",se1:"Write your message (at least 10 characters).",tkok:"Your request was received, we will reply soon",mail:"Support email",mailb:"Email support",myt:"My requests",st1:"Under review",nt:"You have not sent any request yet.",faq:"Common questions",q1:"How do I change my password?",an1:"Go to Settings → Security & password, then enter your current and new password.",q2:"How do I delete a post or comment?",an2:"Tap the three dots next to content you wrote and choose Delete.",q3:"How do I report a user?",an3:"Open their profile or send us a message from this page and we will review it.",
 g1:"Name and profile",g1d:"Edit your name, photo, bio and study details",edit:"Edit",g2:"Email",g3:"The forum",g3d:"This forum is independent and not affiliated with any government body or university.",
 pw:"Change password",cur:"Current password",nw:"New password",cf:"Confirm new password",save:"Save changes",ps:"Password changed",pe1:"Enter your current password.",pe2:"New password must be at least 6 characters.",pe3:"Passwords do not match.",pe0:"Current password is incorrect.",
 tw:"Two-step verification",twd:"A 6-digit code is emailed to you when you log in",la:"Login alerts",lad:"Tell me when a new device logs in",ss:"Logged-in devices",cd:"This device",so:"Log out",so2:"Log out from other devices",se:"Could not save the settings, try again.",
@@ -100,19 +103,23 @@ location.href='index.html';}
 const sw=k=>`<button type="button" class="sw ${ST[k]?'on':''}" data-sw="${k}" role="switch" aria-checked="${!!ST[k]}"></button>`;
 const sel=(k,o,t)=>`<select data-sel="${k}">${o.map(x=>`<option value="${x[0]}" ${ST[k]==x[0]?'selected':''}>${t[x[1]]}</option>`).join('')}</select>`;
 const row=(k,t,d,ctl)=>`<div class="st"><div class="tx"><b>${t}</b>${d?`<small>${d}</small>`:''}</div>${ctl}</div>`;
-const ICO=['gear','lock','shield','bell','block','user'];
-function view(t){
+const ICO=['gear','lock','shield','bell','block','user','info'];
+function view(t){const m=ME();
 if(sec==0)return `<h2>${t.s0}</h2>${row('',t.g1,esc(MYNAME)+' — '+t.g1d,`<a class="fb" href="edit-profile.html">${ic('edit',16)}${t.edit}</a>`)}${row('',t.g2,esc(MYEMAIL),'')}${row('',t.g3,t.g3d,'')}`;
 if(sec==1)return `<h2>${t.pw}</h2><form class="form" id="pf"><input type="password" id="p0" placeholder="${t.cur}" autocomplete="current-password"><input type="password" id="p1" placeholder="${t.nw}" autocomplete="new-password"><input type="password" id="p2" placeholder="${t.cf}" autocomplete="new-password"><div class="er" id="pe"></div><button class="btn gold" type="submit">${t.save}</button></form>${row('',t.tw,t.twd,sw('tw'))}${row('',t.la,t.lad,sw('la'))}<h2>${t.ss}</h2>${row('',t.cd,['الخرطوم · الآن','Khartoum · now'][L=='ar'?0:1],'')}${row('',t.so2,'',`<button class="fb red" data-so="others">${ic('logout',16)}${t.so}</button>`)}`;
 if(sec==2){const o=[['a',0],['f',1],['m',2]];const o2=[['a',0],['f',3]];const o3=[['a',0],['f',1]];
 return `<h2>${t.s2}</h2>${row('',t.pv1,t.pv1d,sel('pv1',[['a','o1'],['f','o2'],['m','o3']],t))}${row('',t.pv2,'',sel('pv2',[['a','o1'],['f','o4']],t))}${row('',t.pv3,'',sel('pv3',[['a','o1'],['f','o2']],t))}${row('',t.pv4,'',sel('pv4',[['a','o1'],['f','o2'],['m','o3']],t))}${row('',t.pv5,'',sw('pv5'))}${row('',t.pv6,t.pv6d,sw('pv6'))}${row('',t.pv7,'',sw('pv7'))}`}
 if(sec==3)return `<h2>${t.s3}</h2>${['n1','n2','n3','n4','n5','n6','n7','n8','n9'].map(k=>row('',t[k],'',sw(k))).join('')}`;
+if(sec==6)return support(t);
 if(sec==4){return `<h2>${t.s4}</h2>${BLK.length?BLK.map(u=>`<div class="st"><div class="pr">${avHtml(u)}<b>${esc(u.display_name||'')}</b></div><button class="fb" data-ub="${u.id}">${t.ub}</button></div>`).join(''):`<div class="empty">${ic('block',34)}<div>${t.bl}</div></div>`}`}
 return `<h2>${t.s5}</h2>${row('',t.a1,t.a1d,`<button class="fb" data-ac="dl">${ic('file',16)}${t.dl}</button>`)}${row('',t.a2,t.a2d,`<button class="fb red ${sure=='a2'?'sure':''}" data-ac="a2">${sure=='a2'?t.sure:t.a2.split(' ')[0]}</button>`)}${row('',t.a3,t.a3d,`<button class="fb red ${sure=='a3'?'sure':''}" data-ac="a3">${ic('trashx',16)}${sure=='a3'?t.sure:t.del}</button>`)}${row('',t.a4,'',`<button class="fb" data-ac="logout">${ic('logout',16)}${t.so}</button>`)}`}
+function support(t){const tk=DB.get('tickets',[]);
+return `<h2>${t.s6}</h2><div class="sub">${t.sd}</div><form class="form" id="sf" style="max-width:520px"><select id="sc">${['c1','c2','c3','c4','c5'].map(c=>`<option>${t[c]}</option>`).join('')}</select><textarea id="sm" placeholder="${t.sm}"></textarea><div class="er" id="se"></div><button class="btn gold" type="submit">${ic('send',18,'snd')}${t.sendt}</button></form>${row('',t.mail,'support@forum.example',`<a class="fb" href="mailto:support@forum.example">${ic('mail',16)}${t.mailb}</a>`)}<h2>${t.myt}</h2>${tk.length?tk.map(x=>row('','#'+x.id+' · '+x.cat,x.msg.slice(0,90).replace(/</g,'&lt;'),`<span class="tg">${t.st1}</span>`)).join(''):`<div class="empty">${t.nt}</div>`}<h2>${t.faq}</h2>${[1,2,3].map(k=>`<details class="fq"><summary>${t['q'+k]}</summary><p>${t['an'+k]}</p></details>`).join('')}`}
+function bindSup(){const f=$('sf');if(!f)return;f.onsubmit=e=>{e.preventDefault();const t=T[L],m=$('sm').value.trim();if(m.length<10){$('se').textContent=t.se1;return}const tk=DB.get('tickets',[]);tk.unshift({id:1001+tk.length,cat:$('sc').value,msg:m});DB.set('tickets',tk);toast(t.tkok);r()}}
 function r(){const t=T[L];document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
 document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);$('lang').textContent=L=='ar'?'English':'العربية';document.title=t.h1+' | Sudanese Universities Students Forum';
-$('nav').innerHTML=['s0','s1','s2','s3','s4','s5'].map((k,i)=>`<button class="${i==sec?'on':''}" data-s="${i}">${ic(ICO[i],20)}<span>${t[k]}</span></button>`).join('');
-$('panel').innerHTML=view(t);
+$('nav').innerHTML=['s0','s1','s2','s3','s4','s5','s6'].map((k,i)=>`<button class="${i==sec?'on':''}" data-s="${i}">${ic(ICO[i],20)}<span>${t[k]}</span></button>`).join('')+`<button class="red" data-out>${ic('logout',20)}<span>${t.so}</span></button>`;
+$('panel').innerHTML=view(t);bindSup();
 const f=$('pf');if(f)f.onsubmit=async e=>{e.preventDefault();const er=$('pe');if(!$('p0').value){er.textContent=t.pe1;return}if($('p1').value.length<6){er.textContent=t.pe2;return}if($('p1').value!=$('p2').value){er.textContent=t.pe3;return}
 const me=await meUser();if(!me){location.href='login.html';return;}
 const v=await window.forumAuth.auth.signInWithPassword({email:me.email,password:$('p0').value});
@@ -120,7 +127,7 @@ if(v.error){er.textContent=t.pe0;return;}
 const u=await window.forumAuth.auth.updateUser({password:$('p1').value});
 if(u.error){er.textContent=t.pe0;return;}
 f.reset();er.textContent='';toast(t.ps)}}
-$('nav').onclick=e=>{const b=e.target.closest('[data-s]');if(b){sec=+b.dataset.s;sure=null;r()}};
+$('nav').onclick=async e=>{if(e.target.closest('[data-out]')){if(window.forumAuth){try{await window.forumAuth.auth.signOut();}catch(err){}}location.href='index.html';return}const b=e.target.closest('[data-s]');if(b){sec=+b.dataset.s;sure=null;r()}};
 $('panel').addEventListener('click',async e=>{const t=T[L];let b=e.target.closest('[data-sw]');if(b){ST[b.dataset.sw]=ST[b.dataset.sw]?0:1;sv();r();return}
 b=e.target.closest('[data-so]');if(b){if(b.dataset.so==='others'){if(window.forumAuth){try{await window.forumAuth.auth.signOut({scope:'others'});}catch(err){}}toast(t.done);}return}
 b=e.target.closest('[data-ub]');if(b){await unblockReal(b.dataset.ub);r();return}
@@ -131,6 +138,7 @@ if(sure==a){sure=null;if(a=='a3'){await deleteAccount();return}if(a=='a2'){await
 sure=a;r()}});
 $('panel').addEventListener('change',e=>{const s=e.target.closest('[data-sel]');if(s){ST[s.dataset.sel]=s.value;sv();toast(T[L].done)}});
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};$('back').onclick=()=>history.length>1?history.back():location.href='forum.html';
-r();
+rr();
 (async()=>{try{await loadAll();}catch(e){}r();})();
+
 </script><script src="nav.js"></script></body></html>

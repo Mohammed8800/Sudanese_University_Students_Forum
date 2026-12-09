@@ -102,7 +102,7 @@
   /* share sheet */
   var brand = function (bg, inner) { return '<span class="sbd" style="background:' + bg + '">' + inner + '</span>'; };
   window.openShare = function (o) {
-    var L = o.L || lang(), t = FS[L], url = postUrl(o.id), enc = encodeURIComponent;
+    var L = o.L || lang(), t = FS[L], url = postUrl(o.id, o.hash), enc = encodeURIComponent;
     var ext = [
       ['https://wa.me/?text=' + enc(o.t + ' ' + url), brand('#25d366', ic('comment', 20)), 'WhatsApp'],
       ['https://t.me/share/url?url=' + enc(url) + '&text=' + enc(o.t), brand('#2aabee', ic('send', 20)), 'Telegram'],

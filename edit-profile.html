@@ -9,10 +9,10 @@ header{background:linear-gradient(135deg,var(--navy),var(--navy2));position:stic
 .ghost{background:#ffffff1a;color:#fff;border-color:#ffffff44}.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--navy);box-shadow:0 6px 16px #d4a53344}.gh2{background:#eef0f6;color:var(--navy)}
 .wrap{max-width:760px;margin:auto;padding:18px}
 .card{background:var(--card);border-radius:22px;box-shadow:0 4px 16px #0b1f3f14;overflow:hidden;margin-bottom:14px}
-.cv{height:150px;background:linear-gradient(135deg,var(--navy),#1d4380) center/cover;position:relative}
+.cv{height:200px;background:linear-gradient(135deg,var(--navy),#1d4380) center/cover;position:relative}
 .cv .cb{position:absolute;bottom:10px;inset-inline-end:10px}
 .round{width:40px;height:40px;border-radius:50%;border:0;background:#ffffffee;color:var(--navy);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px #0b1f3f44}
-.avw{position:relative;width:104px;height:104px;margin:-52px 22px 0;border-radius:50%;border:4px solid var(--gold);background:var(--navy);flex:none;box-shadow:0 8px 20px #0b1f3f44}.avw .av2{width:100%!important;height:100%!important;font-size:42px!important}.avw .round{position:absolute;bottom:-4px;inset-inline-end:-4px;width:36px;height:36px}
+.avw{position:relative;width:128px;height:128px;margin:-64px 22px 0;border-radius:50%;border:4px solid var(--gold);background:var(--navy);flex:none;box-shadow:0 8px 20px #0b1f3f44}.avw .av2{width:100%!important;height:100%!important;font-size:42px!important}.avw .round{position:absolute;bottom:-4px;inset-inline-end:-4px;width:36px;height:36px}
 .body{padding:14px 22px 22px}
 h1{font-size:22px;font-weight:800;color:var(--navy);padding:16px 22px 0}
 label{display:block;font-size:14px;font-weight:700;color:var(--navy);margin:16px 0 6px}
@@ -37,7 +37,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 <div class="er" id="er"></div>
 <div class="row"><button class="btn gh2" id="cn" data-k="cancel"></button><button class="btn gold" id="sv" data-k="save"></button></div></div></div>
 <div id="note" data-k="note"></div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script><script src="ui.js"></script><script src="media.js"></script><script src="social.js"></script>
+<input type="file" id="fa" accept="image/*" hidden><input type="file" id="fc" accept="image/*" hidden>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script src="ui.js"></script><script src="social.js"></script><script src="media.js"></script>
 <script>
 const T={ar:{back:"رجوع",h1:"تعديل الملف الشخصي",nm:"الاسم",bi:"نبذة عنك",un:"الجامعة",mj:"التخصص",yr:"السنة الدراسية",oth:"أخرى (اكتب الاسم)",wr:"اكتب اسمها هنا",cancel:"إلغاء",save:"حفظ التغييرات",e1:"الاسم مطلوب.",e2:"تعذر حفظ الملف، حاول مرة أخرى.",up1:"تعذر رفع الصورة، حاول مرة أخرى.",ok:"تم حفظ ملفك الشخصي",note:""},
 en:{back:"Back",h1:"Edit profile",nm:"Name",bi:"About you",un:"University",mj:"Major",yr:"Academic year",oth:"Other (type the name)",wr:"Type the name here",cancel:"Cancel",save:"Save changes",e1:"Name is required.",e2:"Could not save the profile, try again.",up1:"Could not upload the image, try again.",ok:"Your profile was saved",note:""}};
