@@ -392,6 +392,16 @@ drop policy if exists "conversations_insert_own" on public.conversations;
 create policy "conversations_insert_own" on public.conversations
   for insert with check (auth.uid() = created_by);
 
+-- 2026-12-09 chat fix: the creator must also be able to SELECT a
+-- conversation they created. Without this, the EXISTS subquery inside
+-- conversation_members_insert cannot see the just-created conversation
+-- (member_read requires an existing member row), so the friend's member
+-- row fails RLS, the whole multi-row member insert fails (42501), and
+-- no new DM or group can ever be created.
+drop policy if exists "conversations_creator_read" on public.conversations;
+create policy "conversations_creator_read" on public.conversations
+  for select using (auth.uid() = created_by);
+
 -- conversation_members: a user may add themselves, or anyone to a
 -- conversation they created (a DM creator must insert both their own row
 -- and the other person's row in one go).
