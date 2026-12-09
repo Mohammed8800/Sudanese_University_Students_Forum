@@ -275,13 +275,26 @@ create policy "conversations_member_read" on public.conversations
     select 1 from public.conversation_members m
     where m.conversation_id = id and m.user_id = auth.uid()
   ));
+-- 2026-12-09 chat fix: the members_read policy below was SELF-REFERENTIAL
+-- (its USING subquery read conversation_members from inside its own
+-- policy), so Postgres raised "infinite recursion detected in policy for
+-- relation conversation_members" on EVERY chat query -- loadChats, DM
+-- creation, member insert, message send, group creation, markRead. The
+-- 2026-12-09 creator_read fix alone could not help. Fixed with a SECURITY
+-- DEFINER helper (runs as owner, bypasses RLS, no recursion). A plain
+-- "auth.uid() = user_id" policy would NOT work: loadChats() must also read
+-- the FRIENDS' member rows of the user's conversations.
+create or replace function public.is_conversation_member(cid uuid)
+returns boolean language sql security definer stable as $$
+  select exists (
+    select 1 from public.conversation_members
+    where conversation_id = cid and user_id = auth.uid()
+  );
+$$;
+grant execute on function public.is_conversation_member(uuid) to authenticated, anon;
 drop policy if exists "members_read" on public.conversation_members;
 create policy "members_read" on public.conversation_members
-  for select using (exists (
-    select 1 from public.conversation_members m
-    where m.conversation_id = conversation_members.conversation_id
-      and m.user_id = auth.uid()
-  ));
+  for select using (public.is_conversation_member(conversation_id));
 drop policy if exists "messages_member_read" on public.messages;
 create policy "messages_member_read" on public.messages
   for select using (exists (
