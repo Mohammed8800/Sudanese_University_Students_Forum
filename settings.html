@@ -138,7 +138,6 @@ if(sure==a){sure=null;if(a=='a3'){await deleteAccount();return}if(a=='a2'){await
 sure=a;r()}});
 $('panel').addEventListener('change',e=>{const s=e.target.closest('[data-sel]');if(s){ST[s.dataset.sel]=s.value;sv();toast(T[L].done)}});
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};$('back').onclick=()=>history.length>1?history.back():location.href='forum.html';
-rr();
 (async()=>{try{await loadAll();}catch(e){}r();})();
 
 </script><script src="nav.js"></script></body></html>
