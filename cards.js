@@ -72,7 +72,7 @@
     };
     root.addEventListener('click', function (e) {
       var b, lang = L();
-      if ((b = e.target.closest('[data-rxs]'))) { var id = b.dataset.rxs; showReactors(POSTS[id.slice(1)].r, MYget(id), lang); return; }
+      if ((b = e.target.closest('[data-rxs]'))) { var id = b.dataset.rxs; showReactors(id.slice(1), lang); return; }
       if ((b = e.target.closest('[data-sh]'))) { var pid = b.dataset.sh; openShare({ id: pid, t: postTitle(POSTS[pid], lang == 'en' ? 1 : 0), L: lang, onShared: rerender }); return; }
       if ((b = e.target.closest('[data-sv]'))) { toggleSaved(b.dataset.sv); rerender(); }
     });

@@ -28,7 +28,7 @@ header{background:linear-gradient(135deg,var(--navy),var(--navy2));position:stic
 .cm2 .rxs{font-size:12px;margin-inline-start:auto}.cm2 .rxs .rxi{width:16px;height:16px}
 .vr{border:0;background:none;color:var(--navy2);font:700 13px Tajawal,Poppins,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin:6px 8px 0;padding:4px 0}.vr:hover{color:var(--gold)}.vr .st{display:inline-flex}.vr .st .av2{border:2px solid #fff;margin-inline-end:-8px}
 .mbt{border:0;background:none;color:var(--mut);cursor:pointer;display:grid;padding:0}.mnu{display:none;position:absolute;top:100%;inset-inline-start:0;background:#fff;border-radius:14px;box-shadow:0 10px 30px #0b1f3f40;padding:6px;z-index:20;min-width:170px}.cmn.open .mnu{display:block}
-.mnu button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;font:700 13.5px Tajawal,Poppins,sans-serif;color:var(--navy);padding:9px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}.mnu button:hover{background:#fffbee}
+.mnu button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;font:700 13.5px Tajawal,Poppins,sans-serif;color:var(--navy);padding:9px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}.mnu button:hover{background:#fffbee}.mnu button.on{color:var(--gold)}.who .cmn{position:relative;flex:none}.who .mnu{inset-inline-start:auto;inset-inline-end:0}.who .mbt{width:36px;height:36px;border-radius:50%;background:#eef0f6;color:var(--navy);place-items:center;flex:none}.rr{display:flex;gap:10px;align-items:center;padding:10px 4px;font:700 14.5px Tajawal,Poppins,sans-serif;color:var(--navy);cursor:pointer}.rr input{accent-color:var(--gold);width:18px;height:18px;flex:none}
 .more{border:0;background:none;color:var(--navy2);font:700 14px Tajawal,Poppins,sans-serif;cursor:pointer;padding:10px 0}
 .none{color:var(--mut);text-align:center;padding:14px}
 .cp{position:relative}.rp{display:none;align-items:center;gap:8px;background:#fffbee;border-radius:12px;padding:6px 12px;margin-bottom:8px;font-size:13.5px}.rp b{color:var(--navy2)}.rp button{margin-inline-start:auto;border:0;background:none;cursor:pointer;color:var(--mut);display:grid}
@@ -56,8 +56,8 @@ textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #d4a53
 <script>
 
 const SEC={eng:["الهندسة والتكنولوجيا","Engineering & Technology"],med:["الطب والعلوم الصحية","Medicine & Health Sciences"],sci:["العلوم","Sciences"],cs:["الحاسوب وتقانة المعلومات","Computing & IT"],bus:["الدراسات التجارية والإدارة","Business & Management"],law:["القانون","Law"],art:["الآداب واللغات","Arts & Languages"],edu:["التربية","Education"],agr:["الزراعة والموارد الطبيعية","Agriculture & Natural Resources"],media:["الفنون والإعلام","Arts & Media"],help:["المساعدة الدراسية","Study Help"],mkt:["بيع وشراء","Buy & Sell"],lost:["المفقودات والموجودات","Lost & Found"],club:["الأنشطة والنوادي","Activities & Clubs"],jobs:["وظائف ودوام جزئي","Jobs & Part-time"],life:["الحياة الجامعية","Campus Life"]};
-const T={ar:{back:"رجوع",ch:"التعليقات",add:"أضف تعليقاً",ph:"اكتب تعليقك...",reply:"رد",rto:"رداً على",com:"تعليق",shr:"مشاركة",share:"مشاركة",sv:"حفظ",cl:"نسخ رابط التعليق",em:"إرسال بالبريد",shc:"مشاركة التعليق",cpl:"نسخ رابط المنشور",del:"حذف",none:"لا توجد تعليقات بعد. كن أول من يعلّق.",now:"الآن",top:"الأكثر تفاعلاً",new:"الأحدث",vr:"عرض {n} ردود",vr1:"عرض رد واحد",hr:"إخفاء الردود",more:"عرض المزيد من التعليقات",note:""},
-en:{back:"Back",ch:"Comments",add:"Add a comment",ph:"Write your comment...",reply:"Reply",rto:"Replying to",com:"comments",shr:"shares",share:"Share",sv:"Save",cl:"Copy comment link",em:"Send by email",shc:"Share comment",cpl:"Copy post link",del:"Delete",none:"No comments yet. Be the first to comment.",now:"Now",top:"Most relevant",new:"Newest",vr:"View {n} replies",vr1:"View 1 reply",hr:"Hide replies",more:"View more comments",note:""}};
+const T={ar:{back:"رجوع",ch:"التعليقات",add:"أضف تعليقاً",ph:"اكتب تعليقك...",reply:"رد",rto:"رداً على",com:"تعليق",shr:"مشاركة",share:"مشاركة",sv:"حفظ",svd:"إزالة من المحفوظات",cl:"نسخ رابط التعليق",em:"إرسال بالبريد",shc:"مشاركة التعليق",cpl:"نسخ رابط المنشور",rep:"الإبلاغ عن المنشور",rr1:"محتوى غير لائق",rr2:"بريد مزعج أو إعلان",rr3:"مضايقة أو إساءة",rr4:"معلومات خاطئة أو مضللة",rr5:"أخرى",rps:"إرسال البلاغ",rpd:"تم إرسال البلاغ، سنراجعه قريباً",rpe:"تعذّر إرسال البلاغ، حاول لاحقاً",del:"حذف",none:"لا توجد تعليقات بعد. كن أول من يعلّق.",now:"الآن",top:"الأكثر تفاعلاً",new:"الأحدث",vr:"عرض {n} ردود",vr1:"عرض رد واحد",hr:"إخفاء الردود",more:"عرض المزيد من التعليقات",note:""},
+en:{back:"Back",ch:"Comments",add:"Add a comment",ph:"Write your comment...",reply:"Reply",rto:"Replying to",com:"comments",shr:"shares",share:"Share",sv:"Save",svd:"Remove from saved",cl:"Copy comment link",em:"Send by email",shc:"Share comment",cpl:"Copy post link",rep:"Report post",rr1:"Inappropriate content",rr2:"Spam or advertisement",rr3:"Harassment or abuse",rr4:"False or misleading information",rr5:"Other",rps:"Send report",rpd:"Report sent, we will review it soon",rpe:"Could not send the report, please try again later",del:"Delete",none:"No comments yet. Be the first to comment.",now:"Now",top:"Most relevant",new:"Newest",vr:"View {n} replies",vr1:"View 1 reply",hr:"Hide replies",more:"View more comments",note:""}};
 const $=i=>document.getElementById(i);let L='ar',pend=null,rp=null,sort='top',all=false;const exp={};
 const MY=DB.get('rx',{});const setMy=(id,k)=>{if(k)MY[id]=k;else delete MY[id];DB.set('rx',MY)};
 const my={};
@@ -89,9 +89,9 @@ document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr'
 document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t[e.dataset.ph]);
 $('lang').textContent=L=='ar'?'English':'العربية';document.title=postTitle(p,i)+' | Sudanese Universities Students Forum';if(REAL)$('note').textContent='';
 $('im').innerHTML=ic('image',22);$('gf').innerHTML=ic('gif',24);$('mic').innerHTML=ic('mic',22);$('vx').innerHTML=ic('trash',20);$('vo').innerHTML=ic('check',22);$('vw').innerHTML=[8,16,10,22,14,24,12,18,9,20,13,8,17,11,21,9,14,10,18,8].map(h=>`<i style="height:${h}px"></i>`).join('');$('snd').innerHTML=ic('send',20,'snd');
-$('post').innerHTML=`<div class="who"><a href="profile.html?u=${p.u}">${aav(p,48)}</a><div><a class="n" href="profile.html?u=${p.u}">${anm(p)}</a><small>${pk(p.d)}</small></div><a class="tag" href="section.html?s=${p.s}">${s[i]}</a><button class="icb" id="cpl" title="${t.cpl}" aria-label="${t.cpl}">${ic('link',18)}</button></div>${p.t[i].trim()?`<h1>${p.t[i]}</h1>`:''}<p style="${p.t[i].trim()?'':'margin-top:14px;font-size:17px'}">${safeHTML(p.b[i])}</p>${mediaHTML(p.m,key,postTitle(p,i))}
+$('post').innerHTML=`<div class="who"><a href="profile.html?u=${p.u}">${aav(p,48)}</a><div><a class="n" href="profile.html?u=${p.u}">${anm(p)}</a><small>${pk(p.d)}</small></div><a class="tag" href="section.html?s=${p.s}">${s[i]}</a><span class="cmn"><button class="mbt" data-mn aria-label="more">${ic('more',18)}</button><span class="mnu"><button data-cpl>${ic('link',16)}${t.cpl}</button><button data-svm class="${isSaved(n)?'on':''}">${ic('bookmark',16)}${isSaved(n)?t.svd:t.sv}</button><button data-rep>${ic('shield',16)}${t.rep}</button></span></span></div>${p.t[i].trim()?`<h1>${p.t[i]}</h1>`:''}<p style="${p.t[i].trim()?'':'margin-top:14px;font-size:17px'}">${safeHTML(p.b[i])}</p>${mediaHTML(p.m,key,postTitle(p,i))}
 <div class="sm">${rxSum(p.r,my[key]||MY[key],key)}<span class="g"></span><span>${tc} ${t.com}</span>${p.sh?`<span>${p.sh} ${t.shr}</span>`:''}</div>
-<div class="acts">${rxBtn(key,my[key]||MY[key],L)}<button class="act" id="gc">${ic('comment',19)}${t.com.replace(/^\w/,c=>c.toUpperCase())}</button><button class="act" id="sh">${ic('share',19)}${t.share}</button><button class="act sv ${isSaved(n)?'on':''}" id="sv" aria-label="save">${ic('bookmark',20)}</button></div>`;
+<div class="acts">${rxBtn(key,my[key]||MY[key],L)}<button class="act" id="gc">${ic('comment',19)}${t.com.replace(/^\w/,c=>c.toUpperCase())}</button><button class="act" id="sh">${ic('share',19)}${t.share}</button></div>`;
 $('ch').textContent=(L=='ar'?t.ch:'Comments')+' ('+tc+')';
 $('sort').innerHTML=[['top',t.top],['new',t.new]].map(x=>`<button data-sort="${x[0]}" class="${sort==x[0]?'on':''}">${x[1]}</button>`).join('');
 let list=[...p.c];list.sort((a,b)=>sort=='top'?(tot(b.r)+(b.rep||[]).length*2)-(tot(a.r)+(a.rep||[]).length*2):0);if(sort=='new')list.reverse();
@@ -102,6 +102,21 @@ function rbar(){const t=T[L],e=$('rp');e.style.display=rp?'flex':'none';if(rp){e
 function pvw(){const e=$('pv');e.style.display=pend?'block':'none';if(pend){e.style.width=pend.k=='voice'?'auto':'110px';e.innerHTML=(pend.k=='voice'?`<div class="vchip">${ic('mic',16)}<b>${pend.d}</b></div>`:`<img src="${pend.s}" alt="">`)+`<button id="px" aria-label="x">${ic('close',14)}</button>`;$('px').onclick=()=>{pend=null;pvw()}}}
 function goHash(){const id=location.hash.slice(1);if(!id)return;const x=find(id);if(!x)return;if(x.top)exp[x.top]=1;all=true;sort=sort;render();
 const el=document.getElementById(id);if(el){setTimeout(()=>{el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2600)},80)}}
+async function openReport(){const t=T[L],me=await meUser();if(!me){location.href='login.html';return;}
+var old=document.getElementById('repmd');if(old)old.remove();
+var o=document.createElement('div');o.className='mdl';o.id='repmd';
+o.innerHTML='<div class="mdc"><div class="mdh"><h3></h3><button type="button" class="mdx" aria-label="close">'+ic('close',20)+'</button></div><div class="mdb">'
++[1,2,3,4,5].map(function(k){return '<label class="rr"><input type="radio" name="rr" value="'+k+'"'+(k==1?' checked':'')+'><span>'+esc(t['rr'+k])+'</span></label>'}).join('')
++'<button type="button" class="btn gold" id="repsend" style="width:100%;margin-top:12px">'+esc(t.rps)+'</button></div></div>';
+o.querySelector('h3').textContent=t.rep;document.body.appendChild(o);
+var close=function(){o.remove();document.removeEventListener('keydown',escKey)};
+var escKey=function(e){if(e.key=='Escape')close()};
+o.onclick=function(e){if(e.target===o||e.target.closest('.mdx'))close()};
+document.addEventListener('keydown',escKey);
+o.querySelector('#repsend').onclick=async function(){var v=(o.querySelector('input[name="rr"]:checked')||{}).value||'1';
+var btn=o.querySelector('#repsend');btn.disabled=true;
+try{var r=await window.forumAuth.from('reports').insert({reporter_id:me.id,post_id:p.id,reason:t['rr'+v],status:'open'});
+if(r.error)throw r.error;close();toast(t.rpd);}catch(e){btn.disabled=false;toast(t.rpe);}};}
 const W=document.querySelector('.wrap');
 W.addEventListener('click',e=>{const t=T[L];let b;
 if(b=e.target.closest('.vc2 .vp')){playV(b.closest('.vc2'));return}
@@ -109,6 +124,9 @@ if(b=e.target.closest('[data-rxs]')){const id=b.dataset.rxs;if(id==key){if(windo
 if(b=e.target.closest('[data-ex]')){exp[b.dataset.ex]=!exp[b.dataset.ex];render();return}
 if(b=e.target.closest('[data-rp]')){const x=find(b.dataset.rp);rp={id:b.dataset.top,u:x.u,nm:anm(x)};rbar();$('ta').focus();return}
 if(b=e.target.closest('[data-mn]')){const m=b.closest('.cmn'),o=m.classList.contains('open');document.querySelectorAll('.cmn.open').forEach(x=>x.classList.remove('open'));if(!o)m.classList.add('open');return}
+if(b=e.target.closest('[data-cpl]')){copyText(postUrl(p.id),L);document.querySelectorAll('.cmn.open').forEach(x=>x.classList.remove('open'));return}
+if(b=e.target.closest('[data-svm]')){toggleSaved(n);document.querySelectorAll('.cmn.open').forEach(x=>x.classList.remove('open'));render();return}
+if(b=e.target.closest('[data-rep]')){document.querySelectorAll('.cmn.open').forEach(x=>x.classList.remove('open'));openReport();return}
 if(b=e.target.closest('[data-cl]')){copyText(postUrl(p.id,b.dataset.cl),L);document.querySelectorAll('.cmn.open').forEach(x=>x.classList.remove('open'));return}
 if(b=e.target.closest('[data-em]')){const c=find(b.dataset.em),u=postUrl(p.id,b.dataset.em),tx=(Array.isArray(c.t)?c.t[ix()]:c.t);location.href='mailto:?subject='+encodeURIComponent(postTitle(p,ix()))+'&body='+encodeURIComponent(anm(c)+': '+tx+'\n'+u);return}
 if(b=e.target.closest('[data-sc]')){const c=find(b.dataset.sc);openShare({id:p.id,t:postTitle(p,ix())+' — '+anm(c),L,hash:b.dataset.sc});return}
@@ -116,8 +134,7 @@ if(b=e.target.closest('[data-tl]')){e.preventDefault();copyText(postUrl(p.id,b.d
 if(b=e.target.closest('[data-del]')){const id=b.dataset.del;const delLocal=()=>{p.c=p.c.filter(c=>c.id!=id);p.c.forEach(c=>c.rep=(c.rep||[]).filter(r=>r.id!=id));render();};if(isUUID(id)&&window.forumAuth){(async()=>{const me=await meUser();if(!me){location.href='login.html';return;}const r=await window.forumAuth.from('comments').delete().eq('id',id).eq('author_id',me.id);if(!r.error)await loadReal();else delLocal();})();}else delLocal();return}
 if(b=e.target.closest('[data-sort]')){sort=b.dataset.sort;render();return}
 if(e.target.closest('#more')){all=true;render();return}
-if(e.target.closest('#cpl')){copyText(postUrl(p.id),L);return}
-if(e.target.closest('#sv')){toggleSaved(n);render();return}
+
 if(e.target.closest('#sh')){openShare({id:p.id,t:postTitle(p,ix()),L,onShared:()=>{if(REAL&&p.u&&window.notifyUser)window.notifyUser({userId:p.u,type:'share',postId:p.id});}});return}
 if(e.target.closest('#gc')){$('ta').focus();return}
 const m=e.target.closest('img[data-lb]');if(m)openLightbox([m.src],0,'');

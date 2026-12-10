@@ -179,7 +179,7 @@
         build(names);
       }).catch(function () { build({}); });
     };
-    if (preLikes) { finish(preLikes); return; }
+    if (Array.isArray(preLikes) && preLikes.length) { finish(preLikes); return; }
     if (!isUuid || !window.forumAuth) { finish([]); return; }
     window.forumAuth.from('post_likes').select('user_id,reaction_type').eq('post_id', id).then(function (r) { finish(r.data || []); }).catch(function () { finish([]); });
   };
