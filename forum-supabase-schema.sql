@@ -601,3 +601,42 @@ create policy "announcements_delete_admin" on public.announcements
 -- select tablename, policyname from pg_policies
 --   where policyname like '%_admin' order by tablename, policyname;
 -- Expected: role = 'admin', 10 admin policies.
+-- Forum groups: public groups for Discover (2026-12-10).
+-- Run in the Supabase SQL Editor (project Sudanese_University_Students_Forum).
+-- Safe to re-run (IF NOT EXISTS / DROP POLICY IF EXISTS).
+-- groups.html reads these: "My groups" = group conversations the user
+-- is a member of; "Discover" = public groups the user has not joined.
+
+-- 1) Public flag on conversations (default private).
+alter table public.conversations
+  add column if not exists is_public boolean not null default false;
+
+-- 2) Anyone signed in can SEE public groups (Discover).
+--    Without this, conversations_member_read hides groups the user
+--    has not joined yet, so Discover would always be empty.
+drop policy if exists "conversations_public_read" on public.conversations;
+create policy "conversations_public_read" on public.conversations
+  for select using (is_public = true);
+
+-- 3) Anyone signed in can see the MEMBER rows of public groups
+--    (needed for the member counts on the Discover cards).
+--    No recursion: the subquery reads conversations, whose own
+--    SELECT policies are member/creator/public (none self-referential).
+drop policy if exists "members_public_read" on public.conversation_members;
+create policy "members_public_read" on public.conversation_members
+  for select using (exists (
+    select 1 from public.conversations c
+    where c.id = conversation_members.conversation_id
+      and c.is_public = true
+  ));
+
+-- NOTE: joining a public group needs NO extra policy:
+-- conversation_members_insert already allows any user to insert
+-- their OWN member row (auth.uid() = user_id). Leaving uses the
+-- existing members_delete_own policy (auth.uid() = user_id).
+
+-- Verify (expect: is_public column exists; 2 public policies):
+-- select column_name from information_schema.columns
+--   where table_schema='public' and table_name='conversations' and column_name='is_public';
+-- select policyname from pg_policies
+--   where schemaname='public' and policyname in ('conversations_public_read','members_public_read');

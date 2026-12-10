@@ -53,8 +53,8 @@ textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #d4a53
 <script>
 
 const SEC={eng:["الهندسة والتكنولوجيا","Engineering & Technology"],med:["الطب والعلوم الصحية","Medicine & Health Sciences"],sci:["العلوم","Sciences"],cs:["الحاسوب وتقانة المعلومات","Computing & IT"],bus:["الدراسات التجارية والإدارة","Business & Management"],law:["القانون","Law"],art:["الآداب واللغات","Arts & Languages"],edu:["التربية","Education"],agr:["الزراعة والموارد الطبيعية","Agriculture & Natural Resources"],media:["الفنون والإعلام","Arts & Media"],help:["المساعدة الدراسية","Study Help"],mkt:["بيع وشراء","Buy & Sell"],lost:["المفقودات والموجودات","Lost & Found"],club:["الأنشطة والنوادي","Activities & Clubs"],jobs:["وظائف ودوام جزئي","Jobs & Part-time"],life:["الحياة الجامعية","Campus Life"]};
-const T={ar:{back:"رجوع",ch:"التعليقات",add:"أضف تعليقاً",ph:"اكتب تعليقك...",reply:"رد",rto:"رداً على",com:"تعليق",shr:"مشاركة",share:"مشاركة",cl:"نسخ رابط التعليق",em:"إرسال بالبريد",shc:"مشاركة التعليق",cpl:"نسخ رابط المنشور",del:"حذف",none:"لا توجد تعليقات بعد. كن أول من يعلّق.",now:"الآن",top:"الأكثر تفاعلاً",new:"الأحدث",vr:"عرض {n} ردود",vr1:"عرض رد واحد",hr:"إخفاء الردود",more:"عرض المزيد من التعليقات",note:""},
-en:{back:"Back",ch:"Comments",add:"Add a comment",ph:"Write your comment...",reply:"Reply",rto:"Replying to",com:"comments",shr:"shares",share:"Share",cl:"Copy comment link",em:"Send by email",shc:"Share comment",cpl:"Copy post link",del:"Delete",none:"No comments yet. Be the first to comment.",now:"Now",top:"Most relevant",new:"Newest",vr:"View {n} replies",vr1:"View 1 reply",hr:"Hide replies",more:"View more comments",note:""}};
+const T={ar:{back:"رجوع",ch:"التعليقات",add:"أضف تعليقاً",ph:"اكتب تعليقك...",reply:"رد",rto:"رداً على",com:"تعليق",shr:"مشاركة",share:"مشاركة",sv:"حفظ",cl:"نسخ رابط التعليق",em:"إرسال بالبريد",shc:"مشاركة التعليق",cpl:"نسخ رابط المنشور",del:"حذف",none:"لا توجد تعليقات بعد. كن أول من يعلّق.",now:"الآن",top:"الأكثر تفاعلاً",new:"الأحدث",vr:"عرض {n} ردود",vr1:"عرض رد واحد",hr:"إخفاء الردود",more:"عرض المزيد من التعليقات",note:""},
+en:{back:"Back",ch:"Comments",add:"Add a comment",ph:"Write your comment...",reply:"Reply",rto:"Replying to",com:"comments",shr:"shares",share:"Share",sv:"Save",cl:"Copy comment link",em:"Send by email",shc:"Share comment",cpl:"Copy post link",del:"Delete",none:"No comments yet. Be the first to comment.",now:"Now",top:"Most relevant",new:"Newest",vr:"View {n} replies",vr1:"View 1 reply",hr:"Hide replies",more:"View more comments",note:""}};
 const $=i=>document.getElementById(i);let L='ar',pend=null,rp=null,sort='top',all=false;const exp={};
 const MY=DB.get('rx',{});const setMy=(id,k)=>{if(k)MY[id]=k;else delete MY[id];DB.set('rx',MY)};
 const my={};
@@ -88,7 +88,7 @@ $('lang').textContent=L=='ar'?'English':'العربية';document.title=postTitl
 $('im').innerHTML=ic('image',22);$('gf').innerHTML=ic('gif',24);$('snd').innerHTML=ic('send',20,'snd');
 $('post').innerHTML=`<div class="who"><a href="profile.html?u=${p.u}">${aav(p,48)}</a><div><a class="n" href="profile.html?u=${p.u}">${anm(p)}</a><small>${pk(p.d)}</small></div><a class="tag" href="section.html?s=${p.s}">${s[i]}</a><button class="icb" id="cpl" title="${t.cpl}" aria-label="${t.cpl}">${ic('link',18)}</button></div>${p.t[i].trim()?`<h1>${p.t[i]}</h1>`:''}<p style="${p.t[i].trim()?'':'margin-top:14px;font-size:17px'}">${safeHTML(p.b[i])}</p>${mediaHTML(p.m,key,postTitle(p,i))}
 <div class="sm">${rxSum(p.r,my[key]||MY[key],key)}<span class="g"></span><span>${tc} ${t.com}</span>${p.sh?`<span>${p.sh} ${t.shr}</span>`:''}</div>
-<div class="acts">${rxBtn(key,my[key]||MY[key],L)}<button class="act" id="gc">${ic('comment',19)}${t.com.replace(/^\w/,c=>c.toUpperCase())}</button><button class="act" id="sh">${ic('share',19)}${t.share}</button></div>`;
+<div class="acts">${rxBtn(key,my[key]||MY[key],L)}<button class="act" id="gc">${ic('comment',19)}${t.com.replace(/^\w/,c=>c.toUpperCase())}</button><button class="act" id="sh">${ic('share',19)}${t.share}</button><button class="act" id="svb"${DB.get('saved',[]).indexOf(p.id)>=0?' style="color:#92660a"':''}>${ic('bookmark',19)}${t.sv}</button></div>`;
 $('ch').textContent=(L=='ar'?t.ch:'Comments')+' ('+tc+')';
 $('sort').innerHTML=[['top',t.top],['new',t.new]].map(x=>`<button data-sort="${x[0]}" class="${sort==x[0]?'on':''}">${x[1]}</button>`).join('');
 let list=[...p.c];list.sort((a,b)=>sort=='top'?(tot(b.r)+(b.rep||[]).length*2)-(tot(a.r)+(a.rep||[]).length*2):0);if(sort=='new')list.reverse();
@@ -114,6 +114,7 @@ if(b=e.target.closest('[data-sort]')){sort=b.dataset.sort;render();return}
 if(e.target.closest('#more')){all=true;render();return}
 if(e.target.closest('#cpl')){copyText(postUrl(p.id),L);return}
 if(e.target.closest('#sh')){openShare({id:p.id,t:postTitle(p,ix()),L,onShared:()=>{if(REAL&&p.u&&window.notifyUser)window.notifyUser({userId:p.u,type:'share',postId:p.id});}});return}
+if(e.target.closest('#svb')){let sv=DB.get('saved',[]);const id=p.id;if(sv.indexOf(id)>=0)sv=sv.filter(x=>x!=id);else sv.push(id);DB.set('saved',sv);render();return}
 if(e.target.closest('#gc')){$('ta').focus();return}
 const m=e.target.closest('img[data-lb]');if(m)openLightbox([m.src],0,'');
 if(!e.target.closest('.cmn'))document.querySelectorAll('.cmn.open').forEach(x=>x.classList.remove('open'))});
