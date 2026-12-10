@@ -148,6 +148,11 @@
     o.onclick = function (e) { if (e.target === o || e.target.closest('.mdx')) close(); };
     document.addEventListener('keydown', escKey);
     var tabs = o.querySelector('.rxt'), box = o.querySelector('.rxl'), cur = 'all', list = [];
+    /* Loading state: the modal used to open blank until the post_likes fetch
+       returned — on slow mobile data it looked empty. draw() replaces this. */
+    var loading = L == 'en' ? 'Loading...' : 'جارٍ التحميل...';
+    tabs.innerHTML = '<button type="button" class="on" data-t="all">' + all + ' \u2026</button>';
+    box.innerHTML = '<div class="rxempty">' + loading + '</div>';
     var draw = function () {
       var ks = [];
       list.forEach(function (r) { if (ks.indexOf(r.k) < 0) ks.push(r.k); });

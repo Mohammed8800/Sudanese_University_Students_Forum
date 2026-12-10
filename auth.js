@@ -13,6 +13,16 @@
   var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   window.forumAuth = client; /* shared client for login.html / verify.html */
 
+  /* Mobile header: the injected #auth-area chip (name + logout) overlaps the
+     absolutely-centred logo on narrow screens — hide it there. Logout stays
+     available from Settings (red button). */
+  if (!document.getElementById('auth-area-css')) {
+    var st = document.createElement('style');
+    st.id = 'auth-area-css';
+    st.textContent = '@media(max-width:820px){#auth-area{display:none!important}}';
+    document.head.appendChild(st);
+  }
+
   /* Real notifications: insert a row addressed to another user.
      o = {userId, type, postId, commentId}. Never throws — a failed
      notification must never break the action that triggered it. */
