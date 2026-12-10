@@ -24,6 +24,7 @@
     11: mk(['ندى', 'Nada'], 'nl', 'cs', 3, ['مطورة ويب مبتدئة.', 'Beginner web developer.']),
     12: mk(['إبراهيم', 'Ibrahim'], 'su', 'eng', 5, ['مشروع التخرج عن الطاقة الشمسية.', 'Graduation project on solar energy.'])
   };
+  Object.defineProperty(window.PEOPLE, '99', { value: mk(['الدعم الفني', 'Support'], 'kh', 'eng', 1, ['', '']), enumerable: false });
   var lang = function () { return document.documentElement.lang == 'en' ? 'en' : 'ar'; };
   window.ME = function () { return DB.get('me', {}); };
   window.nm = function (id, L) { L = L || lang(); var m = ME(); return id == 1 && m.n ? m.n : PEOPLE[id].n[L == 'en' ? 1 : 0]; };
@@ -66,7 +67,7 @@
     else if (s == 'in') h = b('accept', 'pri', 'check', t.accept) + b('decline', '', '', t.decline);
     else if (s == 'friend') h = b('unfriend', '', 'usercheck', t.friends);
     else if (s == 'blocked') h = b('unblock', '', 'block', t.unblock);
-    if (withMsg && s != 'blocked') h += '<a class="fb" href="chat.html?to=' + id + '">' + ic('comment', 16) + t.msg + '</a>';
+    if (withMsg && s != 'blocked') h += '<a class="fb ico" href="chat.html?to=' + id + '" title="' + t.msg + '" aria-label="' + t.msg + '">' + ic('comment', 18) + '</a>';
     return h;
   };
   window.bindFr = function (root, cb) {
@@ -156,7 +157,8 @@
     });
   };
   var css = '.av2{display:inline-grid;place-items:center;border-radius:50%;background:#0b1f3f;color:#f0cd6e;font-weight:800;overflow:hidden;flex:none;vertical-align:middle}.av2 img{width:100%;height:100%;object-fit:cover;display:block}.av2.g{background:linear-gradient(135deg,#f0cd6e,#d4a533);color:#0b1f3f}' +
-    '.fb{height:36px;border-radius:999px;border:1.5px solid #dde1ec;background:#fafbfe;color:#0b1f3f;font:700 13px Tajawal,Poppins,sans-serif;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}.fb:hover{background:#fff8e1}.fb.pri{background:linear-gradient(135deg,#f0cd6e,#d4a533);border-color:transparent}.fb.warn{background:#dc2626;color:#fff;border-color:#dc2626}' +
+    '.fb{height:36px;border-radius:999px;border:1.5px solid #dde1ec;background:#fafbfe;color:#0b1f3f;font:700 13px Tajawal,Poppins,sans-serif;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}.fb:hover{background:#fff8e1}.fb.pri{background:linear-gradient(135deg,#f0cd6e,#d4a533);border-color:transparent}.fb.warn{background:#dc2626;color:#fff;border-color:#dc2626}.fb.ico{width:38px;padding:0;justify-content:center;flex:none}' +
+    '.act.sv{flex:none;width:44px;padding:0!important;justify-content:center}.act.sv.on svg{fill:#d4a533;stroke:#b8860b}' +
     '.mdl{position:fixed;inset:0;background:#0b1f3f99;display:grid;place-items:center;z-index:100;padding:16px}.mdc{background:#fff;border-radius:22px;width:100%;max-width:480px;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px #0b1f3f66}' +
     '.mdh{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid #eef0f5}.mdh h3{flex:1;font-size:18px;color:#0b1f3f;text-align:center;margin:0}.mdx{width:36px;height:36px;border-radius:50%;border:0;background:#eef0f6;color:#0b1f3f;display:grid;place-items:center;cursor:pointer}.mdb{overflow-y:auto;padding:12px 16px 18px}' +
     '@media(max-width:640px){.mdl{place-items:end center;padding:0}.mdc{border-radius:22px 22px 0 0;max-width:none;max-height:90vh}}' +
@@ -170,4 +172,22 @@
     '.rxt{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid #eef0f5;margin-bottom:8px}.rxt button{border:0;background:none;padding:8px 12px;cursor:pointer;font:700 14px Tajawal,Poppins,sans-serif;color:#6b7488;display:inline-flex;gap:5px;align-items:center;white-space:nowrap;border-bottom:3px solid transparent}.rxt button.on{color:#0b1f3f;border-bottom-color:#d4a533}' +
     '.rxr{display:flex;align-items:center;gap:12px;padding:8px 0}.rxa{position:relative;display:block;text-decoration:none}.rxb2{position:absolute;bottom:-4px;inset-inline-end:-4px;display:block;background:#fff;border-radius:50%;line-height:0;padding:1px}.rxn{flex:1;min-width:0;font-weight:700}.rxn a{color:#0b1f3f;text-decoration:none}.rxf{display:flex;gap:6px}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+})();
+/* saved posts + groups catalogue */
+(function () {
+  window.isSaved = function (id) { return (DB.get('saved', [])).indexOf(String(id)) > -1; };
+  window.toggleSaved = function (id) {
+    var l = DB.get('saved', []), i = l.indexOf(String(id)), L = document.documentElement.lang == 'en' ? 'en' : 'ar';
+    if (i > -1) { l.splice(i, 1); toast(L == 'en' ? 'Removed from saved' : 'أُزيل من المحفوظات'); } else { l.unshift(String(id)); toast(L == 'en' ? 'Saved' : 'تم الحفظ'); }
+    DB.set('saved', l); return i < 0;
+  };
+  window.GROUPS = [
+    { id: 'g2', n: ['مجموعة هياكل البيانات', 'Data Structures Group'], d: ['نقاش ومراجع وأسئلة سنوات سابقة لمادة هياكل البيانات.', 'Discussion, references and past questions for data structures.'], m: [1, 2, 4], tag: ['الحاسوب', 'Computing'] },
+    { id: 'g10', n: ['طلاب جامعة الخرطوم', 'University of Khartoum Students'], d: ['مجموعة عامة لطلاب جامعة الخرطوم من كل الكليات.', 'A general group for University of Khartoum students from all faculties.'], m: [1, 6, 10], tag: ['جامعة', 'University'] },
+    { id: 'g11', n: ['مجتمع المبرمجين', 'Programmers Community'], d: ['تبادل الخبرات والمشاريع وفرص التدريب في البرمجة.', 'Share experience, projects and programming internships.'], m: [2, 11, 12], tag: ['الحاسوب', 'Computing'] },
+    { id: 'g12', n: ['طلاب الطب والعلوم الصحية', 'Medicine & Health Students'], d: ['ملخصات ومراجع ونقاشات لطلاب الطب.', 'Summaries, references and discussions for medical students.'], m: [3, 7], tag: ['الطب', 'Medicine'] },
+    { id: 'g13', n: ['مبادرة التطوع الطلابي', 'Student Volunteering Initiative'], d: ['فعاليات تطوعية وحملات خدمة المجتمع.', 'Volunteer events and community-service campaigns.'], m: [5, 9, 8], tag: ['أنشطة', 'Activities'] },
+    { id: 'g14', n: ['سوق الكتب المستعملة', 'Used Books Market'], d: ['بيع وشراء وتبادل الكتب الجامعية.', 'Buy, sell and swap university books.'], m: [3, 4, 6], tag: ['سوق', 'Market'] }
+  ];
+  window.joinedGroups = function () { return DB.get('groups', ['g2']); };
 })();

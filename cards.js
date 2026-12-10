@@ -1,25 +1,26 @@
-/* Shared post card (used by saved.html): same design as the feed card in forum.html.
-   Injects the card CSS (saved.html has no .card/.post rules of its own). */
+/* Shared post card + section catalogue (needs ui.js, social.js, media.js, posts.js).
+   Design: window.SECS, .pcard markup/CSS, share + save buttons, o.noTag/o.pfx, bindCards(root, L, rerender).
+   Live wiring re-applied: cardAv (real author photos), anm (real author names for UUID posts),
+   real reaction persistence (sample ids -> local DB 'rx'; UUID ids -> Supabase post_likes). */
 (function () {
-  var css = '.card{background:var(--card);border-radius:20px;box-shadow:0 4px 16px #0b1f3f14}' +
-    '.post{padding:18px;margin-bottom:14px}' +
-    '.post h3{margin:14px 0 6px;font-size:18px;line-height:1.6}' +
-    '.post h3 a{color:var(--navy);text-decoration:none}' +
-    '.post p.b{line-height:1.9;color:#39435a;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
-    '.who{display:flex;align-items:center;gap:12px}' +
-    '.who a.n{font-weight:800;color:var(--navy);text-decoration:none}' +
-    '.who a.n:hover{color:var(--gold)}' +
-    '.who small{display:block;color:var(--mut)}' +
-    '.tag{margin-inline-start:auto;font-size:12.5px;font-weight:700;color:var(--navy2);background:#fff8e1;border:1px solid var(--gold2);border-radius:999px;padding:4px 12px;text-decoration:none;white-space:nowrap}' +
-    '.sm{display:flex;align-items:center;gap:14px;margin-top:12px;min-height:22px;color:var(--mut);font-size:13px}' +
-    '.sm a{color:var(--mut);text-decoration:none}' +
-    '.acts{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #eef0f5}' +
-    '.act{flex:1;justify-content:center;border:1.5px solid #dde1ec;background:#fafbfe;color:var(--navy);font:inherit;font-weight:700;font-size:13.5px;height:40px;border-radius:999px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;text-decoration:none}' +
-    '.g{flex:1}' +
-    '@media(max-width:640px){.act{font-size:12.5px;padding:0 6px}}';
-  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-
-  var SEC = { eng: ['الهندسة والتكنولوجيا', 'Engineering & Technology'], med: ['الطب والعلوم الصحية', 'Medicine & Health Sciences'], sci: ['العلوم', 'Sciences'], cs: ['الحاسوب وتقانة المعلومات', 'Computing & IT'], bus: ['الدراسات التجارية والإدارة', 'Business & Management'], law: ['القانون', 'Law'], art: ['الآداب واللغات', 'Arts & Languages'], edu: ['التربية', 'Education'], agr: ['الزراعة والموارد الطبيعية', 'Agriculture & Natural Resources'], media: ['الفنون والإعلام', 'Arts & Media'], help: ['المساعدة الدراسية', 'Study Help'], mkt: ['بيع وشراء', 'Buy & Sell'], lost: ['المفقودات والموجودات', 'Lost & Found'], club: ['الأنشطة والنوادي', 'Activities & Clubs'], jobs: ['وظائف ودوام جزئي', 'Jobs & Part-time'], life: ['الحياة الجامعية', 'Campus Life'] };
+  window.SECS = [
+    ['eng', 'الهندسة والتكنولوجيا', 'Engineering & Technology', '#2563eb', 'M4 20h16M6 20V10l6-5 6 5v10M10 20v-5h4v5'],
+    ['med', 'الطب والعلوم الصحية', 'Medicine & Health Sciences', '#dc2626', 'M12 5v14M5 12h14'],
+    ['sci', 'العلوم', 'Sciences', '#059669', 'M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3'],
+    ['cs', 'الحاسوب وتقانة المعلومات', 'Computing & IT', '#7c3aed', 'M3 5h18v11H3zM8 20h8M12 16v4'],
+    ['bus', 'الدراسات التجارية والإدارة', 'Business & Management', '#d97706', 'M4 20V10M10 20V4M16 20v-8M22 20H2'],
+    ['law', 'القانون', 'Law', '#475569', 'M12 3v18M5 7h14M5 7l-3 7a3 3 0 006 0zM19 7l-3 7a3 3 0 006 0z'],
+    ['art', 'الآداب واللغات', 'Arts & Languages', '#db2777', 'M4 5h7a3 3 0 013 3v12a2 2 0 00-2-2H4zM20 5h-7'],
+    ['edu', 'التربية', 'Education', '#0891b2', 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5'],
+    ['agr', 'الزراعة والموارد الطبيعية', 'Agriculture & Natural Resources', '#65a30d', 'M12 21V10M12 10C12 5 8 4 5 4c0 4 3 6 7 6zM12 13c0-4 3-5 7-5 0 4-3 6-7 5'],
+    ['media', 'الفنون والإعلام', 'Arts & Media', '#ea580c', 'M3 7h13v10H3zM16 10l5-3v10l-5-3'],
+    ['help', 'المساعدة الدراسية', 'Study Help', '#0d9488', 'M9 9a3 3 0 116 0c0 2-3 2-3 5M12 18v.5'],
+    ['mkt', 'بيع وشراء', 'Buy & Sell', '#ca8a04', 'M3 4h3l2 11h10l2-8H7M10 20h.5M17 20h.5'],
+    ['lost', 'المفقودات والموجودات', 'Lost & Found', '#9333ea', 'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5'],
+    ['club', 'الأنشطة والنوادي', 'Activities & Clubs', '#e11d48', 'M12 3l2.800 6 6.200.7-4.600 4.300 1.300 6.200L12 17l-5.700 3.200 1.300-6.200L3 9.700 9.200 9z'],
+    ['jobs', 'وظائف ودوام جزئي', 'Jobs & Part-time', '#1d4ed8', 'M3 8h18v12H3zM9 8V5h6v3'],
+    ['life', 'الحياة الجامعية', 'Campus Life', '#16a34a', 'M4 5h16v11H9l-5 4z']
+  ];
   var isUUID = function (s) { return typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var anm = function (x, L) { return x.an || (isUUID(x.u) ? '' : nm(x.u, L)); };
@@ -36,20 +37,26 @@
   var MY = DB.get('rx', {});
   var setMy = function (id, k) { if (k) MY[id] = k; else delete MY[id]; DB.set('rx', MY); };
 
-  window.postCard = function (id, L, opts) {
+  window.postCard = function (id, L, o) {
+    o = o || {};
     var p = POSTS[id]; if (!p) return '';
-    var i = L == 'ar' ? 0 : 1, key = 'p' + id, s = SEC[p.s], tc = (p.cc != null ? p.cc : totalComments(p));
-    var t = postTitle(p, i), hasTitle = (p.t[i] || '').trim() !== '';
-    var pfx = (opts && opts.pfx) || 'v';
-    return '<article class="card post"><div class="who"><a href="profile.html?u=' + p.u + '">' + cardAv(p, 46) + '</a><div><a class="n" href="profile.html?u=' + p.u + '">' + esc(anm(p, L)) + '</a><small>' + (p.d ? p.d[i] : '') + '</small></div>' + (s ? '<a class="tag" href="section.html?s=' + p.s + '">' + s[i] + '</a>' : '') + '</div>' + (hasTitle ? '<h3><a href="post.html?p=' + id + '">' + esc(p.t[i]) + '</a></h3>' : '') + '<p class="b" style="' + (hasTitle ? '' : 'margin-top:12px;font-size:16.5px;color:var(--txt);-webkit-line-clamp:6') + '">' + safeHTML(p.b[i]) + '</p>' + mediaHTML(p.m, pfx + id, t) + '<div class="sm">' + rxSum(p.r, window.SAVED_MY[key] || MY[key], key) + '<span class="g"></span><a href="post.html?p=' + id + '">' + tc + ' ' + (L == 'ar' ? 'تعليق' : 'comments') + '</a>' + (p.sh ? '<span>' + p.sh + ' ' + (L == 'ar' ? 'مشاركة' : 'shares') + '</span>' : '') + '</div><div class="acts">' + rxBtn(key, window.SAVED_MY[key] || MY[key], L) + '<a class="act" href="post.html?p=' + id + '">' + ic('comment', 19) + (L == 'ar' ? 'تعليق' : 'Comment') + '</a></div></article>';
+    var i = L == 'en' ? 1 : 0, key = 'p' + id, sv = isSaved(id),
+      s = SECS.filter(function (x) { return x[0] == p.s; })[0] || [p.s, p.s, p.s], tc = (p.cc != null ? p.cc : totalComments(p)), ttl = (p.t[i] || '').trim(), mine = window.SAVED_MY[key] || MY[key];
+    var T = L == 'en' ? { c: 'Comment', sh: 'Share', cm: 'comments', shr: 'shares', sv: 'Save' } : { c: 'تعليق', sh: 'مشاركة', cm: 'تعليق', shr: 'مشاركة', sv: 'حفظ' };
+    return '<article class="pcard"><div class="pw"><a href="profile.html?u=' + p.u + '">' + cardAv(p, 46) + '</a><div><a class="pn" href="profile.html?u=' + p.u + '">' + esc(anm(p, L)) + '</a><small>' + (p.d ? p.d[i] : '') + '</small></div>' +
+      (o.noTag ? '' : '<a class="ptag" href="section.html?s=' + p.s + '">' + s[i + 1] + '</a>') + '</div>' +
+      (ttl ? '<h3><a href="post.html?p=' + id + '">' + esc(p.t[i]) + '</a></h3>' : '') +
+      '<p class="pb" style="' + (ttl ? '' : 'margin-top:12px;font-size:16.5px;color:var(--txt,#1b2437);-webkit-line-clamp:6') + '">' + safeHTML(p.b[i]) + '</p>' + mediaHTML(p.m, 'c' + (o.pfx || '') + id, postTitle(p, i)) +
+      '<div class="psm">' + rxSum(p.r, mine, key) + '<span class="g"></span><a href="post.html?p=' + id + '">' + tc + ' ' + T.cm + '</a>' + (p.sh ? '<span>' + p.sh + ' ' + T.shr + '</span>' : '') + '</div>' +
+      '<div class="pac">' + rxBtn(key, mine, L) + '<a class="act" href="post.html?p=' + id + '">' + ic('comment', 19) + T.c + '</a><button class="act" data-sh="' + id + '">' + ic('share', 19) + T.sh + '</button><button class="act sv ' + (sv ? 'on' : '') + '" data-sv="' + id + '" title="' + T.sv + '" aria-label="' + T.sv + '">' + ic('bookmark', 20) + '</button></div></article>';
   };
-
-  /* Bind reactions inside a rendered card list (same pattern as forum.html bindRx + setRx). */
-  window.bindCards = function (root, langFn, cb) {
+  /* wire share / save / reactors / reactions / media inside a container */
+  window.bindCards = function (root, L, rerender) {
     if (root._bc) return; root._bc = 1;
+    var MYget = function (id) { return window.SAVED_MY[id] || MY[id]; };
     var setRx = function (key, k) {
       var pid = key.slice(1);
-      if (!isUUID(pid)) { setMy(key, k); if (cb) cb(); return; }
+      if (!isUUID(pid)) { setMy(key, k); if (rerender) rerender(); return; }
       if (!window.forumAuth) return;
       (async function () {
         try {
@@ -60,9 +67,25 @@
           else await window.forumAuth.from('post_likes').delete().eq('post_id', pid).eq('user_id', me.id);
         } catch (e) { return; }
         if (k) window.SAVED_MY[key] = k; else delete window.SAVED_MY[key];
-        if (cb) cb();
+        if (rerender) rerender();
       })();
     };
-    bindRx(root, function (id) { return window.SAVED_MY[id] || MY[id]; }, setRx);
+    root.addEventListener('click', function (e) {
+      var b, lang = L();
+      if ((b = e.target.closest('[data-rxs]'))) { var id = b.dataset.rxs; showReactors(POSTS[id.slice(1)].r, MYget(id), lang); return; }
+      if ((b = e.target.closest('[data-sh]'))) { var pid = b.dataset.sh; openShare({ id: pid, t: postTitle(POSTS[pid], lang == 'en' ? 1 : 0), L: lang, onShared: rerender }); return; }
+      if ((b = e.target.closest('[data-sv]'))) { toggleSaved(b.dataset.sv); rerender(); }
+    });
+    bindRx(root, MYget, setRx);
+    bindMedia(root);
   };
+  var css = '.pcard{background:#fff;border-radius:20px;box-shadow:0 4px 16px #0b1f3f14;padding:18px;margin-bottom:14px}.pcard .pw{display:flex;align-items:center;gap:12px}.pcard .pn{font-weight:800;color:#0b1f3f;text-decoration:none}.pcard .pn:hover{color:#d4a533}.pcard .pw small{display:block;color:#6b7488}' +
+    '.pcard .ptag{margin-inline-start:auto;font-size:12.5px;font-weight:700;color:#16315f;background:#fff8e1;border:1px solid #f0cd6e;border-radius:999px;padding:4px 12px;text-decoration:none;white-space:nowrap}' +
+    '.pcard h3{margin:14px 0 6px;font-size:18px;line-height:1.6}.pcard h3 a{color:#0b1f3f;text-decoration:none}.pcard h3 a:hover{color:#d4a533}' +
+    '.pcard .pb{line-height:1.9;color:#39435a;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
+    '.pcard .psm{display:flex;align-items:center;gap:14px;margin-top:12px;min-height:22px;color:#6b7488;font-size:13px}.pcard .psm .g{flex:1}.pcard .psm a{color:#6b7488;text-decoration:none}' +
+    '.pcard .pac{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #eef0f5}.pcard .act{flex:1;justify-content:center;border:1.5px solid #dde1ec;background:#fafbfe;color:#0b1f3f;font:700 13.5px Tajawal,Poppins,sans-serif;height:40px;border-radius:999px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;text-decoration:none}.pcard .act:hover{background:#fff8e1}' +
+    '.pcard .pac .rxw{flex:1;display:flex}.pcard .pac .rxb{flex:1;justify-content:center;height:40px}' +
+    '@media(max-width:640px){.pcard{padding:14px}.pcard h3{font-size:16.5px}.pcard .act{font-size:12.5px;padding:0 6px}}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();

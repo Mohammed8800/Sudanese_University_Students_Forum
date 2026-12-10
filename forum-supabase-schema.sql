@@ -640,3 +640,72 @@ create policy "members_public_read" on public.conversation_members
 --   where table_schema='public' and table_name='conversations' and column_name='is_public';
 -- select policyname from pg_policies
 --   where schemaname='public' and policyname in ('conversations_public_read','members_public_read');
+
+-- ---------- 2026-12-10: voice comments (migration forum-pages-migration-20261210-comments-voice.sql) ----------
+-- Voice comments: allow media_kind = 'voice' on public.comments.
+-- Run once in the Supabase SQL editor. Idempotent: safe to re-run.
+-- The old check (schema line ~364) allowed only ('gif','img'); real voice
+-- comments recorded in post.html are inserted with media_kind='voice'
+-- (media_url = uploaded audio URL, or NULL for the simulated no-mic case),
+-- so the insert would fail without this change.
+do $$
+declare
+  c record;
+begin
+  for c in
+    select conname
+    from pg_constraint
+    where conrelid = 'public.comments'::regclass
+      and contype = 'c'
+      and pg_get_constraintdef(oid) like '%media_kind%'
+  loop
+    execute 'alter table public.comments drop constraint ' || quote_ident(c.conname);
+  end loop;
+end $$;
+
+alter table public.comments
+  add constraint comments_media_kind_check check (media_kind in ('gif','img','voice'));
+
+-- verification: should list the new check with ('gif','img','voice')
+select conname, pg_get_constraintdef(oid) as definition
+from pg_constraint
+where conrelid = 'public.comments'::regclass
+  and contype = 'c'
+  and pg_get_constraintdef(oid) like '%media_kind%';
+
+-- ============================================================
+-- Migration 2026-12-10: allow sticker message kind (sound stickers)
+-- (see forum-pages-migration-20261210-messages-sticker.sql)
+-- Forum migration 2026-12-10: allow 'sticker' message kind (sound stickers in chat)
+-- Run in the Supabase SQL editor (project Sudanese_University_Students_Forum).
+-- The public.messages kind check currently allows only
+-- ('text', 'image', 'file', 'voice'); without this, sending a sticker in
+-- real mode fails with a check violation and the app falls back to showing
+-- the sticker locally only (chat.html sendReal('sticker', ...) -> false).
+-- The constraint name may be auto-generated, so drop whatever check
+-- constraint(s) mention kind on public.messages, then re-add it with
+-- 'sticker' included.
+
+do $$
+declare
+  r record;
+begin
+  for r in
+    select conname
+    from pg_constraint
+    where conrelid = 'public.messages'::regclass
+      and contype = 'c'
+      and pg_get_constraintdef(oid) like '%kind%'
+  loop
+    execute 'alter table public.messages drop constraint ' || quote_ident(r.conname);
+  end loop;
+end $$;
+
+alter table public.messages
+  add constraint messages_kind_check
+  check (kind in ('text', 'image', 'file', 'voice', 'sticker'));
+
+-- Verification (expect one row: messages_kind_check, kind in (...,'sticker')):
+-- select conname, pg_get_constraintdef(oid) as definition
+-- from pg_constraint
+-- where conrelid = 'public.messages'::regclass and contype = 'c';
