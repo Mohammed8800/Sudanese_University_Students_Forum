@@ -71,7 +71,7 @@ $('f').onsubmit=async e=>{
     $('f').style.display='none';$('notreg').style.display='block';
     return;
   }
-  const res=await window.forumAuth.auth.resetPasswordForEmail(em,{redirectTo:'https://sudanese-university-students-forum-shileydavisgp186-8092.vercel.app/reset.html'});
+  const res=await window.forumAuth.auth.resetPasswordForEmail(em,{redirectTo:'https://sudanese-university-students-forum.vercel.app/reset.html'});
   btn.disabled=false;
   if(res.error){$('err').textContent=errMsg(res.error);return;}
   $('err').textContent='';
