@@ -44,11 +44,11 @@
       s = SECS.filter(function (x) { return x[0] == p.s; })[0] || [p.s, p.s, p.s], tc = (p.cc != null ? p.cc : totalComments(p)), ttl = (p.t[i] || '').trim(), mine = window.SAVED_MY[key] || MY[key];
     var T = L == 'en' ? { c: 'Comment', sh: 'Share', cm: 'comments', shr: 'shares', sv: 'Save' } : { c: 'تعليق', sh: 'مشاركة', cm: 'تعليق', shr: 'مشاركة', sv: 'حفظ' };
     return '<article class="pcard"><div class="pw"><a href="profile.html?u=' + p.u + '">' + cardAv(p, 46) + '</a><div><a class="pn" href="profile.html?u=' + p.u + '">' + esc(anm(p, L)) + '</a><small>' + (p.d ? p.d[i] : '') + '</small></div>' +
-      (o.noTag ? '' : '<a class="ptag" href="section.html?s=' + p.s + '">' + s[i + 1] + '</a>') + '</div>' +
+      (o.noTag ? '' : '<a class="ptag" href="section.html?s=' + p.s + '">' + s[i + 1] + '</a>') + window.postMenuHTML(id, L, sv) + '</div>' +
       (ttl ? '<h3><a href="post.html?p=' + id + '">' + esc(p.t[i]) + '</a></h3>' : '') +
       '<p class="pb" style="' + (ttl ? '' : 'margin-top:12px;font-size:16.5px;color:var(--txt,#1b2437);-webkit-line-clamp:6') + '">' + safeHTML(p.b[i]) + '</p>' + mediaHTML(p.m, 'c' + (o.pfx || '') + id, postTitle(p, i)) +
       '<div class="psm">' + rxSum(p.r, mine, key) + '<span class="g"></span><a href="post.html?p=' + id + '">' + tc + ' ' + T.cm + '</a>' + (p.sh ? '<span>' + p.sh + ' ' + T.shr + '</span>' : '') + '</div>' +
-      '<div class="pac">' + rxBtn(key, mine, L) + '<a class="act" href="post.html?p=' + id + '">' + ic('comment', 19) + T.c + '</a><button class="act" data-sh="' + id + '">' + ic('share', 19) + T.sh + '</button><button class="act sv ' + (sv ? 'on' : '') + '" data-sv="' + id + '" title="' + T.sv + '" aria-label="' + T.sv + '">' + ic('bookmark', 20) + '</button></div></article>';
+      '<div class="pac">' + rxBtn(key, mine, L) + '<a class="act" href="post.html?p=' + id + '">' + ic('comment', 19) + T.c + '</a><button class="act" data-sh="' + id + '">' + ic('share', 19) + T.sh + '</button></div></article>';
   };
   /* wire share / save / reactors / reactions / media inside a container */
   window.bindCards = function (root, L, rerender) {
@@ -74,7 +74,10 @@
       var b, lang = L();
       if ((b = e.target.closest('[data-rxs]'))) { var id = b.dataset.rxs; showReactors(id.slice(1), lang); return; }
       if ((b = e.target.closest('[data-sh]'))) { var pid = b.dataset.sh; openShare({ id: pid, t: postTitle(POSTS[pid], lang == 'en' ? 1 : 0), L: lang, onShared: rerender }); return; }
-      if ((b = e.target.closest('[data-sv]'))) { toggleSaved(b.dataset.sv); rerender(); }
+      if ((b = e.target.closest('[data-mn]'))) { var m = b.closest('.cmn'), o = m.classList.contains('open'); document.querySelectorAll('.cmn.open').forEach(function (x) { x.classList.remove('open'); }); if (!o) m.classList.add('open'); return; }
+      if ((b = e.target.closest('[data-cpl]'))) { copyText(postUrl(b.dataset.cpl), lang); document.querySelectorAll('.cmn.open').forEach(function (x) { x.classList.remove('open'); }); return; }
+      if ((b = e.target.closest('[data-svm]'))) { toggleSaved(b.dataset.svm); document.querySelectorAll('.cmn.open').forEach(function (x) { x.classList.remove('open'); }); rerender(); return; }
+      if ((b = e.target.closest('[data-rep]'))) { document.querySelectorAll('.cmn.open').forEach(function (x) { x.classList.remove('open'); }); openPostReport(b.dataset.rep, lang); return; }
     });
     bindRx(root, MYget, setRx);
     bindMedia(root);

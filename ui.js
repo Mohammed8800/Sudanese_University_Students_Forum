@@ -183,6 +183,57 @@
     if (!isUuid || !window.forumAuth) { finish([]); return; }
     window.forumAuth.from('post_likes').select('user_id,reaction_type').eq('post_id', id).then(function (r) { finish(r.data || []); }).catch(function () { finish([]); });
   };
+  /* Shared post ⋯ menu (feed cards + section cards): copy link / save / report.
+     Same actions as the post page header menu. Sample ids 1-4 map to their real
+     Supabase UUIDs before a report insert; unmapped ids cannot be reported. */
+  window.postMenuHTML = function (id, L, saved) {
+    var t = L == 'en'
+      ? { cpl: 'Copy post link', sv: 'Save', svd: 'Remove from saved', rep: 'Report post' }
+      : { cpl: 'نسخ رابط المنشور', sv: 'حفظ', svd: 'إزالة من المحفوظات', rep: 'الإبلاغ عن المنشور' };
+    return '<span class="cmn"><button type="button" class="mbt" data-mn="' + id + '" aria-label="more">' + ic('more', 18) + '</button><span class="mnu">' +
+      '<button type="button" data-cpl="' + id + '">' + ic('link', 16) + t.cpl + '</button>' +
+      '<button type="button" data-svm="' + id + '" class="' + (saved ? 'on' : '') + '">' + ic('bookmark', 16) + (saved ? t.svd : t.sv) + '</button>' +
+      '<button type="button" data-rep="' + id + '">' + ic('shield', 16) + t.rep + '</button></span></span>';
+  };
+  window.openPostReport = function (postId, L) {
+    L = L || 'ar';
+    var t = L == 'en'
+      ? { rep: 'Report post', rr1: 'Inappropriate content', rr2: 'Spam or advertisement', rr3: 'Harassment or abuse', rr4: 'False or misleading information', rr5: 'Other', rps: 'Send report', rpd: 'Report sent, we will review it soon', rpe: 'Could not send the report, please try again later', login: 'Please sign in first' }
+      : { rep: 'الإبلاغ عن المنشور', rr1: 'محتوى غير لائق', rr2: 'بريد مزعج أو إعلان', rr3: 'مضايقة أو إساءة', rr4: 'معلومات خاطئة أو مضللة', rr5: 'أخرى', rps: 'إرسال البلاغ', rpd: 'تم إرسال البلاغ، سنراجعه قريباً', rpe: 'تعذّر إرسال البلاغ، حاول لاحقاً', login: 'سجّل دخولك أولاً' };
+    var S2R = { '1': 'f5c28d6f-e380-45e0-a594-5544b8d1577b', '2': '693dfbca-5f57-4606-a372-e2a79a1b5dd2', '3': 'c8083dc7-c686-415a-ae5c-2f03ff51ad4c', '4': '8aa91b56-3515-43dd-adf5-99669aab05ee' };
+    var uuid = S2R[postId] || postId;
+    if (!window.forumAuth) { if (window.toast) window.toast(t.login); location.href = 'login.html'; return; }
+    var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var old = document.getElementById('repmd'); if (old) old.remove();
+    var o = document.createElement('div'); o.className = 'mdl'; o.id = 'repmd';
+    o.innerHTML = '<div class="mdc"><div class="mdh"><h3></h3><button type="button" class="mdx" aria-label="close">' + ic('close', 20) + '</button></div><div class="mdb">'
+      + [1, 2, 3, 4, 5].map(function (k) { return '<label class="rr"><input type="radio" name="rr" value="' + k + '"' + (k == 1 ? ' checked' : '') + '><span>' + esc(t['rr' + k]) + '</span></label>'; }).join('')
+      + '<button type="button" id="repsend" style="width:100%;margin-top:12px;height:44px;border:0;border-radius:999px;background:linear-gradient(135deg,#f0cd6e,#d4a533);color:#0b1f3f;font:700 15px Tajawal,Poppins,sans-serif;cursor:pointer">' + esc(t.rps) + '</button></div></div>';
+    o.querySelector('h3').textContent = t.rep; document.body.appendChild(o);
+    var close = function () { o.remove(); document.removeEventListener('keydown', escKey); };
+    var escKey = function (e) { if (e.key == 'Escape') close(); };
+    o.onclick = function (e) { if (e.target === o || e.target.closest('.mdx')) close(); };
+    document.addEventListener('keydown', escKey);
+    o.querySelector('#repsend').onclick = function () {
+      var v = (o.querySelector('input[name="rr"]:checked') || {}).value || '1';
+      var btn = o.querySelector('#repsend'); btn.disabled = true;
+      window.forumAuth.auth.getSession().then(function (s) {
+        var me = s.data && s.data.session && s.data.session.user;
+        if (!me) { location.href = 'login.html'; return; }
+        return window.forumAuth.from('reports').insert({ reporter_id: me.id, post_id: uuid, reason: t['rr' + v], status: 'open' }).then(function (r) {
+          if (r.error) throw r.error;
+          close(); if (window.toast) window.toast(t.rpd);
+        });
+      }).catch(function () { btn.disabled = false; if (window.toast) window.toast(t.rpe); });
+    };
+  };
+  /* Close any open post ⋯ menu when tapping elsewhere on the page. */
+  if (!window.__postMenuCloser) {
+    window.__postMenuCloser = 1;
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.cmn')) document.querySelectorAll('.cmn.open').forEach(function (x) { x.classList.remove('open'); });
+    });
+  }
   /* GIF panel */
   window.GIFS = ['heart', 'thumbs', 'laugh', 'star', 'fire', 'party'];
   window.toggleGifs = function (host, onPick) {
@@ -233,7 +284,15 @@
     '.rxt{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid #eef0f5;margin-bottom:8px}.rxt button{border:0;background:none;padding:8px 12px;cursor:pointer;font:700 14px Tajawal,Poppins,sans-serif;color:#6b7488;display:inline-flex;gap:5px;align-items:center;white-space:nowrap;border-bottom:3px solid transparent}.rxt button.on{color:#0b1f3f;border-bottom-color:#d4a533}' +
     '.rxr{display:flex;align-items:center;gap:12px;padding:8px 0}.rxa{position:relative;display:block;text-decoration:none}.rxb2{position:absolute;bottom:-4px;inset-inline-end:-4px;display:block;background:#fff;border-radius:50%;line-height:0;padding:1px}.rxn{flex:1;min-width:0;font-weight:700}.rxn a{color:#0b1f3f;text-decoration:none}' +
     '.rxav{width:46px;height:46px;border-radius:50%;background:#0b1f3f;color:#f0cd6e;display:inline-grid;place-items:center;font-weight:800;font-size:18px;overflow:hidden;flex:none}.rxav img{width:100%;height:100%;object-fit:cover;display:block}' +
-    '.rxempty{padding:28px 10px;text-align:center;color:#6b7488;line-height:1.8}';
+    '.rxempty{padding:28px 10px;text-align:center;color:#6b7488;line-height:1.8}' +
+    '.pcard .cmn,.post .cmn{position:relative;flex:none}' +
+    '.pcard .mbt,.post .mbt{width:36px;height:36px;border-radius:50%;border:0;background:#eef0f6;color:#0b1f3f;display:grid;place-items:center;cursor:pointer;flex:none}' +
+    '.pcard .mnu,.post .mnu{display:none;position:absolute;top:calc(100% + 6px);inset-inline-end:0;background:#fff;border-radius:14px;box-shadow:0 10px 30px #0b1f3f40;padding:6px;z-index:60;min-width:190px}' +
+    '.pcard .cmn.open .mnu,.post .cmn.open .mnu{display:block}' +
+    '.pcard .mnu button,.post .mnu button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;font:700 13.5px Tajawal,Poppins,sans-serif;color:#0b1f3f;padding:9px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}' +
+    '.pcard .mnu button:hover,.post .mnu button:hover{background:#fffbee}' +
+    '.pcard .mnu button.on,.post .mnu button.on{color:#b8860b}.pcard .mnu button.on svg,.post .mnu button.on svg{fill:#d4a533;stroke:#b8860b}' +
+    '.rr{display:flex;gap:10px;align-items:center;padding:10px 4px;font:700 14.5px Tajawal,Poppins,sans-serif;color:#0b1f3f;cursor:pointer}.rr input{accent-color:#d4a533;width:18px;height:18px;flex:none}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   var defs = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
     '<linearGradient id="rxY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset="1" stop-color="#f5a524"/></linearGradient>' +
