@@ -18,7 +18,10 @@
       c: [{ id: 'c8', u: 4, t: ['مبروك للجميع، صور رائعة!', 'Congratulations everyone, amazing photos!'], w: ['منذ ساعة', '1 hour ago'], r: { like: 2 }, rep: [{ id: 'c9', u: 6, to: 4, t: ['الله يبارك فيك يا خالد', 'Bless you Khalid'], w: ['منذ 50 دقيقة', '50 min ago'], r: { love: 1 } }] }] }
   };
   window.POST_ORDER = [5, 4, 2, 1, 3];
-  try { (DB.get('newposts', []) || []).forEach(function (x) { POSTS[x.id] = x; POST_ORDER.unshift(x.id); }); } catch (e) {}
+  /* Device-only posts (saved by saveLocal after a failed publish) stay at the
+     TOP, newest first — never appended after the real ids (that made a fresh
+     post drop to the bottom of the feed after the real data loaded). */
+  try { var _ln = (DB.get('newposts', []) || []); _ln.forEach(function (x) { POSTS[x.id] = x; }); POST_ORDER = _ln.map(function (x) { return x.id; }).concat(POST_ORDER); } catch (e) {}
   window.postTitle = function (p, i) { return (p.t[i] || '').trim() || stripHTML(p.b[i] || '').trim().slice(0, 60); };
   window.totalComments = function (p) { return p.c.reduce(function (s, x) { return s + 1 + (x.rep ? x.rep.length : 0); }, 0); };
 })();

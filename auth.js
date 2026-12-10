@@ -82,11 +82,34 @@
     if (out) out.textContent = isAr() ? 'تسجيل الخروج' : 'Log out';
   }
 
+  /* Self-heal missing profiles: some accounts were created (email-code flow)
+     without a profiles row, and posts.author_id / messages.sender_id FK to
+     profiles(id) — those accounts silently failed every post/message insert.
+     Upsert the row from user_metadata on login (same upsert the verify flow
+     uses), so the account can post and message immediately. Never throws. */
+  var _epDone = {}, _epBusy = {};
+  window.ensureProfile = async function (user) {
+    if (!user || !user.id) return false;
+    if (_epDone[user.id]) return true;
+    if (_epBusy[user.id]) return _epBusy[user.id];
+    _epBusy[user.id] = (async function () {
+      try {
+        var r = await client.from('profiles').select('id').eq('id', user.id).maybeSingle();
+        if (r.data) { _epDone[user.id] = true; return true; }
+        var md = user.user_metadata || {};
+        var up = await client.from('profiles').upsert({ id: user.id, display_name: md.display_name || (user.email || '').split('@')[0] || '', university: md.university || null, major: md.major || null, academic_year: md.academic_year || null }, { onConflict: 'id' });
+        if (!up.error) { _epDone[user.id] = true; return true; }
+        return false;
+      } catch (e) { return false; }
+    })();
+    return _epBusy[user.id];
+  };
+
   client.auth.getSession().then(function (res) {
-    if (res && res.data && res.data.session) renderHeader(res.data.session);
+    if (res && res.data && res.data.session) { renderHeader(res.data.session); window.ensureProfile(res.data.session.user); }
   });
   client.auth.onAuthStateChange(function (_event, session) {
-    if (session) renderHeader(session);
+    if (session) { renderHeader(session); window.ensureProfile(session.user); }
   });
   /* Keep the logout label in sync when the page toggles ar/en. */
   if (window.MutationObserver) {

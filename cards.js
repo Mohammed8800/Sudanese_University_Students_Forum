@@ -42,9 +42,10 @@
     var p = POSTS[id]; if (!p) return '';
     var i = L == 'en' ? 1 : 0, key = 'p' + id, sv = isSaved(id),
       s = SECS.filter(function (x) { return x[0] == p.s; })[0] || [p.s, p.s, p.s], tc = (p.cc != null ? p.cc : totalComments(p)), ttl = (p.t[i] || '').trim(), mine = window.SAVED_MY[key] || MY[key];
-    var T = L == 'en' ? { c: 'Comment', sh: 'Share', cm: 'comments', shr: 'shares', sv: 'Save' } : { c: 'تعليق', sh: 'مشاركة', cm: 'تعليق', shr: 'مشاركة', sv: 'حفظ' };
+    var T = L == 'en' ? { c: 'Comment', sh: 'Share', cm: 'comments', shr: 'shares', sv: 'Save', dl: 'Saved on this device only' } : { c: 'تعليق', sh: 'مشاركة', cm: 'تعليق', shr: 'مشاركة', sv: 'حفظ', dl: 'محفوظ في جهازك فقط' };
     return '<article class="pcard"><div class="pw"><a href="profile.html?u=' + p.u + '">' + cardAv(p, 46) + '</a><div><a class="pn" href="profile.html?u=' + p.u + '">' + esc(anm(p, L)) + '</a><small>' + (p.d ? p.d[i] : '') + '</small></div>' +
       (o.noTag ? '' : '<a class="ptag" href="section.html?s=' + p.s + '">' + s[i + 1] + '</a>') + window.postMenuHTML(id, L, sv) + '</div>' +
+      (p.local ? '<div style="margin-top:10px;display:inline-block;font-size:12px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #f0cd6e;border-radius:999px;padding:4px 12px">' + T.dl + '</div>' : '') +
       (ttl ? '<h3><a href="post.html?p=' + id + '">' + esc(p.t[i]) + '</a></h3>' : '') +
       '<p class="pb" style="' + (ttl ? '' : 'margin-top:12px;font-size:16.5px;color:var(--txt,#1b2437);-webkit-line-clamp:6') + '">' + safeHTML(p.b[i]) + '</p>' + mediaHTML(p.m, 'c' + (o.pfx || '') + id, postTitle(p, i)) +
       '<div class="psm">' + rxSum(p.r, mine, key) + '<span class="g"></span><a href="post.html?p=' + id + '">' + tc + ' ' + T.cm + '</a>' + (p.sh ? '<span>' + p.sh + ' ' + T.shr + '</span>' : '') + '</div>' +
