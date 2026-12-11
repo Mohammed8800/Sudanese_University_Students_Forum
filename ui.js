@@ -58,6 +58,7 @@
     star: '<path d="M12 3l2.700 5.600 6.100.9-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100L3.200 9.500l6.100-.9z"' + D + '/><path d="M12 3l2.700 5.600 6.100.9-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100L3.200 9.500l6.100-.9z"/>',
     pin: '<path d="M12 17v5M8 3h8l-1 6 3 3H6l3-3z"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
     eye: '<path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     block: '<circle cx="12" cy="12" r="9"/><path d="M5.600 5.600l12.800 12.800"/>',
     bookmark: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
@@ -130,7 +131,7 @@
     }, { passive: true });
   };
   /* Who reacted: real reactors modal (post_likes -> profiles). No sample data. */
-  window.showReactors = function (postId, L, preLikes) {
+  window.showReactors = function (postId, L, preLikes, expected, opts) {
     L = L || 'ar';
     var S2R = {'1':'f5c28d6f-e380-45e0-a594-5544b8d1577b','2':'693dfbca-5f57-4606-a372-e2a79a1b5dd2','3':'c8083dc7-c686-415a-ae5c-2f03ff51ad4c','4':'8aa91b56-3515-43dd-adf5-99669aab05ee'};
     var id = S2R[postId] || postId;
@@ -165,23 +166,50 @@
       }).join('') : '<div class="rxempty">' + none + '</div>';
     };
     tabs.onclick = function (e) { var b = e.target.closest('[data-t]'); if (b) { cur = b.dataset.t; draw(); } };
+    var errTxt = L == 'en' ? 'Could not load reactions. Check your connection and try again.' : '\u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u062a\u0641\u0627\u0639\u0644\u0627\u062a\u060c \u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0648\u062d\u0627\u0648\u0644 \u0645\u062c\u062f\u062f\u0627\u064b.';
+    var retryTxt = L == 'en' ? 'Retry' : '\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629';
+    var retryFn = null;
+    var showErr = function (detail, fn) {
+      retryFn = fn || load;
+      tabs.innerHTML = '<button type="button" class="on" data-t="all">' + all + (expected ? ' ' + expected : '') + '</button>';
+      box.innerHTML = '<div class="rxempty" style="color:#b91c1c">' + errTxt + (detail ? '<div style="font-size:12px;opacity:.75;margin-top:6px" dir="ltr">' + esc(detail) + '</div>' : '') + '<div style="margin-top:12px"><button type="button" class="rxretry" style="background:#0b1f3f;color:#f0cd6e;border:0;border-radius:999px;padding:9px 22px;font:700 14px Tajawal,Poppins,sans-serif;cursor:pointer">' + retryTxt + '</button></div></div>';
+      var rb = box.querySelector('.rxretry'); if (rb) rb.onclick = function () { retryFn(); };
+    };
+    var setLoading = function () {
+      tabs.innerHTML = '<button type="button" class="on" data-t="all">' + all + ' \u2026</button>';
+      box.innerHTML = '<div class="rxempty">' + loading + '</div>';
+    };
     var finish = function (likes) {
       var ids = [];
       likes.forEach(function (x) { if (ids.indexOf(x.user_id) < 0) ids.push(x.user_id); });
       var build = function (names) {
-        list = likes.map(function (x) { return { id: x.user_id, k: x.reaction_type || 'like', n: (names[x.user_id] && names[x.user_id].n) || '', av: names[x.user_id] ? names[x.user_id].av : '' }; });
+        list = likes.map(function (x) { return { id: x.user_id, k: x.reaction_type || 'like', n: (names[x.user_id] && names[x.user_id].n) || (L == 'en' ? 'Student' : '\u0637\u0627\u0644\u0628'), av: names[x.user_id] ? names[x.user_id].av : '' }; });
         draw();
       };
       if (!ids.length) { build({}); return; }
-      if (!window.forumAuth) { build({}); return; }
+      if (!window.forumAuth) { showErr('', function () { finish(likes); }); return; }
       window.forumAuth.from('profiles').select('id,display_name,avatar_url').in('id', ids).then(function (r) {
+        if (r.error) { showErr(r.error.message || r.error.code || '', function () { finish(likes); }); return; }
         var names = {}; (r.data || []).forEach(function (u) { names[u.id] = { n: u.display_name || '', av: u.avatar_url || '' }; });
         build(names);
-      }).catch(function () { build({}); });
+      }).catch(function (e) { showErr(e && e.message ? e.message : '', function () { finish(likes); }); });
     };
-    if (Array.isArray(preLikes) && preLikes.length) { finish(preLikes); return; }
-    if (!isUuid || !window.forumAuth) { finish([]); return; }
-    window.forumAuth.from('post_likes').select('user_id,reaction_type').eq('post_id', id).then(function (r) { finish(r.data || []); }).catch(function () { finish([]); });
+    var load = function () {
+      setLoading();
+      if (Array.isArray(preLikes) && preLikes.length) { finish(preLikes); return; }
+      if (!isUuid || !window.forumAuth) {
+        if (expected > 0) showErr('', load); else finish([]);
+        return;
+      }
+      var table = (opts && opts.table) || 'post_likes', eqCol = (opts && opts.eqCol) || 'post_id';
+      window.forumAuth.from(table).select('user_id,reaction_type').eq(eqCol, id).then(function (r) {
+        if (r.error) { showErr(r.error.message || r.error.code || '', load); return; }
+        var data = r.data || [];
+        if (!data.length && expected > 0) { showErr('', load); return; }
+        finish(data);
+      }).catch(function (e) { showErr(e && e.message ? e.message : '', load); });
+    };
+    load();
   };
   /* Shared post ⋯ menu (feed cards + section cards): copy link / save / report
      / hide / block / ban. Hide is for any post (per-user, browser-only).
@@ -197,7 +225,7 @@
     return '<span class="cmn"><button type="button" class="mbt" data-mn="' + id + '" aria-label="more">' + ic('more', 18) + '</button><span class="mnu">' +
       '<button type="button" data-cpl="' + id + '">' + ic('link', 16) + t.cpl + '</button>' +
       '<button type="button" data-svm="' + id + '" class="' + (saved ? 'on' : '') + '">' + ic('bookmark', 16) + (saved ? t.svd : t.sv) + '</button>' +
-      '<button type="button" data-rep="' + id + '">' + ic('shield', 16) + t.rep + '</button>' +
+      (isMine ? '' : '<button type="button" data-rep="' + id + '">' + ic('shield', 16) + t.rep + '</button>') +
       '<button type="button" data-hide="' + id + '">' + ic('eye', 16) + t.hid + '</button>' +
       (other ? '<button type="button" data-blk="' + authorId + '" data-blkpid="' + id + '" class="danger">' + ic('block', 16) + t.blk + '</button>' : '') +
       (other && isAdmin ? '<button type="button" data-ban="' + authorId + '" data-banpid="' + id + '" class="danger">' + ic('shield', 16) + t.ban + '</button>' : '') +
@@ -362,4 +390,72 @@
     '<linearGradient id="rxG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d56e"/><stop offset="1" stop-color="#c8951f"/></linearGradient>' +
     '<linearGradient id="rxO" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa07a"/><stop offset="1" stop-color="#e0332f"/></linearGradient></defs></svg>';
   document.body.insertAdjacentHTML('afterbegin', defs);
+})();
+/* Scroll restoration for list pages (feed/section/saved/library/profile/groups):
+   opening a post then going back must return to the exact place left, not the
+   top (user report 2026-12-11). Save scrollY when a post link is tapped;
+   restore only on a back-return (browser back / app back arrow via
+   history.back(), or referrer is the post page) — fresh navigation to a
+   section still starts at the top. Lists render async (sample -> real), so
+   restoration retries briefly until the page is tall enough, and stops the
+   moment the user scrolls themselves. */
+(function () {
+  try {
+    var KEY = 'sfScroll:' + location.pathname + location.search;
+    var isPost = /\/post\.html$/.test(location.pathname);
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href*="post.html"]');
+      if (a && !isPost) {
+        try { sessionStorage.setItem(KEY, JSON.stringify({ y: window.scrollY, t: Date.now() })); } catch (err) {}
+      }
+    }, true);
+    if (isPost) return;
+    var raw = null;
+    try { raw = sessionStorage.getItem(KEY); } catch (err) {}
+    if (!raw) return;
+    var saved = null;
+    try { saved = JSON.parse(raw); } catch (err) {}
+    var navType = '';
+    try {
+      var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+      navType = nav ? nav.type : (performance.navigation && performance.navigation.type === 2 ? 'back_forward' : 'navigate');
+    } catch (err) {}
+    var fromPost = /\/post\.html/.test(document.referrer || '');
+    if (!saved || !(saved.y > 0) || Date.now() - saved.t > 30 * 60 * 1000 || (navType !== 'back_forward' && !fromPost)) {
+      try { sessionStorage.removeItem(KEY); } catch (err) {}
+      return;
+    }
+    try { sessionStorage.removeItem(KEY); } catch (err) {}
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    var target = saved.y, userMoved = false, tries = 0;
+    var cancel = function () { userMoved = true; };
+    window.addEventListener('touchstart', cancel, { passive: true, once: true });
+    window.addEventListener('wheel', cancel, { passive: true, once: true });
+    window.addEventListener('keydown', cancel, { once: true });
+    var iv = setInterval(function () {
+      tries++;
+      if (userMoved || tries > 40) { clearInterval(iv); return; }
+      if (Math.abs(window.scrollY - target) > 4 && document.documentElement.scrollHeight > target) {
+        window.scrollTo(0, target);
+      }
+      if (tries > 12 && Math.abs(window.scrollY - target) <= 4) clearInterval(iv);
+    }, 120);
+  } catch (err) {}
+})();
+/* Post-card header must never overflow (user report 2026-12-11): a long
+   section chip («الحاسوب وتقانة المعلومات») pushed the ⋯ button outside the
+   card. The chip now shrinks with ellipsis, the author name/time truncate,
+   and avatar + ⋯ are flex:none so they always stay fully inside. Applies to
+   every card surface (feed, section, saved, library, profile, post header)
+   because ui.js loads on all of them and this style is injected last. */
+(function () {
+  var css =
+    '.pcard .pw,.card .who,.who{min-width:0}' +
+    '.pcard .pw>a:first-child,.who>a:first-child{flex:none}' +
+    '.pcard .pw>div,.who>div{min-width:0;flex:1 4 auto}' +
+    '.pcard .pn,.who .n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}' +
+    '.pcard .pw small,.who small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}' +
+    '.pcard .ptag,.card .tag,.who .tag{flex:0 1 auto;min-width:0;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.pcard .cmn,.card .cmn,.who .cmn{position:relative;flex:none}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();

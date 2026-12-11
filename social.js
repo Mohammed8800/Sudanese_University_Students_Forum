@@ -54,9 +54,9 @@
   window.frMutual = function (id) { var f = FR().f; return ((id * 7) % 5) + (f.indexOf(id) > -1 ? 0 : 1); };
   var FS = {
     ar: { add: 'إضافة صديق', cancel: 'إلغاء الطلب', accept: 'تأكيد', decline: 'حذف', friends: 'أصدقاء', unf: 'إلغاء الصداقة', sure: 'تأكيد إلغاء الصداقة', blocked: 'محظور', unblock: 'إلغاء الحظر', msg: 'رسالة', copy: 'نسخ الرابط', copied: 'تم نسخ الرابط', share: 'مشاركة', close: 'إغلاق',
-      sf: 'مشاركة الآن على صفحتي', sfd: 'ينشر المنشور على صفحتك أمام زملائك', sc: 'إرسال في محادثة', scd: 'أرسله لصديق أو مجموعة', say: 'قل شيئاً عن هذا المنشور...', pub: 'مشاركة', sent: 'تمت المشاركة على صفحتك', sentc: 'تم الإرسال', ext: 'مشاركة عبر', more: 'المزيد', title: 'مشاركة المنشور', grp: 'مجموعة هياكل البيانات', all: 'الكل', react: 'التفاعلات', mutual: 'أصدقاء مشتركون' },
+      sf: 'مشاركة الآن على صفحتي', sfd: 'ينشر المنشور على صفحتك أمام زملائك', sc: 'إرسال في محادثة', scd: 'أرسله لصديق أو مجموعة', say: 'قل شيئاً عن هذا المنشور...', pub: 'مشاركة', sent: 'تمت المشاركة على صفحتك', sentc: 'تم الإرسال', ext: 'مشاركة عبر', more: 'المزيد', title: 'مشاركة المنشور', grp: 'مجموعة هياكل البيانات', groups: 'المجموعات', searchChat: 'ابحث عن صديق أو مجموعة...', noResults: 'لا توجد نتائج مطابقة', loadingChats: 'جارٍ تحميل الأصدقاء والمجموعات...', loginChats: 'سجّل الدخول لإرسال المنشور في محادثة', noChats: 'لا يوجد أصدقاء أو مجموعات بعد', sendFail: 'تعذّر الإرسال', retry: 'إعادة المحاولة', all: 'الكل', react: 'التفاعلات', mutual: 'أصدقاء مشتركون' },
     en: { add: 'Add friend', cancel: 'Cancel request', accept: 'Confirm', decline: 'Delete', friends: 'Friends', unf: 'Unfriend', sure: 'Confirm unfriend', blocked: 'Blocked', unblock: 'Unblock', msg: 'Message', copy: 'Copy link', copied: 'Link copied', share: 'Share', close: 'Close',
-      sf: 'Share now on my page', sfd: 'Posts it on your page for your classmates', sc: 'Send in a chat', scd: 'Send to a friend or group', say: 'Say something about this post...', pub: 'Share', sent: 'Shared on your page', sentc: 'Sent', ext: 'Share via', more: 'More', title: 'Share post', grp: 'Data Structures Group', all: 'All', react: 'Reactions', mutual: 'mutual friends' }
+      sf: 'Share now on my page', sfd: 'Posts it on your page for your classmates', sc: 'Send in a chat', scd: 'Send to a friend or group', say: 'Say something about this post...', pub: 'Share', sent: 'Shared on your page', sentc: 'Sent', ext: 'Share via', more: 'More', title: 'Share post', grp: 'Data Structures Group', groups: 'Groups', searchChat: 'Search for a friend or group...', noResults: 'No matching results', loadingChats: 'Loading friends and groups...', loginChats: 'Sign in to send this post in a chat', noChats: 'No friends or groups yet', sendFail: 'Could not send', retry: 'Retry', all: 'All', react: 'Reactions', mutual: 'mutual friends' }
   };
   window.FS = FS;
   window.frBtn = function (id, L, withMsg) {
@@ -104,6 +104,7 @@
   var brand = function (bg, inner) { return '<span class="sbd" style="background:' + bg + '">' + inner + '</span>'; };
   window.openShare = function (o) {
     var L = o.L || lang(), t = FS[L], url = postUrl(o.id, o.hash), enc = encodeURIComponent;
+    var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var ext = [
       ['https://wa.me/?text=' + enc(o.t + ' ' + url), brand('#25d366', ic('comment', 20)), 'WhatsApp'],
       ['https://t.me/share/url?url=' + enc(url) + '&text=' + enc(o.t), brand('#2aabee', ic('send', 20)), 'Telegram'],
@@ -111,51 +112,172 @@
       ['https://twitter.com/intent/tweet?text=' + enc(o.t) + '&url=' + enc(url), brand('#111', '<b style="font:800 18px Poppins,sans-serif;color:#fff">X</b>'), 'X'],
       ['mailto:?subject=' + enc(o.t) + '&body=' + enc(url), brand('#6b7488', ic('mail', 20)), 'Email']
     ];
-    var chats = frList('f').map(function (i) { return ['u' + i, AV(i, 36), nm(i, L)]; }).concat([['g2', '<span class="av2 g" style="width:36px;height:36px">' + ic('users', 18) + '</span>', t.grp]]);
-    var html = '<div class="shr"><div class="shrow"><input class="shu" readonly value="' + url + '"><button type="button" class="fb pri" data-a="copy">' + ic('copy', 16) + t.copy + '</button></div>' +
+    var avatar = function (x, group) {
+      if (x.avatar) return '<span class="av2 shav' + (group ? ' g' : '') + '"><img src="' + esc(x.avatar) + '" alt=""></span>';
+      if (group) return '<span class="av2 g shav">' + ic('users', 20) + '</span>';
+      return '<span class="av2 shav">' + esc((x.name || '?').trim().charAt(0) || '?') + '</span>';
+    };
+    var html = '<div class="shr"><div class="shrow"><input class="shu" readonly value="' + esc(url) + '"><button type="button" class="fb pri" data-a="copy">' + ic('copy', 16) + t.copy + '</button></div>' +
       '<button type="button" class="shi" data-a="feed">' + ic('share', 22) + '<span><b>' + t.sf + '</b><small>' + t.sfd + '</small></span></button>' +
       '<div class="shfeed" hidden><textarea placeholder="' + t.say + '"></textarea><button type="button" class="fb pri" data-a="pub">' + t.pub + '</button></div>' +
       '<button type="button" class="shi" data-a="chat">' + ic('comment', 22) + '<span><b>' + t.sc + '</b><small>' + t.scd + '</small></span></button>' +
-      '<div class="shchat" hidden>' + chats.map(function (c) { return '<button type="button" class="shc" data-c="' + c[0] + '">' + c[1] + '<span>' + c[2] + '</span><i>' + ic('send', 16, 'snd') + '</i></button>'; }).join('') + '</div>' +
+      '<div class="shchat" hidden><label class="shsearch">' + ic('search', 18) + '<input type="search" class="shsearch-in" placeholder="' + esc(t.searchChat) + '" aria-label="' + esc(t.searchChat) + '"></label>' +
+      '<div class="shlist" role="list"><div class="shempty">' + esc(t.loadingChats) + '</div></div></div>' +
       '<div class="shx"><b>' + t.ext + '</b><div>' + ext.map(function (x) { return '<a href="' + x[0] + '" target="_blank" rel="noopener" title="' + x[2] + '">' + x[1] + '<small>' + x[2] + '</small></a>'; }).join('') +
       (navigator.share ? '<a href="#" data-a="native" title="' + t.more + '">' + brand('#0b1f3f', ic('more', 20)) + '<small>' + t.more + '</small></a>' : '') + '</div></div></div>';
+    var targets = { friends: [], groups: [] }, meId = null, loaded = false, loading = false;
+    var errText = function (e) {
+      if (!e) return '';
+      var msg = e.message || e.error_description || String(e);
+      return (e.code ? '(' + e.code + ') ' : '') + msg;
+    };
+    var row = function (x, kind) {
+      return '<button type="button" class="shc" role="listitem" data-c="' + kind + ':' + esc(x.id) + '">' + avatar(x, kind == 'group') +
+        '<span class="shn" title="' + esc(x.name) + '">' + esc(x.name) + '</span><i>' + ic('send', 17, 'snd') + '</i></button>';
+    };
+    var renderTargets = function (m) {
+      var list = m.body.querySelector('.shlist'), input = m.body.querySelector('.shsearch-in');
+      if (!list) return;
+      var q = input ? input.value.trim().toLowerCase() : '';
+      var match = function (x) { return !q || x.name.toLowerCase().indexOf(q) > -1; };
+      var friends = targets.friends.filter(match), groups = targets.groups.filter(match), out = '';
+      if (friends.length) out += '<div class="shsec">' + esc(t.friends) + '</div>' + friends.map(function (x) { return row(x, 'friend'); }).join('');
+      if (groups.length) out += '<div class="shsec">' + esc(t.groups) + '</div>' + groups.map(function (x) { return row(x, 'group'); }).join('');
+      list.innerHTML = out || '<div class="shempty">' + esc(q ? t.noResults : t.noChats) + '</div>';
+    };
+    var loadTargets = async function (m) {
+      if (loaded || loading) return;
+      loading = true;
+      var list = m.body.querySelector('.shlist');
+      if (list) list.innerHTML = '<div class="shempty">' + esc(t.loadingChats) + '</div>';
+      try {
+        if (!window.forumAuth) throw new Error(t.loginChats);
+        var sess = await window.forumAuth.auth.getSession();
+        var me = sess && sess.data && sess.data.session && sess.data.session.user;
+        if (!me) throw new Error(t.loginChats);
+        meId = me.id;
+        var fr = await window.forumAuth.from('friendships').select('requester_id,addressee_id').eq('status', 'accepted').or('requester_id.eq.' + meId + ',addressee_id.eq.' + meId);
+        if (fr.error) throw fr.error;
+        var friendIds = [];
+        (fr.data || []).forEach(function (x) {
+          var other = x.requester_id === meId ? x.addressee_id : x.requester_id;
+          if (other && other !== meId && friendIds.indexOf(other) < 0) friendIds.push(other);
+        });
+        var friends = [];
+        if (friendIds.length) {
+          var pr = await window.forumAuth.from('profiles').select('id,display_name,avatar_url').in('id', friendIds);
+          if (pr.error) throw pr.error;
+          var byId = {};
+          (pr.data || []).forEach(function (x) { byId[x.id] = x; });
+          friends = friendIds.map(function (id) {
+            var x = byId[id] || {};
+            return { id: id, name: x.display_name || (L == 'en' ? 'User' : 'مستخدم'), avatar: x.avatar_url || '' };
+          });
+        }
+        var mr = await window.forumAuth.from('conversation_members').select('conversation_id').eq('user_id', meId);
+        if (mr.error) throw mr.error;
+        var convIds = (mr.data || []).map(function (x) { return x.conversation_id; });
+        var groups = [];
+        if (convIds.length) {
+          var cr = await window.forumAuth.from('conversations').select('id,title,is_group').in('id', convIds).eq('is_group', true);
+          if (cr.error) throw cr.error;
+          groups = (cr.data || []).map(function (x) { return { id: x.id, name: x.title || t.groups, avatar: '' }; });
+          if (groups.length) {
+            try {
+              var av = await window.forumAuth.from('conversations').select('id,avatar_url').in('id', groups.map(function (x) { return x.id; }));
+              if (!av.error && av.data) {
+                var avById = {};
+                av.data.forEach(function (x) { avById[x.id] = x.avatar_url || ''; });
+                groups.forEach(function (x) { x.avatar = avById[x.id] || ''; });
+              }
+            } catch (e) {}
+          }
+        }
+        var byName = function (a, b) { return a.name.localeCompare(b.name, L == 'en' ? 'en' : 'ar'); };
+        targets = { friends: friends.sort(byName), groups: groups.sort(byName) };
+        loaded = true;
+        renderTargets(m);
+      } catch (e) {
+        if (list) list.innerHTML = '<div class="shempty sherr">' + esc(errText(e) || t.sendFail) + '<button type="button" class="fb shretry" data-a="retryChats">' + esc(t.retry) + '</button></div>';
+      } finally { loading = false; }
+    };
+    var findOrCreateDM = async function (friendId) {
+      var rel = await window.forumAuth.from('friendships').select('status').or('and(requester_id.eq.' + meId + ',addressee_id.eq.' + friendId + '),and(requester_id.eq.' + friendId + ',addressee_id.eq.' + meId + ')');
+      if (rel.error) throw rel.error;
+      var rows = rel.data || [];
+      if (rows.some(function (x) { return x.status === 'blocked'; })) throw new Error(L == 'en' ? 'You cannot message this user.' : 'لا يمكنك مراسلة هذا المستخدم.');
+      if (!rows.some(function (x) { return x.status === 'accepted'; })) throw new Error(L == 'en' ? 'Messaging is for friends only.' : 'المراسلة للأصدقاء فقط.');
+      var mr = await window.forumAuth.from('conversation_members').select('conversation_id').eq('user_id', meId);
+      if (mr.error) throw mr.error;
+      var ids = (mr.data || []).map(function (x) { return x.conversation_id; });
+      if (ids.length) {
+        var cr = await window.forumAuth.from('conversations').select('id,is_group').in('id', ids).eq('is_group', false);
+        if (cr.error) throw cr.error;
+        var dmIds = (cr.data || []).map(function (x) { return x.id; });
+        if (dmIds.length) {
+          var mm = await window.forumAuth.from('conversation_members').select('conversation_id,user_id').in('conversation_id', dmIds);
+          if (mm.error) throw mm.error;
+          var members = {};
+          (mm.data || []).forEach(function (x) { (members[x.conversation_id] = members[x.conversation_id] || []).push(x.user_id); });
+          for (var i = 0; i < dmIds.length; i++) {
+            var ms = members[dmIds[i]] || [];
+            if (ms.length === 2 && ms.indexOf(meId) > -1 && ms.indexOf(friendId) > -1) return dmIds[i];
+          }
+        }
+      }
+      var ins = await window.forumAuth.from('conversations').insert({ is_group: false, created_by: meId }).select('id').single();
+      if (ins.error || !ins.data) throw ins.error || new Error(t.sendFail);
+      var cid = ins.data.id;
+      var mi = await window.forumAuth.from('conversation_members').insert([{ conversation_id: cid, user_id: meId }, { conversation_id: cid, user_id: friendId }]);
+      if (mi.error) throw mi.error;
+      return cid;
+    };
+    var sendTarget = async function (kind, id, btn) {
+      if (!btn || btn.disabled || btn.classList.contains('done')) return;
+      btn.disabled = true;
+      btn.classList.add('sending');
+      try {
+        if (!meId) throw new Error(t.loginChats);
+        var cid = kind === 'group' ? id : await findOrCreateDM(id);
+        var body = (o.t ? o.t + '\n' : '') + url;
+        var ins = await window.forumAuth.from('messages').insert({ conversation_id: cid, sender_id: meId, kind: 'text', body: body }).select('id').single();
+        if (ins.error || !ins.data) throw ins.error || new Error(t.sendFail);
+        btn.classList.remove('sending');
+        btn.classList.add('done');
+        var icon = btn.querySelector('i'); if (icon) icon.innerHTML = ic('check', 17);
+        toast(t.sentc);
+        if (o.onShared) o.onShared();
+      } catch (e) {
+        btn.disabled = false;
+        btn.classList.remove('sending');
+        toast(t.sendFail + (errText(e) ? ': ' + errText(e) : ''));
+      }
+    };
     openModal(t.title, html, function (m) {
+      loadTargets(m);
+      var input = m.body.querySelector('.shsearch-in');
+      if (input) input.addEventListener('input', function () { if (loaded) renderTargets(m); });
       m.body.onclick = function (e) {
         var b = e.target.closest('[data-a],[data-c]'); if (!b) return;
-        if (b.dataset.c) { var ob = DB.get('outbox', []); ob.push({ to: b.dataset.c, pid: o.id, t: o.t, url: url }); DB.set('outbox', ob); toast(t.sentc); b.classList.add('done'); return; }
+        if (b.dataset.c) {
+          var parts = b.dataset.c.split(':');
+          sendTarget(parts[0], parts.slice(1).join(':'), b);
+          return;
+        }
         var a = b.dataset.a;
         if (a == 'copy') { copyText(url, L); }
         else if (a == 'feed') { m.body.querySelector('.shfeed').hidden = !m.body.querySelector('.shfeed').hidden; }
-        else if (a == 'chat') { m.body.querySelector('.shchat').hidden = !m.body.querySelector('.shchat').hidden; }
+        else if (a == 'chat') { var panel = m.body.querySelector('.shchat'); panel.hidden = !panel.hidden; if (!panel.hidden) loadTargets(m); }
+        else if (a == 'retryChats') { loadTargets(m); }
         else if (a == 'pub') { var sh = DB.get('shared', []); sh.unshift({ pid: o.id, text: m.body.querySelector('textarea').value.trim(), w: Date.now() }); DB.set('shared', sh); toast(t.sent); m.close(); if (o.onShared) o.onShared(); }
         else if (a == 'native') { e.preventDefault(); navigator.share({ title: o.t, url: url }).catch(function () {}); }
       };
     });
   };
-  /* who reacted */
-  var POOL = [3, 2, 6, 4, 5, 7, 8, 9, 10, 11, 12];
-  window.reactorsOf = function (counts, mine) {
-    var keys = Object.keys(counts).filter(function (k) { return counts[k] > 0; }).sort(function (a, b) { return counts[b] - counts[a]; }), out = [], n = 0;
-    if (mine) out.push({ id: 1, k: mine });
-    keys.forEach(function (k) { for (var j = 0; j < counts[k]; j++) { out.push({ id: POOL[n % POOL.length], k: k }); n++; } });
-    var seen = {}; return out.filter(function (r) { if (seen[r.id]) return false; seen[r.id] = 1; return true; });
-  };
-  window.showReactors = function (counts, mine, L) {
-    L = L || lang(); var t = FS[L], list = reactorsOf(counts, mine), cur = 'all', ks = [];
-    list.forEach(function (r) { if (ks.indexOf(r.k) < 0) ks.push(r.k); });
-    var lab = function (k) { var x = RX.filter(function (y) { return y.k == k; })[0]; return L == 'en' ? x.e : x.a; };
-    openModal(t.react, '<div class="rxt"></div><div class="rxl"></div>', function (m) {
-      var tabs = m.body.querySelector('.rxt'), box = m.body.querySelector('.rxl');
-      var draw = function () {
-        tabs.innerHTML = '<button type="button" class="' + (cur == 'all' ? 'on' : '') + '" data-t="all">' + t.all + ' ' + list.length + '</button>' + ks.map(function (k) { return '<button type="button" class="' + (cur == k ? 'on' : '') + '" data-t="' + k + '" title="' + lab(k) + '">' + rxIcon(k, 22) + '<b>' + list.filter(function (r) { return r.k == k; }).length + '</b></button>'; }).join('');
-        box.innerHTML = list.filter(function (r) { return cur == 'all' || r.k == cur; }).map(function (r) {
-          return '<div class="rxr"><a class="rxa" href="profile.html?u=' + r.id + '">' + AV(r.id, 46) + '<span class="rxb2">' + rxIcon(r.k, 18) + '</span></a><div class="rxn"><a href="profile.html?u=' + r.id + '">' + nm(r.id, L) + '</a></div><div class="rxf">' + frBtn(r.id, L) + '</div></div>';
-        }).join('');
-      };
-      tabs.onclick = function (e) { var b = e.target.closest('[data-t]'); if (b) { cur = b.dataset.t; draw(); } };
-      bindFr(m.body, draw); draw();
-    });
-  };
+  /* who reacted: window.showReactors is owned by ui.js (real post_likes -> profiles).
+     Do NOT redefine it here: social.js loads AFTER ui.js on every page, and the old
+     sample version here (expecting a counts object) silently overwrote the real one,
+     so tapping a reaction count opened an empty sheet (user phone report 2026-12-11). */
   var css = '.av2{display:inline-grid;place-items:center;border-radius:50%;background:#0b1f3f;color:#f0cd6e;font-weight:800;overflow:hidden;flex:none;vertical-align:middle}.av2 img{width:100%;height:100%;object-fit:cover;display:block}.av2.g{background:linear-gradient(135deg,#f0cd6e,#d4a533);color:#0b1f3f}' +
     '.fb{height:36px;border-radius:999px;border:1.5px solid #dde1ec;background:#fafbfe;color:#0b1f3f;font:700 13px Tajawal,Poppins,sans-serif;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}.fb:hover{background:#fff8e1}.fb.pri{background:linear-gradient(135deg,#f0cd6e,#d4a533);border-color:transparent}.fb.warn{background:#dc2626;color:#fff;border-color:#dc2626}.fb.ico{width:38px;padding:0;justify-content:center;flex:none}' +
     '.act.sv{flex:none;width:44px;padding:0!important;justify-content:center}.act.sv.on svg{fill:#d4a533;stroke:#b8860b}' +
@@ -166,7 +288,8 @@
     '.shrow{display:flex;gap:8px}.shu{flex:1;min-width:0;height:36px;border:1.5px solid #dde1ec;border-radius:999px;padding:0 14px;font:13px Poppins,sans-serif;direction:ltr;background:#fafbfe;color:#6b7488}' +
     '.shi{display:flex;gap:14px;align-items:center;width:100%;text-align:start;border:0;background:none;padding:12px 4px;margin-top:8px;cursor:pointer;color:#0b1f3f;font-family:inherit;border-top:1px solid #eef0f5}.shi small{display:block;color:#6b7488;font-weight:400}.shi b{font-size:15px}.shi>.ic{background:#fff8e1;border-radius:50%;padding:10px;width:44px;height:44px;color:#b8860b}' +
     '.shfeed textarea{width:100%;min-height:80px;border:1.5px solid #dde1ec;border-radius:14px;padding:10px 14px;font:inherit;background:#fafbfe;margin:6px 0}.shfeed{margin-bottom:8px}.shfeed[hidden],.shchat[hidden]{display:none}' +
-    '.shc{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:8px 4px;cursor:pointer;font:700 14.5px Tajawal,Poppins,sans-serif;color:#0b1f3f;text-align:start}.shc span{flex:1}.shc:hover{background:#fffbee}.shc.done i{color:#16a34a}' +
+    '.shsearch{display:flex;align-items:center;gap:8px;height:42px;border:1.5px solid #dde1ec;border-radius:999px;padding:0 14px;background:#fafbfe;color:#6b7488;margin:4px 0 6px}.shsearch-in{flex:1;min-width:0;border:0;outline:0;background:transparent;font:600 14px Tajawal,Poppins,sans-serif;color:#0b1f3f}.shlist{max-height:320px;overflow-y:auto;overscroll-behavior:contain;padding-inline-end:2px}.shsec{position:sticky;top:0;z-index:1;background:#fff;color:#b8860b;font:800 12.5px Tajawal,Poppins,sans-serif;padding:9px 4px 5px}.shempty{color:#6b7488;text-align:center;padding:18px 10px;line-height:1.8}.sherr{display:grid;justify-items:center;gap:10px}.shretry{height:34px}' +
+    '.shc{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border:0;border-radius:14px;background:none;padding:7px 6px;cursor:pointer;font:700 14.5px Tajawal,Poppins,sans-serif;color:#0b1f3f;text-align:start;box-sizing:border-box}.shc .shav{width:42px;height:42px;flex:0 0 42px;font-size:17px}.shc .shn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shc i{flex:0 0 auto;display:grid;place-items:center;color:#b8860b}.shc:hover{background:#fffbee}.shc:disabled{opacity:.65;cursor:default}.shc.done i{color:#16a34a}' +
     '.shx{border-top:1px solid #eef0f5;margin-top:10px;padding-top:12px}.shx b{font-size:14px;color:#6b7488}.shx>div{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}.shx a{display:grid;justify-items:center;gap:4px;text-decoration:none;color:#0b1f3f;font:600 12px Poppins,sans-serif;width:62px}' +
     '.sbd{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff}' +
     '.rxt{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid #eef0f5;margin-bottom:8px}.rxt button{border:0;background:none;padding:8px 12px;cursor:pointer;font:700 14px Tajawal,Poppins,sans-serif;color:#6b7488;display:inline-flex;gap:5px;align-items:center;white-space:nowrap;border-bottom:3px solid transparent}.rxt button.on{color:#0b1f3f;border-bottom-color:#d4a533}' +

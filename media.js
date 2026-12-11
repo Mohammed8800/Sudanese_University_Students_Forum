@@ -2,8 +2,8 @@
 (function () {
   var REG = {};
   var T = {
-    ar: { play: 'تشغيل', lec: 'فيديو محاضرة', crop: 'تعديل الصورة', zoom: 'تكبير', save: 'حفظ', cancel: 'إلغاء', avatar: 'الصورة الشخصية', cover: 'صورة الغلاف', del: 'تنزيل', of: 'من', drag: 'اسحب الصورة لتحريكها' },
-    en: { play: 'Play', lec: 'Lecture video', crop: 'Adjust photo', zoom: 'Zoom', save: 'Save', cancel: 'Cancel', avatar: 'Profile photo', cover: 'Cover photo', del: 'Download', of: 'of', drag: 'Drag the photo to reposition it' }
+    ar: { play: 'تشغيل', crop: 'تعديل الصورة', zoom: 'تكبير', save: 'حفظ', cancel: 'إلغاء', avatar: 'الصورة الشخصية', cover: 'صورة الغلاف', del: 'تنزيل', of: 'من', drag: 'اسحب الصورة لتحريكها' },
+    en: { play: 'Play', crop: 'Adjust photo', zoom: 'Zoom', save: 'Save', cancel: 'Cancel', avatar: 'Profile photo', cover: 'Cover photo', del: 'Download', of: 'of', drag: 'Drag the photo to reposition it' }
   };
   var L = function () { return document.documentElement.lang == 'en' ? 'en' : 'ar'; };
   var EXT = { pdf: ['#dc2626', 'PDF'], doc: ['#2563eb', 'DOC'], docx: ['#2563eb', 'DOC'], ppt: ['#ea580c', 'PPT'], pptx: ['#ea580c', 'PPT'], xls: ['#16a34a', 'XLS'], xlsx: ['#16a34a', 'XLS'], zip: ['#6b7488', 'ZIP'], rar: ['#6b7488', 'RAR'] };
@@ -19,7 +19,7 @@
       }).join('') + '</div>';
     }
     vids.forEach(function (v) {
-      h += '<div class="vpl" data-vp="' + esc(v.s) + '" data-poster="' + esc(v.p || '') + '">' + (v.p ? '<img src="' + esc(v.p) + '" alt="">' : '') + '<span class="vtag">' + ic('video', 14) + t.lec + '</span><button type="button" class="vplay" aria-label="' + t.play + '">' + ic('play', 30) + '</button>' + (v.d ? '<span class="vdur">' + v.d + '</span>' : '') + '</div>';
+      h += '<div class="vpl" data-vp="' + esc(v.s) + '" data-poster="' + esc(v.p || '') + '">' + (v.p ? '<img src="' + esc(v.p) + '" alt="">' : '') + '<button type="button" class="vplay" aria-label="' + t.play + '">' + ic('play', 30) + '</button>' + (v.d ? '<span class="vdur">' + v.d + '</span>' : '') + '</div>';
     });
     files.forEach(function (f) {
       var ext = (f.n.split('.').pop() || '').toLowerCase(), c = EXT[ext] || ['#0b1f3f', ext.toUpperCase().slice(0, 4) || 'FILE'];
@@ -113,7 +113,6 @@
     '.vpl>img{width:100%;height:100%;object-fit:cover;display:block}.vpl:not(.on):after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0b1f3f10 0%,#0b1f3f99 100%)}' +
     '.vplay{position:absolute;inset:0;margin:auto;width:70px;height:70px;border-radius:50%;border:0;background:linear-gradient(135deg,#f0cd6e,#d4a533);color:#0b1f3f;display:grid;place-items:center;box-shadow:0 10px 30px #0007;z-index:2;cursor:pointer;transition:transform .2s;padding-inline-start:4px}.vpl:hover .vplay{transform:scale(1.1)}' +
     '.vdur{position:absolute;bottom:10px;inset-inline-end:10px;z-index:2;background:#000b;color:#fff;border-radius:8px;padding:2px 9px;font:700 12.5px Poppins,sans-serif}' +
-    '.vtag{position:absolute;top:10px;inset-inline-start:10px;z-index:2;background:#d4a533;color:#0b1f3f;border-radius:999px;padding:4px 12px;font:800 12px Tajawal,sans-serif;display:flex;gap:5px;align-items:center}' +
     '.vpl video{width:100%;height:100%;display:block;background:#000}' +
     '.flc{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1.5px solid #e6e9f2;border-radius:14px;margin-top:10px;text-decoration:none;color:#0b1f3f;background:#fafbfe;transition:.15s}.flc:hover{background:#fff8e1;border-color:#f0cd6e}' +
     '.fti{width:44px;height:50px;border-radius:10px;display:grid;place-items:center;color:#fff;font:800 11.5px Poppins,sans-serif;flex:none}.flc .fn{flex:1;min-width:0}.flc .fn b{display:block;font:600 14.5px Poppins,Tajawal,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:start}.flc .fn small{color:#6b7488;font-size:12.5px}.fdl{width:40px;height:40px;border-radius:50%;background:#eef0f6;display:grid;place-items:center;color:#0b1f3f;flex:none}' +

@@ -74,7 +74,7 @@
     };
     root.addEventListener('click', function (e) {
       var b, lang = L();
-      if ((b = e.target.closest('[data-rxs]'))) { var id = b.dataset.rxs; showReactors(id.slice(1), lang); return; }
+      if ((b = e.target.closest('[data-rxs]'))) { var id = b.dataset.rxs; showReactors(id.slice(1), lang, null, parseInt((b.querySelector('b') || {}).textContent, 10) || 0); return; }
       if ((b = e.target.closest('[data-sh]'))) { var pid = b.dataset.sh; openShare({ id: pid, t: postTitle(POSTS[pid], lang == 'en' ? 1 : 0), L: lang, onShared: rerender }); return; }
       if ((b = e.target.closest('[data-mn]'))) { var m = b.closest('.cmn'), o = m.classList.contains('open'); document.querySelectorAll('.cmn.open').forEach(function (x) { x.classList.remove('open'); }); if (!o) m.classList.add('open'); return; }
       if ((b = e.target.closest('[data-cpl]'))) { copyText(postUrl(b.dataset.cpl), lang); document.querySelectorAll('.cmn.open').forEach(function (x) { x.classList.remove('open'); }); return; }
