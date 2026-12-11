@@ -183,17 +183,24 @@
     if (!isUuid || !window.forumAuth) { finish([]); return; }
     window.forumAuth.from('post_likes').select('user_id,reaction_type').eq('post_id', id).then(function (r) { finish(r.data || []); }).catch(function () { finish([]); });
   };
-  /* Shared post ⋯ menu (feed cards + section cards): copy link / save / report.
-     Same actions as the post page header menu. Sample ids 1-4 map to their real
-     Supabase UUIDs before a report insert; unmapped ids cannot be reported. */
-  window.postMenuHTML = function (id, L, saved, isMine) {
+  /* Shared post ⋯ menu (feed cards + section cards): copy link / save / report
+     / hide / block / ban. Hide is for any post (per-user, browser-only).
+     Block is for other real users only. Ban is admin-only.
+     Sample ids 1-4 map to their real Supabase UUIDs before a report insert;
+     unmapped ids cannot be reported. */
+  window.postMenuHTML = function (id, L, saved, isMine, authorId, isAdmin) {
+    var isUuid = function (s) { return typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s); };
+    var other = !isMine && isUuid(authorId);
     var t = L == 'en'
-      ? { cpl: 'Copy post link', sv: 'Save', svd: 'Remove from saved', rep: 'Report post', del: 'Delete post' }
-      : { cpl: 'نسخ رابط المنشور', sv: 'حفظ', svd: 'إزالة من المحفوظات', rep: 'الإبلاغ عن المنشور', del: 'حذف المنشور' };
+      ? { cpl: 'Copy post link', sv: 'Save', svd: 'Remove from saved', rep: 'Report post', del: 'Delete post', hid: 'Hide post', blk: 'Block user', ban: 'Ban author from posting' }
+      : { cpl: 'نسخ رابط المنشور', sv: 'حفظ', svd: 'إزالة من المحفوظات', rep: 'الإبلاغ عن المنشور', del: 'حذف المنشور', hid: 'إخفاء المنشور', blk: 'حظر المستخدم', ban: 'حظر صاحب المنشور من النشر' };
     return '<span class="cmn"><button type="button" class="mbt" data-mn="' + id + '" aria-label="more">' + ic('more', 18) + '</button><span class="mnu">' +
       '<button type="button" data-cpl="' + id + '">' + ic('link', 16) + t.cpl + '</button>' +
       '<button type="button" data-svm="' + id + '" class="' + (saved ? 'on' : '') + '">' + ic('bookmark', 16) + (saved ? t.svd : t.sv) + '</button>' +
       '<button type="button" data-rep="' + id + '">' + ic('shield', 16) + t.rep + '</button>' +
+      '<button type="button" data-hide="' + id + '">' + ic('eye', 16) + t.hid + '</button>' +
+      (other ? '<button type="button" data-blk="' + authorId + '" data-blkpid="' + id + '" class="danger">' + ic('block', 16) + t.blk + '</button>' : '') +
+      (other && isAdmin ? '<button type="button" data-ban="' + authorId + '" data-banpid="' + id + '" class="danger">' + ic('shield', 16) + t.ban + '</button>' : '') +
       (isMine ? '<button type="button" data-pdel="' + id + '" class="danger">' + ic('trash', 16) + t.del + '</button>' : '') + '</span></span>';
   };
   window.openPostReport = function (postId, L) {

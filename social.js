@@ -191,3 +191,129 @@
   ];
   window.joinedGroups = function () { return DB.get('groups', ['g2']); };
 })();
+/* Moderation helpers (hide post / block user / admin ban from posting).
+   Hide is per-user and browser-only (localStorage, same pattern as
+   saved posts); block reuses the Supabase friendships status='blocked'
+   mechanism from friends.html; ban toggles profiles.banned_from_posting
+   (migration forum-pages-banned-from-posting-20261211.sql). */
+(function () {
+  var _isUuid = function (s) { return typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s); };
+  /* --- Hide post (browser-only) --- */
+  window.hiddenPostIds = function () { return (DB.get('hiddenPosts', []) || []).map(function (x) { return String(x.id); }); };
+  window.hiddenPostTitles = function () { return DB.get('hiddenPosts', []) || []; };
+  window.isPostHidden = function (id) { return window.hiddenPostIds().indexOf(String(id)) > -1; };
+  window.hidePost = function (id, title) {
+    var l = DB.get('hiddenPosts', []) || [];
+    if (l.some(function (x) { return String(x.id) === String(id); })) return false;
+    l.unshift({ id: String(id), t: title || '' });
+    DB.set('hiddenPosts', l);
+    return true;
+  };
+  window.unhidePost = function (id) {
+    var l = (DB.get('hiddenPosts', []) || []).filter(function (x) { return String(x.id) !== String(id); });
+    DB.set('hiddenPosts', l);
+  };
+  /* Toast with one action button (used for hide → تراجع). */
+  window.toastAction = function (msg, btnLabel, onClick) {
+    var e = document.getElementById('sftoast');
+    if (!e) { e = document.createElement('div'); e.id = 'sftoast'; document.body.appendChild(e); }
+    e.innerHTML = '';
+    var s = document.createElement('span'); s.textContent = msg; e.appendChild(s);
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = btnLabel;
+    b.style.cssText = 'margin-inline-start:12px;border:0;background:none;color:#f0cd6e;font:800 14px Tajawal,Poppins,sans-serif;cursor:pointer;text-decoration:underline';
+    b.onclick = function () { e.className = ''; clearTimeout(e._t); if (onClick) onClick(); };
+    e.appendChild(b);
+    e.className = 'show'; clearTimeout(e._t); e._t = setTimeout(function () { e.className = ''; }, 4500);
+  };
+  /* --- Blocked users (Supabase friendships status='blocked') --- */
+  window.BLOCKED_SET = new Set((function () { try { return (DB.get('fr', { b: [] }).b || []).map(function (x) { return String(x); }); } catch (e) { return []; } })());
+  window.isBlockedAuthor = function (aid) { return !!aid && window.BLOCKED_SET.has(String(aid)); };
+  var _blkP = null;
+  window.loadBlockedIds = function () {
+    if (_blkP) return _blkP;
+    _blkP = (async function () {
+      try {
+        if (window.forumAuth) {
+          var s = await window.forumAuth.auth.getSession();
+          var me = s.data && s.data.session && s.data.session.user;
+          if (me) {
+            var r = await window.forumAuth.from('friendships').select('addressee_id').eq('requester_id', me.id).eq('status', 'blocked');
+            (r.data || []).forEach(function (x) { window.BLOCKED_SET.add(String(x.addressee_id)); });
+          }
+        }
+      } catch (e) {}
+      try { (DB.get('fr', { b: [] }).b || []).forEach(function (x) { window.BLOCKED_SET.add(String(x)); }); } catch (e) {}
+      return window.BLOCKED_SET;
+    })();
+    return _blkP;
+  };
+  /* Block a real user: delete any friendship rows both ways, then insert
+     status='blocked' (exactly like friends.html frAction('block')). */
+  window.blockUserById = async function (uid) {
+    if (!_isUuid(uid)) throw new Error('not-a-user');
+    if (!window.forumAuth) throw new Error('no-auth');
+    var s = await window.forumAuth.auth.getSession();
+    var me = s.data && s.data.session && s.data.session.user;
+    if (!me) throw new Error('no-session');
+    await window.forumAuth.from('friendships').delete().eq('requester_id', me.id).eq('addressee_id', uid);
+    await window.forumAuth.from('friendships').delete().eq('requester_id', uid).eq('addressee_id', me.id);
+    var r = await window.forumAuth.from('friendships').insert({ requester_id: me.id, addressee_id: uid, status: 'blocked' });
+    if (r.error) throw r.error;
+    window.BLOCKED_SET.add(String(uid));
+    return { ok: true };
+  };
+  window.confirmBlockUser = function (name, L, onDone) {
+    L = L || 'ar';
+    var t = L == 'en'
+      ? { blk: 'Block user', q: 'You will no longer see this person\u2019s posts or messages.', yes: 'Block', no: 'Cancel' }
+      : { blk: 'حظر المستخدم', q: 'لن ترى منشورات هذا الشخص ولا رسائله.', yes: 'حظر', no: 'إلغاء' };
+    var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var old = document.getElementById('blkmd'); if (old) old.remove();
+    var o = document.createElement('div'); o.className = 'mdl'; o.id = 'blkmd';
+    o.innerHTML = '<div class="mdc"><div class="mdh"><h3></h3><button type="button" class="mdx" aria-label="close">' + ic('close', 20) + '</button></div><div class="mdb">'
+      + '<p style="line-height:1.9;color:#0b1f3f;font-weight:700;margin:4px 0 16px">' + esc(t.q) + '</p>'
+      + '<div style="display:flex;gap:8px"><button type="button" id="blkyes" style="flex:1;height:46px;border:0;border-radius:999px;background:#dc2626;color:#fff;font:700 15px Tajawal,Poppins,sans-serif;cursor:pointer">' + esc(t.yes) + '</button>'
+      + '<button type="button" id="blkno" style="flex:1;height:46px;border:1.5px solid #dde1ec;border-radius:999px;background:#fafbfe;color:#0b1f3f;font:700 15px Tajawal,Poppins,sans-serif;cursor:pointer">' + esc(t.no) + '</button></div></div></div>';
+    o.querySelector('h3').textContent = t.blk + (name ? ' — ' + name : ''); document.body.appendChild(o);
+    var done = false;
+    var close = function () { o.remove(); document.removeEventListener('keydown', escKey); };
+    var escKey = function (e) { if (e.key == 'Escape' && !done) close(); };
+    o.onclick = function (e) { if (!done && (e.target === o || e.target.closest('.mdx'))) close(); };
+    document.addEventListener('keydown', escKey);
+    o.querySelector('#blkno').onclick = function () { close(); };
+    o.querySelector('#blkyes').onclick = function () { if (done) return; done = true; close(); if (onDone) onDone(true); };
+  };
+  /* --- Admin ban from posting --- */
+  window.banUserFromPosting = async function (uid, banned) {
+    if (!_isUuid(uid)) throw new Error('not-a-user');
+    if (!window.forumAuth) throw new Error('no-auth');
+    var r = await window.forumAuth.from('profiles').update({ banned_from_posting: !!banned }).eq('id', uid);
+    if (r.error) throw r.error;
+    return { ok: true };
+  };
+  window.confirmBanUser = function (name, banned, L, onDone) {
+    L = L || 'ar';
+    var t;
+    if (banned) t = L == 'en'
+      ? { ttl: 'Ban from posting', q: 'This user will no longer be able to publish posts.', yes: 'Ban from posting', no: 'Cancel' }
+      : { ttl: 'حظر من النشر', q: 'سيُمنع هذا المستخدم من النشر.', yes: 'حظر من النشر', no: 'إلغاء' };
+    else t = L == 'en'
+      ? { ttl: 'Unban from posting', q: 'This user will be able to publish posts again.', yes: 'Unban', no: 'Cancel' }
+      : { ttl: 'فك حظر النشر', q: 'سيسمح لهذا المستخدم بالنشر مجدداً.', yes: 'فك الحظر', no: 'إلغاء' };
+    var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var old = document.getElementById('banmd'); if (old) old.remove();
+    var o = document.createElement('div'); o.className = 'mdl'; o.id = 'banmd';
+    o.innerHTML = '<div class="mdc"><div class="mdh"><h3></h3><button type="button" class="mdx" aria-label="close">' + ic('close', 20) + '</button></div><div class="mdb">'
+      + '<p style="line-height:1.9;color:#0b1f3f;font-weight:700;margin:4px 0 16px">' + esc(t.q) + '</p>'
+      + '<div style="display:flex;gap:8px"><button type="button" id="banyes" style="flex:1;height:46px;border:0;border-radius:999px;background:#dc2626;color:#fff;font:700 15px Tajawal,Poppins,sans-serif;cursor:pointer">' + esc(t.yes) + '</button>'
+      + '<button type="button" id="banno" style="flex:1;height:46px;border:1.5px solid #dde1ec;border-radius:999px;background:#fafbfe;color:#0b1f3f;font:700 15px Tajawal,Poppins,sans-serif;cursor:pointer">' + esc(t.no) + '</button></div></div></div>';
+    o.querySelector('h3').textContent = t.ttl + (name ? ' — ' + name : ''); document.body.appendChild(o);
+    var done = false;
+    var close = function () { o.remove(); document.removeEventListener('keydown', escKey); };
+    var escKey = function (e) { if (e.key == 'Escape' && !done) close(); };
+    o.onclick = function (e) { if (!done && (e.target === o || e.target.closest('.mdx'))) close(); };
+    document.addEventListener('keydown', escKey);
+    o.querySelector('#banno').onclick = function () { close(); };
+    o.querySelector('#banyes').onclick = function () { if (done) return; done = true; close(); if (onDone) onDone(true); };
+  };
+})();

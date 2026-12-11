@@ -13,6 +13,21 @@
   var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   window.forumAuth = client; /* shared client for login.html / verify.html */
   window.forumMeId = null; /* id of the signed-in user, for author-only UI (e.g. post delete) */
+  window.forumIsAdmin = false; /* true once the profile role check resolves (admin-only UI, e.g. ban from posting) */
+  window.forumAdminPromise = Promise.resolve(false); /* resolves true when the signed-in user is an admin */
+  var _adminFor = null;
+  function loadAdminFlag(user) {
+    if (!user || !user.id) { window.forumIsAdmin = false; window.forumAdminPromise = Promise.resolve(false); return; }
+    if (_adminFor === user.id && window.forumAdminPromise) return;
+    _adminFor = user.id;
+    window.forumAdminPromise = (async function () {
+      try {
+        var r = await client.from('profiles').select('role').eq('id', user.id).maybeSingle();
+        window.forumIsAdmin = !!(r.data && r.data.role === 'admin');
+      } catch (e) { window.forumIsAdmin = false; }
+      return window.forumIsAdmin;
+    })();
+  }
 
   /* Mobile header: the injected #auth-area chip (name + logout) overlaps the
      absolutely-centred logo on narrow screens — hide it there. Logout stays
@@ -107,11 +122,11 @@
   };
 
   client.auth.getSession().then(function (res) {
-    if (res && res.data && res.data.session) { window.forumMeId = res.data.session.user.id; renderHeader(res.data.session); window.ensureProfile(res.data.session.user); }
+    if (res && res.data && res.data.session) { window.forumMeId = res.data.session.user.id; loadAdminFlag(res.data.session.user); renderHeader(res.data.session); window.ensureProfile(res.data.session.user); }
   });
   client.auth.onAuthStateChange(function (_event, session) {
-    if (session) { window.forumMeId = session.user.id; renderHeader(session); window.ensureProfile(session.user); }
-    else { window.forumMeId = null; }
+    if (session) { window.forumMeId = session.user.id; loadAdminFlag(session.user); renderHeader(session); window.ensureProfile(session.user); }
+    else { window.forumMeId = null; window.forumIsAdmin = false; _adminFor = null; window.forumAdminPromise = Promise.resolve(false); }
   });
   /* Keep the logout label in sync when the page toggles ar/en. */
   if (window.MutationObserver) {
