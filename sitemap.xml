@@ -20,6 +20,7 @@
   <url><loc>https://sudanese-university-students-forum.cv/section.html?s=club</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://sudanese-university-students-forum.cv/section.html?s=jobs</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://sudanese-university-students-forum.cv/section.html?s=life</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://sudanese-university-students-forum.cv/section.html?s=other</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://sudanese-university-students-forum.cv/post.html</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sudanese-university-students-forum.cv/login.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sudanese-university-students-forum.cv/verify.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
@@ -28,7 +29,6 @@
   <url><loc>https://sudanese-university-students-forum.cv/find-email.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://sudanese-university-students-forum.cv/events.html</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sudanese-university-students-forum.cv/planner.html</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://sudanese-university-students-forum.cv/library.html</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sudanese-university-students-forum.cv/groups.html</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://sudanese-university-students-forum.cv/menu.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://sudanese-university-students-forum.cv/saved.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>

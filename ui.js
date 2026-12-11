@@ -459,3 +459,45 @@
     '.pcard .cmn,.card .cmn,.who .cmn{position:relative;flex:none}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
+/* No sample-data flash: synchronous stored-session hint + skeleton cards.
+   Pages use this before the first paint when real data is expected; the
+   async session/data load then swaps in real content (or an honest
+   empty/error state). Sample content is only for logged-out demo browsing. */
+(function () {
+  window.forumStoredSession = function () {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!/^sb-.+-auth-token$/.test(k || '')) continue;
+        var v = localStorage.getItem(k);
+        if (!v) continue;
+        try {
+          var o = JSON.parse(v);
+          if (o && (o.access_token || o.refresh_token || (o.currentSession && o.currentSession.access_token) || (o.session && o.session.access_token))) return true;
+        } catch (e) { return true; }
+      }
+    } catch (e) {}
+    return false;
+  };
+  var css =
+    '.nfsk{display:grid;gap:14px}' +
+    '.nfsk-c{background:#fff;border:1px solid #eef0f5;border-top:3px solid #d4a533;border-radius:20px;padding:18px;box-shadow:0 4px 16px #0b1f3f14}' +
+    '.nfsk-r{display:flex;gap:12px;align-items:center;margin-bottom:14px}' +
+    '.nfsk-a{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#16315f,#0b1f3f);flex:none;position:relative;overflow:hidden}' +
+    '.nfsk-a:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#f0cd6e55 50%,transparent 70%);animation:nfsh 1.2s infinite}' +
+    '.nfsk-l{height:13px;border-radius:999px;background:#e7eaf2;position:relative;overflow:hidden;margin:9px 0}' +
+    '.nfsk-l:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffffb8 50%,transparent 70%);animation:nfsh 1.2s infinite}' +
+    '.nfsk-w40{width:40%}.nfsk-w65{width:65%}.nfsk-w85{width:85%}.nfsk-w100{width:100%}' +
+    '.nfsk-t{color:#6b7488;font-weight:700;text-align:center;padding:4px 0 2px}' +
+    '@keyframes nfsh{from{transform:translateX(100%)}to{transform:translateX(-100%)}}' +
+    'html[lang=en] .nfsk-l:after,html[lang=en] .nfsk-a:after{animation-direction:reverse}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  window.forumSkeleton = function (L, count) {
+    count = count || 3;
+    var label = L == 'en' ? 'Loading...' : 'جارٍ التحميل...';
+    var card = '<div class="nfsk-c" aria-hidden="true"><div class="nfsk-r"><span class="nfsk-a"></span><div style="flex:1"><div class="nfsk-l nfsk-w40"></div><div class="nfsk-l nfsk-w65"></div></div></div><div class="nfsk-l nfsk-w100"></div><div class="nfsk-l nfsk-w85"></div><div class="nfsk-l nfsk-w65"></div></div>';
+    var h = '<div class="nfsk" role="status" aria-busy="true" aria-label="' + label + '">';
+    for (var i = 0; i < count; i++) h += card;
+    return h + '<div class="nfsk-t">' + label + '</div></div>';
+  };
+})();

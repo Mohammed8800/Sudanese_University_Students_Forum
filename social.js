@@ -109,8 +109,7 @@
       ['https://wa.me/?text=' + enc(o.t + ' ' + url), brand('#25d366', ic('comment', 20)), 'WhatsApp'],
       ['https://t.me/share/url?url=' + enc(url) + '&text=' + enc(o.t), brand('#2aabee', ic('send', 20)), 'Telegram'],
       ['https://www.facebook.com/sharer/sharer.php?u=' + enc(url), brand('#1877f2', '<b style="font:800 22px Poppins,sans-serif;color:#fff">f</b>'), 'Facebook'],
-      ['https://twitter.com/intent/tweet?text=' + enc(o.t) + '&url=' + enc(url), brand('#111', '<b style="font:800 18px Poppins,sans-serif;color:#fff">X</b>'), 'X'],
-      ['mailto:?subject=' + enc(o.t) + '&body=' + enc(url), brand('#6b7488', ic('mail', 20)), 'Email']
+      ['https://twitter.com/intent/tweet?text=' + enc(o.t) + '&url=' + enc(url), brand('#111', '<b style="font:800 18px Poppins,sans-serif;color:#fff">X</b>'), 'X']
     ];
     var avatar = function (x, group) {
       if (x.avatar) return '<span class="av2 shav' + (group ? ' g' : '') + '"><img src="' + esc(x.avatar) + '" alt=""></span>';
