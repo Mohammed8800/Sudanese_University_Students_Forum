@@ -41,10 +41,11 @@
     o = o || {};
     var p = POSTS[id]; if (!p) return '';
     var i = L == 'en' ? 1 : 0, key = 'p' + id, sv = isSaved(id),
-      s = SECS.filter(function (x) { return x[0] == p.s; })[0] || [p.s, p.s, p.s], tc = (p.cc != null ? p.cc : totalComments(p)), ttl = (p.t[i] || '').trim(), mine = window.SAVED_MY[key] || MY[key];
+      s = SECS.filter(function (x) { return x[0] == p.s; })[0] || [p.s, p.s, p.s], tc = (p.cc != null ? p.cc : totalComments(p)), ttl = (p.t[i] || '').trim(), mine = window.SAVED_MY[key] || MY[key],
+      isMine = !!(window.forumMeId && isUUID(p.u) && p.u === window.forumMeId);
     var T = L == 'en' ? { c: 'Comment', sh: 'Share', cm: 'comments', shr: 'shares', sv: 'Save', dl: 'Saved on this device only' } : { c: 'تعليق', sh: 'مشاركة', cm: 'تعليق', shr: 'مشاركة', sv: 'حفظ', dl: 'محفوظ في جهازك فقط' };
     return '<article class="pcard"><div class="pw"><a href="profile.html?u=' + p.u + '">' + cardAv(p, 46) + '</a><div><a class="pn" href="profile.html?u=' + p.u + '">' + esc(anm(p, L)) + '</a><small>' + (p.d ? p.d[i] : '') + '</small></div>' +
-      (o.noTag ? '' : '<a class="ptag" href="section.html?s=' + p.s + '">' + s[i + 1] + '</a>') + window.postMenuHTML(id, L, sv) + '</div>' +
+      (o.noTag ? '' : '<a class="ptag" href="section.html?s=' + p.s + '">' + s[i + 1] + '</a>') + window.postMenuHTML(id, L, sv, isMine) + '</div>' +
       (p.local ? '<div style="margin-top:10px;display:inline-block;font-size:12px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #f0cd6e;border-radius:999px;padding:4px 12px">' + T.dl + '</div>' : '') +
       (ttl ? '<h3><a href="post.html?p=' + id + '">' + esc(p.t[i]) + '</a></h3>' : '') +
       '<p class="pb" style="' + (ttl ? '' : 'margin-top:12px;font-size:16.5px;color:var(--txt,#1b2437);-webkit-line-clamp:6') + '">' + safeHTML(p.b[i]) + '</p>' + mediaHTML(p.m, 'c' + (o.pfx || '') + id, postTitle(p, i)) +
@@ -79,6 +80,7 @@
       if ((b = e.target.closest('[data-cpl]'))) { copyText(postUrl(b.dataset.cpl), lang); document.querySelectorAll('.cmn.open').forEach(function (x) { x.classList.remove('open'); }); return; }
       if ((b = e.target.closest('[data-svm]'))) { toggleSaved(b.dataset.svm); document.querySelectorAll('.cmn.open').forEach(function (x) { x.classList.remove('open'); }); rerender(); return; }
       if ((b = e.target.closest('[data-rep]'))) { document.querySelectorAll('.cmn.open').forEach(function (x) { x.classList.remove('open'); }); openPostReport(b.dataset.rep, lang); return; }
+      if ((b = e.target.closest('[data-pdel]'))) { var pid = b.dataset.pdel, card = b.closest('.pcard'); document.querySelectorAll('.cmn.open').forEach(function (x) { x.classList.remove('open'); }); window.confirmDeletePost(pid, lang, function (ok, err) { if (!ok) { if (window.toast) window.toast(err && err.message ? String(err.message).slice(0, 120) : (lang == 'en' ? 'Could not delete the post, please try again later' : 'تعذّر حذف المنشور، حاول لاحقاً')); return; } if (card) card.remove(); if (window.toast) window.toast(lang == 'en' ? 'Post deleted permanently' : 'تم حذف المنشور نهائياً'); if (rerender) rerender(); }); return; }
     });
     bindRx(root, MYget, setRx);
     bindMedia(root);

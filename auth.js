@@ -12,6 +12,7 @@
   if (!window.supabase) return; /* CDN failed to load; pages show their own error text */
   var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   window.forumAuth = client; /* shared client for login.html / verify.html */
+  window.forumMeId = null; /* id of the signed-in user, for author-only UI (e.g. post delete) */
 
   /* Mobile header: the injected #auth-area chip (name + logout) overlaps the
      absolutely-centred logo on narrow screens — hide it there. Logout stays
@@ -106,10 +107,11 @@
   };
 
   client.auth.getSession().then(function (res) {
-    if (res && res.data && res.data.session) { renderHeader(res.data.session); window.ensureProfile(res.data.session.user); }
+    if (res && res.data && res.data.session) { window.forumMeId = res.data.session.user.id; renderHeader(res.data.session); window.ensureProfile(res.data.session.user); }
   });
   client.auth.onAuthStateChange(function (_event, session) {
-    if (session) { renderHeader(session); window.ensureProfile(session.user); }
+    if (session) { window.forumMeId = session.user.id; renderHeader(session); window.ensureProfile(session.user); }
+    else { window.forumMeId = null; }
   });
   /* Keep the logout label in sync when the page toggles ar/en. */
   if (window.MutationObserver) {

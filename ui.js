@@ -186,14 +186,15 @@
   /* Shared post ⋯ menu (feed cards + section cards): copy link / save / report.
      Same actions as the post page header menu. Sample ids 1-4 map to their real
      Supabase UUIDs before a report insert; unmapped ids cannot be reported. */
-  window.postMenuHTML = function (id, L, saved) {
+  window.postMenuHTML = function (id, L, saved, isMine) {
     var t = L == 'en'
-      ? { cpl: 'Copy post link', sv: 'Save', svd: 'Remove from saved', rep: 'Report post' }
-      : { cpl: 'نسخ رابط المنشور', sv: 'حفظ', svd: 'إزالة من المحفوظات', rep: 'الإبلاغ عن المنشور' };
+      ? { cpl: 'Copy post link', sv: 'Save', svd: 'Remove from saved', rep: 'Report post', del: 'Delete post' }
+      : { cpl: 'نسخ رابط المنشور', sv: 'حفظ', svd: 'إزالة من المحفوظات', rep: 'الإبلاغ عن المنشور', del: 'حذف المنشور' };
     return '<span class="cmn"><button type="button" class="mbt" data-mn="' + id + '" aria-label="more">' + ic('more', 18) + '</button><span class="mnu">' +
       '<button type="button" data-cpl="' + id + '">' + ic('link', 16) + t.cpl + '</button>' +
       '<button type="button" data-svm="' + id + '" class="' + (saved ? 'on' : '') + '">' + ic('bookmark', 16) + (saved ? t.svd : t.sv) + '</button>' +
-      '<button type="button" data-rep="' + id + '">' + ic('shield', 16) + t.rep + '</button></span></span>';
+      '<button type="button" data-rep="' + id + '">' + ic('shield', 16) + t.rep + '</button>' +
+      (isMine ? '<button type="button" data-pdel="' + id + '" class="danger">' + ic('trash', 16) + t.del + '</button>' : '') + '</span></span>';
   };
   window.openPostReport = function (postId, L) {
     L = L || 'ar';
@@ -225,6 +226,58 @@
           close(); if (window.toast) window.toast(t.rpd);
         });
       }).catch(function () { btn.disabled = false; if (window.toast) window.toast(t.rpe); });
+    };
+  };
+  /* Permanently delete one of MY posts (⋯ menu, author only).
+     Local/device-only posts (saveLocal fallback) are removed from
+     localStorage + memory only; real posts are deleted from Supabase
+     `posts` by UUID — comments/likes/notifications/reports all cascade
+     (ON DELETE CASCADE), so one delete removes the whole thread.
+     `posts_delete_own` RLS allows only the author; the extra
+     .eq('author_id', me.id) is defence in depth. onDone(ok, err). */
+  var _isUuid = function (s) { return typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s); };
+  window.deletePostById = async function (postId) {
+    var p = window.POSTS && window.POSTS[postId];
+    var purge = function () {
+      try { if (window.DB) { DB.set('newposts', (DB.get('newposts', []) || []).filter(function (x) { return String(x.id) !== String(postId); })); DB.set('saved', (DB.get('saved', []) || []).filter(function (x) { return String(x) !== String(postId); })); } } catch (e) {}
+      try { if (window.POSTS) delete window.POSTS[postId]; } catch (e) {}
+      try { if (window.POST_ORDER) window.POST_ORDER = window.POST_ORDER.filter(function (x) { return String(x) !== String(postId); }); } catch (e) {}
+    };
+    if (p && p.local) { purge(); return { ok: true, local: true }; }
+    if (!_isUuid(postId)) throw new Error('not-deletable');
+    if (!window.forumAuth) throw new Error('no-auth');
+    var s = await window.forumAuth.auth.getSession();
+    var me = s.data && s.data.session && s.data.session.user;
+    if (!me) throw new Error('no-session');
+    var r = await window.forumAuth.from('posts').delete().eq('id', postId).eq('author_id', me.id);
+    if (r.error) throw r.error;
+    purge();
+    return { ok: true, local: false };
+  };
+  window.confirmDeletePost = function (postId, L, onDone) {
+    L = L || 'ar';
+    var t = L == 'en'
+      ? { del: 'Delete post', q: 'Do you want to permanently delete this post? This cannot be undone.', yes: 'Delete permanently', no: 'Cancel' }
+      : { del: 'حذف المنشور', q: 'هل تريد حذف هذا المنشور نهائياً؟ لا يمكن التراجع.', yes: 'حذف نهائياً', no: 'إلغاء' };
+    var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var old = document.getElementById('delmd'); if (old) old.remove();
+    var o = document.createElement('div'); o.className = 'mdl'; o.id = 'delmd';
+    o.innerHTML = '<div class="mdc"><div class="mdh"><h3></h3><button type="button" class="mdx" aria-label="close">' + ic('close', 20) + '</button></div><div class="mdb">'
+      + '<p style="line-height:1.9;color:#0b1f3f;font-weight:700;margin:4px 0 16px">' + esc(t.q) + '</p>'
+      + '<div style="display:flex;gap:8px"><button type="button" id="delyes" style="flex:1;height:46px;border:0;border-radius:999px;background:#dc2626;color:#fff;font:700 15px Tajawal,Poppins,sans-serif;cursor:pointer">' + esc(t.yes) + '</button>'
+      + '<button type="button" id="delno" style="flex:1;height:46px;border:1.5px solid #dde1ec;border-radius:999px;background:#fafbfe;color:#0b1f3f;font:700 15px Tajawal,Poppins,sans-serif;cursor:pointer">' + esc(t.no) + '</button></div></div></div>';
+    o.querySelector('h3').textContent = t.del; document.body.appendChild(o);
+    var done = false;
+    var close = function () { o.remove(); document.removeEventListener('keydown', escKey); };
+    var escKey = function (e) { if (e.key == 'Escape' && !done) close(); };
+    o.onclick = function (e) { if (!done && (e.target === o || e.target.closest('.mdx'))) close(); };
+    document.addEventListener('keydown', escKey);
+    o.querySelector('#delno').onclick = function () { close(); };
+    o.querySelector('#delyes').onclick = function () {
+      if (done) return; done = true;
+      var yes = o.querySelector('#delyes'), no = o.querySelector('#delno');
+      yes.disabled = true; no.disabled = true; yes.style.opacity = '.6';
+      window.deletePostById(postId).then(function () { close(); if (onDone) onDone(true); }).catch(function (err) { close(); if (onDone) onDone(false, err); });
     };
   };
   /* Close any open post ⋯ menu when tapping elsewhere on the page. */
@@ -292,6 +345,7 @@
     '.pcard .mnu button,.post .mnu button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;font:700 13.5px Tajawal,Poppins,sans-serif;color:#0b1f3f;padding:9px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}' +
     '.pcard .mnu button:hover,.post .mnu button:hover{background:#fffbee}' +
     '.pcard .mnu button.on,.post .mnu button.on{color:#b8860b}.pcard .mnu button.on svg,.post .mnu button.on svg{fill:#d4a533;stroke:#b8860b}' +
+    '.pcard .mnu button.danger,.post .mnu button.danger{color:#dc2626}.pcard .mnu button.danger:hover,.post .mnu button.danger:hover{background:#fef2f2}' +
     '.rr{display:flex;gap:10px;align-items:center;padding:10px 4px;font:700 14.5px Tajawal,Poppins,sans-serif;color:#0b1f3f;cursor:pointer}.rr input{accent-color:#d4a533;width:18px;height:18px;flex:none}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   var defs = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
