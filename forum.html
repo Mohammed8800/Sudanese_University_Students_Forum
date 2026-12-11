@@ -107,7 +107,7 @@ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{F=+b.dataset.f;r
 side(t,i);right(t,i);feed(t,i)}
 const FD=$('feed');
 FD.addEventListener('click',e=>{let b;if(b=e.target.closest('[data-retry]')){FEED_ERR=false;FEED_LOADED=false;loadFeed();return}
-if(b=e.target.closest('[data-rxs]')){const id=b.dataset.rxs,pid=id.slice(1);if(window.showReactors)showReactors(pid,L,null,parseInt((b.querySelector('b')||{}).textContent,10)||0);return}
+if(b=e.target.closest('[data-rxs]')){const id=b.dataset.rxs,pid=id.slice(1);if(window.showReactors)showReactors(pid,L,null,parseInt((b.querySelector('b')||{}).textContent,10)||0,{onRemoved:()=>{delete my[id];setMy(id,null);feed(T[L],L=='ar'?0:1)}});return}
 if(b=e.target.closest('[data-mn]')){const m=b.closest('.cmn'),o=m.classList.contains('open');document.querySelectorAll('.cmn.open').forEach(x=>x.classList.remove('open'));if(!o)m.classList.add('open');return}
 if(b=e.target.closest('[data-cpl]')){copyText(postUrl(b.dataset.cpl),L);document.querySelectorAll('.cmn.open').forEach(x=>x.classList.remove('open'));return}
 if(b=e.target.closest('[data-svm]')){toggleSaved(b.dataset.svm);document.querySelectorAll('.cmn.open').forEach(x=>x.classList.remove('open'));feed(T[L],L=='ar'?0:1);return}

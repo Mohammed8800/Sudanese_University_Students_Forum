@@ -118,7 +118,7 @@
     root.addEventListener('click', function (e) {
       if (long) { long = 0; return; }
       var p = e.target.closest('.rxp button');
-      if (p) { var w = p.closest('.rxw'); w.classList.remove('open'); set(w.dataset.rx, p.dataset.k); return; }
+      if (p) { var w = p.closest('.rxw'); w.classList.remove('open'); set(w.dataset.rx, get(w.dataset.rx) == p.dataset.k ? null : p.dataset.k); return; }
       var b = e.target.closest('.rxb');
       if (b) { var id = b.closest('.rxw').dataset.rx; set(id, get(id) ? null : 'like'); }
     });
@@ -140,6 +140,10 @@
     var title = L == 'en' ? 'Reactions' : 'التفاعلات';
     var all = L == 'en' ? 'All' : 'الكل';
     var none = L == 'en' ? 'No reactions yet.' : 'لا توجد تفاعلات بعد.';
+    var youTxt = L == 'en' ? 'You' : 'أنت', hintTxt = L == 'en' ? 'Tap to remove' : 'اضغط للإزالة',
+      removedTxt = L == 'en' ? 'Your reaction was removed' : 'تمت إزالة تفاعلك',
+      failTxt = L == 'en' ? 'Could not remove your reaction, please try again' : 'تعذّرت إزالة تفاعلك، حاول مجدداً';
+    var meId = (opts && opts.meId) || window.forumMeId || null, removing = false;
     var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
     var old = document.getElementById('rxmd'); if (old) old.remove();
     var o = document.createElement('div'); o.className = 'mdl'; o.id = 'rxmd';
@@ -163,10 +167,29 @@
       var rows = list.filter(function (r) { return cur == 'all' || r.k == cur; });
       box.innerHTML = rows.length ? rows.map(function (r) {
         var av = r.av ? '<img src="' + esc(r.av) + '" alt="">' : esc((r.n || '?').charAt(0));
+        if (meId && r.id === meId) return '<button type="button" class="rxr rxown" data-rxown aria-label="' + esc(youTxt + ' — ' + hintTxt) + '"><span class="rxa"><span class="rxav">' + av + '</span><span class="rxb2">' + rxIcon(r.k, 18) + '</span></span><span class="rxn">' + esc(youTxt) + '<small class="rxhint">' + esc(hintTxt) + '</small></span></button>';
         return '<div class="rxr"><a class="rxa" href="profile.html?u=' + esc(r.id) + '"><span class="rxav">' + av + '</span><span class="rxb2">' + rxIcon(r.k, 18) + '</span></a><div class="rxn"><a href="profile.html?u=' + esc(r.id) + '">' + esc(r.n) + '</a></div></div>';
       }).join('') : '<div class="rxempty">' + none + '</div>';
     };
     tabs.onclick = function (e) { var b = e.target.closest('[data-t]'); if (b) { cur = b.dataset.t; draw(); } };
+    box.onclick = function (e) {
+      var b = e.target.closest('[data-rxown]'); if (!b || removing || !meId) return;
+      removing = true; b.disabled = true; b.style.opacity = '.55';
+      var table = (opts && opts.table) || 'post_likes', eqCol = (opts && opts.eqCol) || 'post_id';
+      var done = function () {
+        list = list.filter(function (r) { return r.id !== meId; });
+        if (opts && opts.onRemoved) { try { opts.onRemoved(); } catch (err) {} }
+        if (window.toast) window.toast(removedTxt);
+        if (!list.length) { close(); return; }
+        if (cur != 'all' && !list.some(function (r) { return r.k == cur; })) cur = 'all';
+        removing = false; draw();
+      };
+      if (!window.forumAuth || !isUuid) { removing = false; b.disabled = false; b.style.opacity = ''; if (window.toast) window.toast(failTxt); return; }
+      window.forumAuth.from(table).delete().eq(eqCol, id).eq('user_id', meId).then(function (r) {
+        if (r.error) throw r.error;
+        done();
+      }).catch(function () { removing = false; b.disabled = false; b.style.opacity = ''; if (window.toast) window.toast(failTxt); });
+    };
     var errTxt = L == 'en' ? 'Could not load reactions. Check your connection and try again.' : '\u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u062a\u0641\u0627\u0639\u0644\u0627\u062a\u060c \u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0648\u062d\u0627\u0648\u0644 \u0645\u062c\u062f\u062f\u0627\u064b.';
     var retryTxt = L == 'en' ? 'Retry' : '\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629';
     var retryFn = null;
@@ -187,12 +210,20 @@
         list = likes.map(function (x) { return { id: x.user_id, k: x.reaction_type || 'like', n: (names[x.user_id] && names[x.user_id].n) || (L == 'en' ? 'Student' : '\u0637\u0627\u0644\u0628'), av: names[x.user_id] ? names[x.user_id].av : '' }; });
         draw();
       };
-      if (!ids.length) { build({}); return; }
+      var buildWithMe = function (names) {
+        if (meId || !window.forumAuth) { build(names); return; }
+        window.forumAuth.auth.getSession().then(function (s) {
+          var u = s.data && s.data.session && s.data.session.user;
+          if (u) meId = u.id;
+          build(names);
+        }).catch(function () { build(names); });
+      };
+      if (!ids.length) { buildWithMe({}); return; }
       if (!window.forumAuth) { showErr('', function () { finish(likes); }); return; }
       window.forumAuth.from('profiles').select('id,display_name,avatar_url').in('id', ids).then(function (r) {
         if (r.error) { showErr(r.error.message || r.error.code || '', function () { finish(likes); }); return; }
         var names = {}; (r.data || []).forEach(function (u) { names[u.id] = { n: u.display_name || '', av: u.avatar_url || '' }; });
-        build(names);
+        buildWithMe(names);
       }).catch(function (e) { showErr(e && e.message ? e.message : '', function () { finish(likes); }); });
     };
     var load = function () {
@@ -326,20 +357,9 @@
       if (!e.target.closest('.cmn')) document.querySelectorAll('.cmn.open').forEach(function (x) { x.classList.remove('open'); });
     });
   }
-  /* GIF panel */
-  window.GIFS = ['heart', 'thumbs', 'laugh', 'star', 'fire', 'party'];
-  window.toggleGifs = function (host, onPick) {
-    var old = host.querySelector('.gfp');
-    if (old) { old.remove(); return; }
-    var d = document.createElement('div'); d.className = 'gfp';
-    d.innerHTML = GIFS.map(function (g) { return '<button type="button" data-g="media/gifs/' + g + '.gif"><img src="media/gifs/' + g + '.gif" alt="GIF"></button>'; }).join('');
-    d.onclick = function (e) { var b = e.target.closest('[data-g]'); if (b) { d.remove(); onPick(b.dataset.g); } };
-    host.appendChild(d);
-    setTimeout(function () {
-      var off = function (e) { if (!d.contains(e.target) && !e.target.closest('[data-gifbtn]')) { d.remove(); document.removeEventListener('click', off); } };
-      document.addEventListener('click', off);
-    }, 0);
-  };
+  /* Sticker picker (defaults / favorites / packs / my stickers / create)
+     lives in stickers.js, loaded after ui.js on chat.html + post.html.
+     It provides window.STICKERS and window.toggleGifs (unified picker). */
   window.safeHTML = function (h) {
     var t = document.createElement('template'); t.innerHTML = h;
     var ok = { B: 1, STRONG: 1, I: 1, EM: 1, U: 1, BR: 1, SPAN: 1, DIV: 1, P: 1, FONT: 1 };
@@ -375,6 +395,7 @@
     '@media(max-width:640px){.mdl{place-items:end center;padding:0}.mdc{border-radius:22px 22px 0 0;max-width:none;max-height:90vh}}' +
     '.rxt{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid #eef0f5;margin-bottom:8px}.rxt button{border:0;background:none;padding:8px 12px;cursor:pointer;font:700 14px Tajawal,Poppins,sans-serif;color:#6b7488;display:inline-flex;gap:5px;align-items:center;white-space:nowrap;border-bottom:3px solid transparent}.rxt button.on{color:#0b1f3f;border-bottom-color:#d4a533}' +
     '.rxr{display:flex;align-items:center;gap:12px;padding:8px 0}.rxa{position:relative;display:block;text-decoration:none}.rxb2{position:absolute;bottom:-4px;inset-inline-end:-4px;display:block;background:#fff;border-radius:50%;line-height:0;padding:1px}.rxn{flex:1;min-width:0;font-weight:700}.rxn a{color:#0b1f3f;text-decoration:none}' +
+    'button.rxown{width:100%;border:0;background:#fff8e1;border-radius:14px;padding:8px 10px;cursor:pointer;font:inherit;text-align:start;color:#0b1f3f}button.rxown:hover{background:#fff3cf}.rxhint{display:block;font-size:12px;font-weight:700;color:#b8860b;margin-top:1px}' +
     '.rxav{width:46px;height:46px;border-radius:50%;background:#0b1f3f;color:#f0cd6e;display:inline-grid;place-items:center;font-weight:800;font-size:18px;overflow:hidden;flex:none}.rxav img{width:100%;height:100%;object-fit:cover;display:block}' +
     '.rxempty{padding:28px 10px;text-align:center;color:#6b7488;line-height:1.8}' +
     '.pcard .cmn,.post .cmn{position:relative;flex:none}' +

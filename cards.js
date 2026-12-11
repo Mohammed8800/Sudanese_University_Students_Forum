@@ -19,7 +19,8 @@
     ['lost', 'المفقودات والموجودات', 'Lost & Found', '#9333ea', 'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5'],
     ['club', 'الأنشطة والنوادي', 'Activities & Clubs', '#e11d48', 'M12 3l2.800 6 6.200.7-4.600 4.300 1.300 6.200L12 17l-5.700 3.200 1.300-6.200L3 9.700 9.200 9z'],
     ['jobs', 'وظائف ودوام جزئي', 'Jobs & Part-time', '#1d4ed8', 'M3 8h18v12H3zM9 8V5h6v3'],
-    ['life', 'الحياة الجامعية', 'Campus Life', '#16a34a', 'M4 5h16v11H9l-5 4z']
+    ['life', 'الحياة الجامعية', 'Campus Life', '#16a34a', 'M4 5h16v11H9l-5 4z'],
+    ['other', 'أخرى', 'Other', '#64748b', 'M5 12h.01M12 12h.01M19 12h.01']
   ];
   var isUUID = function (s) { return typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -74,7 +75,7 @@
     };
     root.addEventListener('click', function (e) {
       var b, lang = L();
-      if ((b = e.target.closest('[data-rxs]'))) { var id = b.dataset.rxs; showReactors(id.slice(1), lang, null, parseInt((b.querySelector('b') || {}).textContent, 10) || 0); return; }
+      if ((b = e.target.closest('[data-rxs]'))) { var id = b.dataset.rxs; showReactors(id.slice(1), lang, null, parseInt((b.querySelector('b') || {}).textContent, 10) || 0, { onRemoved: function () { delete window.SAVED_MY[id]; setMy(id, null); if (rerender) rerender(); } }); return; }
       if ((b = e.target.closest('[data-sh]'))) { var pid = b.dataset.sh; openShare({ id: pid, t: postTitle(POSTS[pid], lang == 'en' ? 1 : 0), L: lang, onShared: rerender }); return; }
       if ((b = e.target.closest('[data-mn]'))) { var m = b.closest('.cmn'), o = m.classList.contains('open'); document.querySelectorAll('.cmn.open').forEach(function (x) { x.classList.remove('open'); }); if (!o) m.classList.add('open'); return; }
       if ((b = e.target.closest('[data-cpl]'))) { copyText(postUrl(b.dataset.cpl), lang); document.querySelectorAll('.cmn.open').forEach(function (x) { x.classList.remove('open'); }); return; }
