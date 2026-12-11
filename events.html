@@ -74,7 +74,7 @@ async function initMe(){
 function fmtDay(d){return d.toLocaleDateString(L=='ar'?'ar':'en',{month:'short'})}
 function fmtFull(iso){const d=new Date(iso);return d.toLocaleDateString(L=='ar'?'ar':'en',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+d.toLocaleTimeString(L=='ar'?'ar':'en',{hour:'numeric',minute:'2-digit'})}
 function evUrl(id){return new URL('events.html?e='+id,location.href).href}
-function canEdit(e){return !!(me&&(e.creator_id===me.id||isAdmin))}
+function canEdit(e){return !!(me&&e.creator_id!=='9f4f927e-5f90-4e3b-95b9-7388a8ba6e11'&&(e.creator_id===me.id||isAdmin))}
 function avHTML(p,s){s=s||42;if(p&&p.avatar_url)return '<span class="av2" style="width:'+s+'px;height:'+s+'px"><img src="'+esc(p.avatar_url)+'" alt=""></span>';const n=(p&&p.display_name)||t().user;return '<span class="av2" style="width:'+s+'px;height:'+s+'px;font-size:'+Math.round(s*.42)+'px">'+esc(n.trim().charAt(0)||'?')+'</span>'}
 async function fetchCounts(ids){
   counts={};mySt={};

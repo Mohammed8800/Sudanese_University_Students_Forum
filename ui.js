@@ -1,5 +1,6 @@
 /* Shared UI kit: icon set, designed reactions, reaction picker, GIF panel */
 (function () {
+  window.ASSISTANT_ID = '9f4f927e-5f90-4e3b-95b9-7388a8ba6e11'; /* official «مساعد المنتدى» — protected: no report/hide/block/ban/delete */
   var D = ' fill="currentColor" fill-opacity=".13" stroke="none"';
   var ICONS = {
     image: '<rect x="3" y="4" width="18" height="16" rx="3.5"' + D + '/><rect x="3" y="4" width="18" height="16" rx="3.5"/><circle cx="9" cy="9.6" r="1.8"/><path d="M4 17.5l5-5 4 4 2.5-2.5L20 18"/>',
@@ -218,20 +219,22 @@
      unmapped ids cannot be reported. */
   window.postMenuHTML = function (id, L, saved, isMine, authorId, isAdmin) {
     var isUuid = function (s) { return typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s); };
-    var other = !isMine && isUuid(authorId);
+    var prot = authorId === window.ASSISTANT_ID;
+    var other = !isMine && !prot && isUuid(authorId);
     var t = L == 'en'
       ? { cpl: 'Copy post link', sv: 'Save', svd: 'Remove from saved', rep: 'Report post', del: 'Delete post', hid: 'Hide post', blk: 'Block user', ban: 'Ban author from posting' }
       : { cpl: 'نسخ رابط المنشور', sv: 'حفظ', svd: 'إزالة من المحفوظات', rep: 'الإبلاغ عن المنشور', del: 'حذف المنشور', hid: 'إخفاء المنشور', blk: 'حظر المستخدم', ban: 'حظر صاحب المنشور من النشر' };
     return '<span class="cmn"><button type="button" class="mbt" data-mn="' + id + '" aria-label="more">' + ic('more', 18) + '</button><span class="mnu">' +
       '<button type="button" data-cpl="' + id + '">' + ic('link', 16) + t.cpl + '</button>' +
       '<button type="button" data-svm="' + id + '" class="' + (saved ? 'on' : '') + '">' + ic('bookmark', 16) + (saved ? t.svd : t.sv) + '</button>' +
-      (isMine ? '' : '<button type="button" data-rep="' + id + '">' + ic('shield', 16) + t.rep + '</button>') +
-      '<button type="button" data-hide="' + id + '">' + ic('eye', 16) + t.hid + '</button>' +
+      ((isMine || prot) ? '' : '<button type="button" data-rep="' + id + '">' + ic('shield', 16) + t.rep + '</button>') +
+      (prot ? '' : '<button type="button" data-hide="' + id + '">' + ic('eye', 16) + t.hid + '</button>') +
       (other ? '<button type="button" data-blk="' + authorId + '" data-blkpid="' + id + '" class="danger">' + ic('block', 16) + t.blk + '</button>' : '') +
       (other && isAdmin ? '<button type="button" data-ban="' + authorId + '" data-banpid="' + id + '" class="danger">' + ic('shield', 16) + t.ban + '</button>' : '') +
-      (isMine ? '<button type="button" data-pdel="' + id + '" class="danger">' + ic('trash', 16) + t.del + '</button>' : '') + '</span></span>';
+      ((isMine && !prot) ? '<button type="button" data-pdel="' + id + '" class="danger">' + ic('trash', 16) + t.del + '</button>' : '') + '</span></span>';
   };
   window.openPostReport = function (postId, L) {
+    if (window.POSTS && window.POSTS[postId] && window.POSTS[postId].u === window.ASSISTANT_ID) return;
     L = L || 'ar';
     var t = L == 'en'
       ? { rep: 'Report post', rr1: 'Inappropriate content', rr2: 'Spam or advertisement', rr3: 'Harassment or abuse', rr4: 'False or misleading information', rr5: 'Other', rps: 'Send report', rpd: 'Report sent, we will review it soon', rpe: 'Could not send the report, please try again later', login: 'Please sign in first' }
@@ -273,6 +276,7 @@
   var _isUuid = function (s) { return typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s); };
   window.deletePostById = async function (postId) {
     var p = window.POSTS && window.POSTS[postId];
+    if (p && p.u === window.ASSISTANT_ID) throw new Error('protected');
     var purge = function () {
       try { if (window.DB) { DB.set('newposts', (DB.get('newposts', []) || []).filter(function (x) { return String(x.id) !== String(postId); })); DB.set('saved', (DB.get('saved', []) || []).filter(function (x) { return String(x) !== String(postId); })); } } catch (e) {}
       try { if (window.POSTS) delete window.POSTS[postId]; } catch (e) {}

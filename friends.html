@@ -124,7 +124,7 @@ else if(a==='cancel'){await window.forumAuth.from('friendships').delete().eq('re
 else if(a==='accept'){const rr=await window.forumAuth.from('friendships').update({status:'accepted'}).eq('requester_id',id).eq('addressee_id',MEID).eq('status','pending');if(rr.error)throw rr.error;if(window.notifyUser)window.notifyUser({userId:id,type:'friend_accept'});}
 else if(a==='decline'){await window.forumAuth.from('friendships').delete().eq('requester_id',id).eq('addressee_id',MEID).eq('status','pending');}
 else if(a==='unfriend'){await window.forumAuth.from('friendships').delete().eq('requester_id',MEID).eq('addressee_id',id);await window.forumAuth.from('friendships').delete().eq('requester_id',id).eq('addressee_id',MEID);}
-else if(a==='block'){await window.forumAuth.from('friendships').delete().eq('requester_id',MEID).eq('addressee_id',id);await window.forumAuth.from('friendships').delete().eq('requester_id',id).eq('addressee_id',MEID);const rr=await window.forumAuth.from('friendships').insert({requester_id:MEID,addressee_id:id,status:'blocked'});if(rr.error)throw rr.error;}
+else if(a==='block'){if(id==='9f4f927e-5f90-4e3b-95b9-7388a8ba6e11')return;await window.forumAuth.from('friendships').delete().eq('requester_id',MEID).eq('addressee_id',id);await window.forumAuth.from('friendships').delete().eq('requester_id',id).eq('addressee_id',MEID);const rr=await window.forumAuth.from('friendships').insert({requester_id:MEID,addressee_id:id,status:'blocked'});if(rr.error)throw rr.error;}
 else if(a==='unblock'){await window.forumAuth.from('friendships').delete().eq('requester_id',MEID).eq('addressee_id',id);await window.forumAuth.from('friendships').delete().eq('requester_id',id).eq('addressee_id',MEID);}
 }catch(e){return;}
 try{await loadFriends();}catch(e){}

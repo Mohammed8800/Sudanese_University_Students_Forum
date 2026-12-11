@@ -240,7 +240,7 @@ else{
       +chips('uf',[['all',t.all],['admins',t.admins],['banned',t.banned]],uF)
       +`<div class="tot">${t.total}: ${uTot}</div>`
       +(U.length?`<div class="list">${U.map((u,x)=>{const off=(u.settings&&u.settings.deactivated),self=u.id===ME.id;
-        return `<div class="r">${ava(u,44)}<div class="m"><b class="nm"><a href="profile.html?u=${u.id}">${esc(u.display_name)}</a></b><div class="bdgs">${self?`<span class="tg ok">${t.you}</span>`:''}<span class="tg ${u.role=='admin'?'adm':'ok'}">${u.role=='admin'?t.roleAdm:t.roleUsr}</span>${off?`<span class="tg bad">${t.sus}</span>`:''}${u.banned_from_posting?`<span class="tg bad">${t.bannedPost}</span>`:''}</div><small>${esc([u.university,u.major,u.academic_year].filter(Boolean).join(' · '))}</small><small class="dt">${t.joined}: ${fmt(u.created_at)}</small></div><div class="as"><button class="a" onclick="location.href='profile.html?u=${u.id}'">${t.profile}</button>${self?'':btn('role',x,u.role=='admin'?t.unadm:t.mkadm)+btn('sus',x,off?t.activate:t.suspend)+btn('ban',x,u.banned_from_posting?t.unbanPost:t.banPost)+dl('u',x)}</div></div>`}).join('')}</div>`
+        return `<div class="r">${ava(u,44)}<div class="m"><b class="nm"><a href="profile.html?u=${u.id}">${esc(u.display_name)}</a></b><div class="bdgs">${self?`<span class="tg ok">${t.you}</span>`:''}<span class="tg ${u.role=='admin'?'adm':'ok'}">${u.role=='admin'?t.roleAdm:t.roleUsr}</span>${off?`<span class="tg bad">${t.sus}</span>`:''}${u.banned_from_posting?`<span class="tg bad">${t.bannedPost}</span>`:''}</div><small>${esc([u.university,u.major,u.academic_year].filter(Boolean).join(' · '))}</small><small class="dt">${t.joined}: ${fmt(u.created_at)}</small></div><div class="as"><button class="a" onclick="location.href='profile.html?u=${u.id}'">${t.profile}</button>${(self||u.id==='9f4f927e-5f90-4e3b-95b9-7388a8ba6e11')?'':btn('role',x,u.role=='admin'?t.unadm:t.mkadm)+btn('sus',x,off?t.activate:t.suspend)+btn('ban',x,u.banned_from_posting?t.unbanPost:t.banPost)+dl('u',x)}</div></div>`}).join('')}</div>`
         +moreBtn('umore',U.length,uTot,t)
         :`<div class="list"><div class="empty">${uBusy?t.loading:t.nousers}</div></div>`);
   }
@@ -248,7 +248,7 @@ else{
     h=`<input class="search" id="pq" placeholder="${t.srchP}" value="${esc(pQ)}">`
       +`<select class="search sel" id="psec"><option value="all" ${pSec=='all'?'selected':''}>${t.allSecs}</option>${SEC.map(s=>`<option value="${s[0]}" ${pSec==s[0]?'selected':''}>${s[i+1]}</option>`).join('')}</select>`
       +`<div class="tot">${t.total}: ${pTot}</div>`
-      +(P.length?`<div class="list">${P.map((p,x)=>`<div class="r">${ava(p.profiles,40)}<div class="m"><b class="nm"><a href="post.html?p=${p.id}">${esc((p.title||'').trim()||(p.body||'').slice(0,120)||t.noTitle)}</a></b>${(p.is_pinned||p.is_locked)?`<div class="bdgs">${p.is_pinned?`<span class="tg pin">${t.pinned}</span>`:''}${p.is_locked?`<span class="tg bad">${t.locked}</span>`:''}</div>`:''}<small>${esc(p.profiles&&p.profiles.display_name||'')} · <span class="secchip" style="--sc:${secColor(p.section_id)}">${esc(secName(p.section_id))}</span></small><small class="dt">${t.postedOn}: ${fmt(p.created_at)}</small></div><div class="as"><button class="a" onclick="location.href='post.html?p=${p.id}'">${t.view}</button>${btn('pin',x,p.is_pinned?t.unpin:t.pin)}${btn('lock',x,p.is_locked?t.unlock:t.lock)}${dl('p',x)}</div></div>`).join('')}</div>`
+      +(P.length?`<div class="list">${P.map((p,x)=>`<div class="r">${ava(p.profiles,40)}<div class="m"><b class="nm"><a href="post.html?p=${p.id}">${esc((p.title||'').trim()||(p.body||'').slice(0,120)||t.noTitle)}</a></b>${(p.is_pinned||p.is_locked)?`<div class="bdgs">${p.is_pinned?`<span class="tg pin">${t.pinned}</span>`:''}${p.is_locked?`<span class="tg bad">${t.locked}</span>`:''}</div>`:''}<small>${esc(p.profiles&&p.profiles.display_name||'')} · <span class="secchip" style="--sc:${secColor(p.section_id)}">${esc(secName(p.section_id))}</span></small><small class="dt">${t.postedOn}: ${fmt(p.created_at)}</small></div><div class="as"><button class="a" onclick="location.href='post.html?p=${p.id}'">${t.view}</button>${btn('pin',x,p.is_pinned?t.unpin:t.pin)}${btn('lock',x,p.is_locked?t.unlock:t.lock)}${p.author_id==='9f4f927e-5f90-4e3b-95b9-7388a8ba6e11'?'':dl('p',x)}</div></div>`).join('')}</div>`
         +moreBtn('pmore',P.length,pTot,t)
         :`<div class="list"><div class="empty">${pBusy?t.loading:t.noposts}</div></div>`);
   }
@@ -270,8 +270,8 @@ else{
           <small>${t.by} ${esc(x._reporter&&x._reporter.display_name||'')} · ${t.reportedOn}: ${fmt(x.created_at)}</small>
         </div><div class="as">
           ${postId?`<button class="a" onclick="location.href='post.html?p=${postId}'">${t.openPost}</button>`:''}
-          ${x.status=='open'?dl('r',k,t.remove):''}
-          ${x.status=='open'&&x._authorId&&x._authorId!==ME.id?btn('rban',k,banned?t.unbanAuthor:t.banAuthor):''}
+          ${x.status=='open'&&x._authorId!=='9f4f927e-5f90-4e3b-95b9-7388a8ba6e11'?dl('r',k,t.remove):''}
+          ${x.status=='open'&&x._authorId&&x._authorId!==ME.id&&x._authorId!=='9f4f927e-5f90-4e3b-95b9-7388a8ba6e11'?btn('rban',k,banned?t.unbanAuthor:t.banAuthor):''}
           ${x.status=='open'?btn('dis',k,t.dismiss):''}
         </div></div>`}).join('')}</div>`
         +moreBtn('rmore',R.length,rTot,t)
@@ -308,6 +308,9 @@ $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=+b.dataset.
 $('pane').onclick=async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a,x=+b.dataset.i,t=T[L],db=window.forumAuth;
+  if((a=='role'||a=='sus'||a=='ban'||a=='delu')&&U[x]&&U[x].id==='9f4f927e-5f90-4e3b-95b9-7388a8ba6e11')return;
+  if(a=='delp'&&P[x]&&P[x].author_id==='9f4f927e-5f90-4e3b-95b9-7388a8ba6e11')return;
+  if((a=='rban'||a=='delr')&&R[x]&&R[x]._authorId==='9f4f927e-5f90-4e3b-95b9-7388a8ba6e11')return;
   try{
     if(a=='umore'){uPg++;await loadUsers(false)}
     else if(a=='pmore'){pPg++;await loadPosts(false)}

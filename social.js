@@ -325,6 +325,7 @@
   window.hiddenPostTitles = function () { return DB.get('hiddenPosts', []) || []; };
   window.isPostHidden = function (id) { return window.hiddenPostIds().indexOf(String(id)) > -1; };
   window.hidePost = function (id, title) {
+    if (window.POSTS && window.POSTS[id] && window.POSTS[id].u === window.ASSISTANT_ID) return false;
     var l = DB.get('hiddenPosts', []) || [];
     if (l.some(function (x) { return String(x.id) === String(id); })) return false;
     l.unshift({ id: String(id), t: title || '' });
@@ -349,7 +350,7 @@
   };
   /* --- Blocked users (Supabase friendships status='blocked') --- */
   window.BLOCKED_SET = new Set((function () { try { return (DB.get('fr', { b: [] }).b || []).map(function (x) { return String(x); }); } catch (e) { return []; } })());
-  window.isBlockedAuthor = function (aid) { return !!aid && window.BLOCKED_SET.has(String(aid)); };
+  window.isBlockedAuthor = function (aid) { return !!aid && aid !== window.ASSISTANT_ID && window.BLOCKED_SET.has(String(aid)); };
   var _blkP = null;
   window.loadBlockedIds = function () {
     if (_blkP) return _blkP;
@@ -372,6 +373,7 @@
   /* Block a real user: delete any friendship rows both ways, then insert
      status='blocked' (exactly like friends.html frAction('block')). */
   window.blockUserById = async function (uid) {
+    if (uid === window.ASSISTANT_ID) throw new Error('protected');
     if (!_isUuid(uid)) throw new Error('not-a-user');
     if (!window.forumAuth) throw new Error('no-auth');
     var s = await window.forumAuth.auth.getSession();
@@ -407,6 +409,7 @@
   };
   /* --- Admin ban from posting --- */
   window.banUserFromPosting = async function (uid, banned) {
+    if (uid === window.ASSISTANT_ID && banned) throw new Error('protected');
     if (!_isUuid(uid)) throw new Error('not-a-user');
     if (!window.forumAuth) throw new Error('no-auth');
     var r = await window.forumAuth.from('profiles').update({ banned_from_posting: !!banned }).eq('id', uid);
