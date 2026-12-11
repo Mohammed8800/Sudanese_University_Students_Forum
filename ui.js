@@ -480,8 +480,9 @@
     '.pcard .pw>div,.who>div{min-width:0;flex:1 4 auto}' +
     '.pcard .pn,.who .n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}' +
     '.pcard .pw small,.who small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}' +
-    '.pcard .ptag,.card .tag,.who .tag{flex:0 1 auto;min-width:0;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    '.pcard .cmn,.card .cmn,.who .cmn{position:relative;flex:none}';
+    '.pcard .ptag,.card .tag,.who .tag{flex:0 1 auto;min-width:0;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.pcard .cmn,.card .cmn,.who .cmn{position:relative;flex:none}' +
+    '.pcard h3,.pcard .pb,.card h3,.card .pb{unicode-bidi:plaintext;text-align:start}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
 /* No sample-data flash: synchronous stored-session hint + skeleton cards.

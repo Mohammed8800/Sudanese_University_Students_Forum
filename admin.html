@@ -96,7 +96,8 @@ const toast=m=>{const e=$('toast');e.textContent=m;e.classList.add('show');clear
 const btn=(a,i,txt,c='')=>`<button class="a ${c}" data-a="${a}" data-i="${i}">${txt}</button>`;
 function secName(id){const s=SEC.find(x=>x[0]==id);return s?s[L=='ar'?1:2]:id}
 function secColor(id){const s=SEC.find(x=>x[0]==id);return s?s[3]:'#64748b'}
-function fmt(d){if(!d)return'';const x=new Date(d);if(isNaN(x))return'';const p=n=>String(n).padStart(2,'0');return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate())+' '+p(x.getHours())+':'+p(x.getMinutes())}
+const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],EN_M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function fmt(d){if(!d)return'';const x=new Date(d);if(isNaN(x))return'';const p=n=>String(n).padStart(2,'0');return x.getDate()+' '+(L=='ar'?AR_M:EN_M)[x.getMonth()]+' '+x.getFullYear()+' · '+p(x.getHours())+':'+p(x.getMinutes())}
 function ava(u,sz){const n=(u&&u.display_name)||'?';if(u&&u.avatar_url)return `<img class="av" style="width:${sz}px;height:${sz}px" src="${esc(u.avatar_url)}" alt="">`;return `<span class="av ini" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px">${esc(n.trim()[0]||'?')}</span>`}
 const cleanQ=q=>q.replace(/[%_,()\\]/g,' ').trim();
 async function boot(){

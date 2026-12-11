@@ -50,7 +50,7 @@
       (p.local ? '<div style="margin-top:10px;display:inline-block;font-size:12px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #f0cd6e;border-radius:999px;padding:4px 12px">' + T.dl + '</div>' : '') +
       (ttl ? '<h3><a href="post.html?p=' + id + '">' + esc(p.t[i]) + '</a></h3>' : '') +
       '<p class="pb" style="' + (ttl ? '' : 'margin-top:12px;font-size:16.5px;color:var(--txt,#1b2437);-webkit-line-clamp:6') + '">' + safeHTML(p.b[i]) + '</p>' + mediaHTML(p.m, 'c' + (o.pfx || '') + id, postTitle(p, i)) +
-      '<div class="psm">' + rxSum(p.r, mine, key) + '<span class="g"></span><a href="post.html?p=' + id + '">' + tc + ' ' + T.cm + '</a>' + (p.sh ? '<span>' + p.sh + ' ' + T.shr + '</span>' : '') + '</div>' +
+      '<div class="psm">' + rxSum(p.r, mine, key) + '<span class="g"></span><a href="post.html?p=' + id + '">' + tc + ' ' + (L=='en'?(tc===1?'comment':'comments'):(tc===1?'تعليق':tc===2?'تعليقان':'تعليقات')) + '</a>' + (p.sh ? '<span>' + p.sh + ' ' + (L=='en'?(p.sh===1?'share':'shares'):(p.sh===1?'مشاركة':p.sh===2?'مشاركتان':'مشاركات')) + '</span>' : '') + '</div>' +
       '<div class="pac">' + rxBtn(key, mine, L) + '<a class="act" href="post.html?p=' + id + '">' + ic('comment', 19) + T.c + '</a><button class="act" data-sh="' + id + '">' + ic('share', 19) + T.sh + '</button></div></article>';
   };
   /* wire share / save / reactors / reactions / media inside a container */

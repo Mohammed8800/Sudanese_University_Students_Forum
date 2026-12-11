@@ -17,7 +17,7 @@ header{background:linear-gradient(135deg,var(--navy),var(--navy2));position:stic
 .ni{position:relative;flex:none}.ni .bd{position:absolute;bottom:-4px;inset-inline-end:-4px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid #fff;color:#fff}
 .nb{flex:1;min-width:0;padding-inline-end:16px}.nb p{line-height:1.8;font-size:15px}.nb b{color:var(--navy)}.nb small{color:var(--mut)}
 .qt{margin-top:6px;background:#f1f3f9;border-radius:12px;padding:8px 12px;color:#39435a;font-size:13.5px;line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.go{display:inline-flex;gap:4px;align-items:center;color:var(--navy2);font-weight:700;font-size:12.5px;margin-top:6px}
+.go{display:inline-flex;gap:4px;align-items:center;color:var(--navy2);font-weight:700;font-size:12.5px;margin-top:6px;margin-inline-start:8px}
 .fa{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .empty{padding:44px 20px;text-align:center;color:var(--mut);line-height:1.8}.empty b{display:block;font-size:18px;color:var(--navy)}
 #note{font-size:12.5px;color:#b45309;text-align:center;margin-top:16px}
@@ -40,7 +40,7 @@ const cfg={comment:['#2563eb','comment'],reply:['#0d9488','reply'],share:['#7c3a
 const fc=(p,id)=>{for(const c of POSTS[p].c){if(c.id==id)return c;for(const r of c.rep||[])if(r.id==id)return r}};
 const href=x=>x.y=='req'?'friends.html?tab=req':x.y=='accept'?'profile.html?u='+x.a:x.y=='ann'?'forum.html':'post.html?p='+x.p+(x.c?'#'+x.c:'');
 const isUn=x=>RD.indexOf(x.id)<0;
-const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];const EN_M=['January','February','March','April','May','June','July','August','September','October','November','December'];function rel(iso){const ms=Date.now()-new Date(iso).getTime();const m=Math.max(0,Math.floor(ms/60000)),h=Math.floor(m/60),d=Math.floor(h/24);if(m<1)return ['الآن','Just now'];if(m<60)return ['منذ '+m+' دقيقة',''+m+' min ago'];if(h<24)return ['منذ '+h+' ساعة',''+h+' hours ago'];if(d===1)return ['أمس','Yesterday'];if(d<7)return ['منذ '+d+' أيام',''+d+' days ago'];const dt=new Date(iso);return [AR_M[dt.getMonth()]+' '+dt.getFullYear(),EN_M[dt.getMonth()]+' '+dt.getFullYear()];}
+const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];const EN_M=['January','February','March','April','May','June','July','August','September','October','November','December'];function rel(iso){const ms=Date.now()-new Date(iso).getTime();const m=Math.max(0,Math.floor(ms/60000)),h=Math.floor(m/60),d=Math.floor(h/24);if(m<1)return ['الآن','Just now'];if(m<60)return [m===1?'منذ دقيقة':m===2?'منذ دقيقتين':'منذ '+m+' دقائق',m+' min ago'];if(h<24)return [h===1?'منذ ساعة':h===2?'منذ ساعتين':'منذ '+h+' ساعات',h===1?'1 hour ago':h+' hours ago'];if(d===1)return ['أمس','Yesterday'];if(d<7)return [d===2?'منذ يومين':'منذ '+d+' أيام',d+' days ago'];const dt=new Date(iso);return [AR_M[dt.getMonth()]+' '+dt.getFullYear(),EN_M[dt.getMonth()]+' '+dt.getFullYear()];}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function r(){const t=T[L],i=L=='ar'?0:1,un=N.filter(isUn).length;
 document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
@@ -92,6 +92,6 @@ N=rows.map(x=>{const y=x.type==='like'?'react':x.type==='friend_request'?'req':x
 return {id:x.id,y:y,a:x.actor_id,p:x.post_id,c:x.comment_id,k:x.type==='like'?(RK[(x.comment_id||x.post_id)+'|'+x.actor_id]||'like'):undefined,w:rel(x.created_at),real:true};});
 RD=rows.filter(r2=>r2.is_read).map(r2=>r2.id);
 REAL=true;NOTIF_LOADING=false;NOTIF_ERR=false;return true;}
-async function bootNotif(){try{const ok=await loadReal();NOTIF_LOADING=false;if(!ok&&window.forumStoredSession&&window.forumStoredSession()){/* session expired: logged-out demo */}r();}catch(e){NOTIF_LOADING=false;NOTIF_ERR=!!(window.forumStoredSession&&window.forumStoredSession());r();}}
+async function bootNotif(){try{const ok=await loadReal();NOTIF_LOADING=false;if(!ok){location.href='login.html';return;}r();}catch(e){NOTIF_LOADING=false;NOTIF_ERR=!!(window.forumStoredSession&&window.forumStoredSession());r();}}
 r();bootNotif();
 </script><script src="nav.js"></script></body></html>
