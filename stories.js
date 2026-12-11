@@ -50,7 +50,10 @@
       reportFail: 'تعذّر إرسال البلاغ، حاول لاحقاً',
       login: 'سجّل دخولك أولاً', you: 'أنت', student: 'طالب',
       now: 'الآن', min: 'د', hour: 'س', reacted: 'تم إرسال تفاعلك',
-      blockedDm: 'لا يمكن مراسلة هذا المستخدم', close: 'إغلاق'
+      blockedDm: 'لا يمكن مراسلة هذا المستخدم', close: 'إغلاق',
+      friendsOnly: 'الرد على القصص للأصدقاء فقط', addFriend: 'إضافة صديق',
+      reqSent: 'تم إرسال الطلب', confirmFriend: 'تأكيد الصداقة',
+      friendsNow: 'أصبحتما صديقين', addFail: 'تعذّر إرسال الطلب، حاول لاحقاً'
     },
     en: {
       myStory: 'My story', addStory: 'Add story', stories: 'Stories',
@@ -76,7 +79,10 @@
       reportFail: 'Could not send the report, please try again later',
       login: 'Please sign in first', you: 'You', student: 'Student',
       now: 'Now', min: 'm', hour: 'h', reacted: 'Reaction sent',
-      blockedDm: 'You cannot message this user', close: 'Close'
+      blockedDm: 'You cannot message this user', close: 'Close',
+      friendsOnly: 'Story replies are for friends only', addFriend: 'Add friend',
+      reqSent: 'Request sent', confirmFriend: 'Confirm friendship',
+      friendsNow: 'You are now friends', addFail: 'Could not send the request, try again later'
     }
   };
 
@@ -135,6 +141,10 @@
     + '.stv-reply input::placeholder{color:#ffffffb3}'
     + '.stv-reply input:focus{outline:none;border-color:#d4a533}'
     + '.stv-send{width:46px;height:46px;border-radius:50%;border:0;background:linear-gradient(135deg,#f0cd6e,#d4a533);color:#0b1f3f;font-size:19px;cursor:pointer;flex:none}'
+    + '.stv-fronly{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:46px;border-radius:999px;border:1.5px solid #ffffff66;background:#00000040;padding:5px;padding-inline-start:18px}'
+    + '.stv-fronly span{color:#fff;font-weight:700;font-size:14.5px}'
+    + '.stv-fronly button{height:36px;border-radius:999px;border:0;background:linear-gradient(135deg,#f0cd6e,#d4a533);color:#0b1f3f;font:inherit;font-weight:800;font-size:14px;padding:0 18px;cursor:pointer;flex:none}'
+    + '.stv-fronly button:disabled{opacity:.6;cursor:default}'
     + '.stv-own{display:flex;gap:8px;align-items:center;justify-content:center}'
     + '.stv-own button{height:46px;border-radius:999px;border:1.5px solid #ffffff66;background:#00000040;color:#fff;font:inherit;font-weight:700;font-size:14.5px;padding:0 20px;cursor:pointer}'
     + '.stv-own button.danger{border-color:#f87171;color:#fca5a5}'
@@ -182,6 +192,7 @@
   var me = null;            /* {id, name, avatar} */
   var groups = [];          /* [{authorId, name, avatar, stories:[], unseen:bool}] bar order */
   var seenSet = {};         /* story_id -> true (my views) */
+  var frCache = {};         /* author_id -> friend|none|out|in|blocked */
   var loaded = false;
 
   function avatarHTML(name, url) {
@@ -664,9 +675,7 @@
       bottom = '<div class="stv-rx">' + EMOJIS.map(function (e) {
           return '<button type="button" data-st-rx="' + e + '" aria-label="' + e + '">' + e + '</button>';
         }).join('') + '</div>'
-        + '<div class="stv-reply"><input data-st-reply maxlength="500" placeholder="'
-        + esc(t().replyPh) + '"><button type="button" class="stv-send" data-st-send aria-label="send">'
-        + (L() === 'ar' ? '◀' : '▶') + '</button></div>';
+        + '<div data-st-replywrap>' + replyRowHTML() + '</div>';
     }
     o.innerHTML = media
       + (s.kind !== 'text' && s.caption
@@ -695,12 +704,8 @@
       o.querySelectorAll('[data-st-rx]').forEach(function (b) {
         b.onclick = function () { react(s, b); };
       });
-      var inp = o.querySelector('[data-st-reply]');
-      var send = function () { replyToStory(s, inp); };
-      o.querySelector('[data-st-send]').onclick = send;
-      inp.onkeydown = function (e) { if (e.key === 'Enter') send(); };
-      inp.onfocus = function () { pauseViewer(true); };
-      inp.onblur = function () { pauseViewer(false); };
+      bindReply(s);
+      applyFriendGate(s);
       markSeen(s);
       loadMyReaction(s);
     }
@@ -934,21 +939,126 @@
     } catch (e) { toast(t().replyFail); }
   }
 
-  /* reply -> DM with the author (find or create, block-checked) */
+  function replyRowHTML() {
+    return '<div class="stv-reply"><input data-st-reply maxlength="500" placeholder="'
+      + esc(t().replyPh) + '"><button type="button" class="stv-send" data-st-send aria-label="send">'
+      + (L() === 'ar' ? '◀' : '▶') + '</button></div>';
+  }
+
+  function bindReply(s) {
+    var inp = V.el.querySelector('[data-st-reply]');
+    if (!inp) return;
+    var send = function () { replyToStory(s, inp); };
+    V.el.querySelector('[data-st-send]').onclick = send;
+    inp.onkeydown = function (e) { if (e.key === 'Enter') send(); };
+    inp.onfocus = function () { pauseViewer(true); };
+    inp.onblur = function () { pauseViewer(false); };
+  }
+
+  /* Friendship between me and the story author (either direction,
+     same query shape as chat.html's friends-only picker).
+     Returns friend|none|out|in|blocked, or null if unverifiable. */
+  async function friendshipState(authorId, fresh) {
+    if (authorId === ASSISTANT_ID) return 'friend'; /* assistant DM is open to all, as in chat */
+    if (!fresh && frCache[authorId]) return frCache[authorId];
+    try {
+      var r = await window.forumAuth.from('friendships')
+        .select('requester_id,addressee_id,status')
+        .or('and(requester_id.eq.' + me.id + ',addressee_id.eq.' + authorId
+          + '),and(requester_id.eq.' + authorId + ',addressee_id.eq.' + me.id + ')');
+      if (r.error) return null;
+      var rows = r.data || [], state = 'none';
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].status === 'blocked') { state = 'blocked'; break; }
+        if (rows[i].status === 'accepted') { state = 'friend'; break; }
+        if (rows[i].status === 'pending') {
+          state = rows[i].requester_id === me.id ? 'out' : 'in';
+        }
+      }
+      frCache[authorId] = state;
+      return state;
+    } catch (e) { return null; }
+  }
+
+  /* Story replies are friends-only: non-friends get a notice +
+     add-friend action instead of the reply box. Reactions stay open. */
+  async function applyFriendGate(s) {
+    var authorId = s.author_id;
+    var state = await friendshipState(authorId);
+    if (!V || isOwn() || curGroup().authorId !== authorId) return;
+    if (!state || state === 'friend') return;
+    var wrap = V.el.querySelector('[data-st-replywrap]');
+    if (!wrap) return;
+    var btn = '';
+    if (state === 'none') {
+      btn = '<button type="button" data-st-addfriend>' + esc(t().addFriend) + '</button>';
+    } else if (state === 'out') {
+      btn = '<button type="button" data-st-addfriend disabled>' + esc(t().reqSent) + '</button>';
+    } else if (state === 'in') {
+      btn = '<button type="button" data-st-acceptfriend>' + esc(t().confirmFriend) + '</button>';
+    }
+    wrap.innerHTML = '<div class="stv-fronly"><span>'
+      + esc(state === 'blocked' ? t().blockedDm : t().friendsOnly)
+      + '</span>' + btn + '</div>';
+    var add = wrap.querySelector('[data-st-addfriend]');
+    if (add && !add.disabled) add.onclick = function () { addFriend(authorId, add); };
+    var acc = wrap.querySelector('[data-st-acceptfriend]');
+    if (acc) acc.onclick = function () { acceptFriend(s, acc); };
+  }
+
+  async function addFriend(authorId, btn) {
+    btn.disabled = true;
+    try {
+      var r = await window.forumAuth.from('friendships')
+        .insert({ requester_id: me.id, addressee_id: authorId, status: 'pending' });
+      if (r.error && r.error.code !== '23505') throw r.error;
+      frCache[authorId] = 'out';
+      btn.textContent = t().reqSent;
+      if (window.notifyUser) window.notifyUser({ userId: authorId, type: 'friend_request' });
+      toast(t().reqSent);
+    } catch (e) {
+      btn.disabled = false;
+      toast(t().addFail);
+    }
+  }
+
+  async function acceptFriend(s, btn) {
+    btn.disabled = true;
+    try {
+      var r = await window.forumAuth.from('friendships')
+        .update({ status: 'accepted' })
+        .eq('requester_id', s.author_id).eq('addressee_id', me.id).eq('status', 'pending');
+      if (r.error) throw r.error;
+      frCache[s.author_id] = 'friend';
+      if (window.notifyUser) window.notifyUser({ userId: s.author_id, type: 'friend_accept' });
+      toast(t().friendsNow);
+      if (V && curGroup().authorId === s.author_id) {
+        var wrap = V.el.querySelector('[data-st-replywrap]');
+        if (wrap) { wrap.innerHTML = replyRowHTML(); bindReply(cur()); }
+      }
+    } catch (e) {
+      btn.disabled = false;
+      toast(t().addFail);
+    }
+  }
+
+  /* reply -> DM with the author (friends only, block-checked) */
   async function replyToStory(s, inp) {
     var text = inp.value.trim();
     if (!text) return;
     var authorId = s.author_id;
     inp.disabled = true;
     try {
-      var bl = await window.forumAuth.from('friendships').select('id')
-        .eq('status', 'blocked')
-        .or('and(requester_id.eq.' + me.id + ',addressee_id.eq.' + authorId
-          + '),and(requester_id.eq.' + authorId + ',addressee_id.eq.' + me.id + ')')
-        .limit(1);
-      if (!bl.error && (bl.data || []).length) {
+      var state = await friendshipState(authorId, true);
+      if (state === 'blocked') {
         toast(t().blockedDm);
         inp.disabled = false;
+        return;
+      }
+      if (state !== 'friend') {
+        toast(state ? t().friendsOnly : t().replyFail);
+        inp.disabled = false;
+        if (state) applyFriendGate(s);
         return;
       }
       var cid = null;
