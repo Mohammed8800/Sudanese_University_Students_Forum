@@ -283,7 +283,7 @@
     '.mdl{position:fixed;inset:0;background:#0b1f3f99;display:grid;place-items:center;z-index:100;padding:16px}.mdc{background:#fff;border-radius:22px;width:100%;max-width:480px;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px #0b1f3f66}' +
     '.mdh{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid #eef0f5}.mdh h3{flex:1;font-size:18px;color:#0b1f3f;text-align:center;margin:0}.mdx{width:36px;height:36px;border-radius:50%;border:0;background:#eef0f6;color:#0b1f3f;display:grid;place-items:center;cursor:pointer}.mdb{overflow-y:auto;padding:12px 16px 18px}' +
     '@media(max-width:640px){.mdl{place-items:end center;padding:0}.mdc{border-radius:22px 22px 0 0;max-width:none;max-height:90vh}}' +
-    '#sftoast{position:fixed;inset-inline:0;bottom:90px;margin:auto;width:max-content;max-width:90%;background:#0b1f3f;color:#f0cd6e;padding:10px 20px;border-radius:999px;font:700 14px Tajawal,Poppins,sans-serif;opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none;z-index:200}#sftoast.show{opacity:1;transform:none}' +
+    '#sftoast{position:fixed;inset-inline:0;bottom:90px;margin:auto;width:max-content;max-width:90%;background:#0b1f3f;color:#f0cd6e;padding:10px 20px;border-radius:999px;font:700 14px Tajawal,Poppins,sans-serif;opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none;z-index:200}#sftoast.show{opacity:1;transform:none}#sftoast.show.action{pointer-events:auto}' +
     '.shrow{display:flex;gap:8px}.shu{flex:1;min-width:0;height:36px;border:1.5px solid #dde1ec;border-radius:999px;padding:0 14px;font:13px Poppins,sans-serif;direction:ltr;background:#fafbfe;color:#6b7488}' +
     '.shi{display:flex;gap:14px;align-items:center;width:100%;text-align:start;border:0;background:none;padding:12px 4px;margin-top:8px;cursor:pointer;color:#0b1f3f;font-family:inherit;border-top:1px solid #eef0f5}.shi small{display:block;color:#6b7488;font-weight:400}.shi b{font-size:15px}.shi>.ic{background:#fff8e1;border-radius:50%;padding:10px;width:44px;height:44px;color:#b8860b}' +
     '.shfeed textarea{width:100%;min-height:80px;border:1.5px solid #dde1ec;border-radius:14px;padding:10px 14px;font:inherit;background:#fafbfe;margin:6px 0}.shfeed{margin-bottom:8px}.shfeed[hidden],.shchat[hidden]{display:none}' +
@@ -336,6 +336,23 @@
     var l = (DB.get('hiddenPosts', []) || []).filter(function (x) { return String(x.id) !== String(id); });
     DB.set('hiddenPosts', l);
   };
+  /* --- Hide comment (browser-only, same pattern as hide post) --- */
+  window.hiddenCommentIds = function () { return (DB.get('hiddenComments', []) || []).map(function (x) { return String(x.id); }); };
+  window.hiddenCommentItems = function () { return DB.get('hiddenComments', []) || []; };
+  window.isCommentHidden = function (id) { return window.hiddenCommentIds().indexOf(String(id)) > -1; };
+  window.hideComment = function (id, meta) {
+    meta = meta || {};
+    if (meta.authorId === window.ASSISTANT_ID) return false;
+    var l = DB.get('hiddenComments', []) || [];
+    if (l.some(function (x) { return String(x.id) === String(id); })) return false;
+    l.unshift({ id: String(id), postId: meta.postId ? String(meta.postId) : '', t: meta.text || '', a: meta.author || '', p: meta.postTitle || '' });
+    DB.set('hiddenComments', l);
+    return true;
+  };
+  window.unhideComment = function (id) {
+    var l = (DB.get('hiddenComments', []) || []).filter(function (x) { return String(x.id) !== String(id); });
+    DB.set('hiddenComments', l);
+  };
   /* Toast with one action button (used for hide → تراجع). */
   window.toastAction = function (msg, btnLabel, onClick) {
     var e = document.getElementById('sftoast');
@@ -346,7 +363,7 @@
     b.style.cssText = 'margin-inline-start:12px;border:0;background:none;color:#f0cd6e;font:800 14px Tajawal,Poppins,sans-serif;cursor:pointer;text-decoration:underline';
     b.onclick = function () { e.className = ''; clearTimeout(e._t); if (onClick) onClick(); };
     e.appendChild(b);
-    e.className = 'show'; clearTimeout(e._t); e._t = setTimeout(function () { e.className = ''; }, 4500);
+    e.className = 'show action'; clearTimeout(e._t); e._t = setTimeout(function () { e.className = ''; }, 4500);
   };
   /* --- Blocked users (Supabase friendships status='blocked') --- */
   window.BLOCKED_SET = new Set((function () { try { return (DB.get('fr', { b: [] }).b || []).map(function (x) { return String(x); }); } catch (e) { return []; } })());
