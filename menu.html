@@ -10,9 +10,9 @@ header{background:linear-gradient(135deg,var(--navy),var(--navy2));position:stic
 .wrap{max-width:760px;margin:auto;padding:18px}
 h1{font-size:24px;font-weight:800;color:var(--navy);margin-bottom:12px}
 .pf{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:0 4px 16px #0b1f3f14;text-decoration:none;color:var(--navy);margin-bottom:14px}.pf b{display:block;font-size:18px}.pf small{color:var(--mut)}.pf .ic{margin-inline-start:auto;color:var(--mut)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tile{display:flex;flex-direction:row;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px;min-height:76px;box-shadow:0 4px 16px #0b1f3f14;text-decoration:none;color:var(--navy);font-weight:800;font-size:15px;line-height:1.4;position:relative}.tile:hover{background:#fffbee}
-.tile .ib{width:46px;height:46px;border-radius:14px;background:#d4a53326;color:#b8860b;display:grid;place-items:center}.tile i{position:absolute;top:12px;inset-inline-end:12px;background:#dc2626;color:#fff;border-radius:10px;min-width:22px;height:22px;font:700 12px/22px sans-serif;text-align:center;font-style:normal;padding:0 6px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.tile{display:flex;flex-direction:row;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px;height:76px;min-width:0;overflow:hidden;box-shadow:0 4px 16px #0b1f3f14;text-decoration:none;color:var(--navy);font-weight:800;font-size:15px;line-height:1.35;position:relative}.tile:hover{background:#fffbee}
+.tile .ib{width:46px;height:46px;flex:0 0 46px;border-radius:14px;background:#d4a53326;color:#b8860b;display:grid;place-items:center}.tile .tl{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}.tile i{position:absolute;top:12px;inset-inline-end:12px;background:#dc2626;color:#fff;border-radius:10px;min-width:22px;height:22px;font:700 12px/22px sans-serif;text-align:center;font-style:normal;padding:0 6px}
 h2{margin:22px 0 10px;color:var(--navy);font-size:18px;display:flex;align-items:center;gap:8px}h2:before{content:"";width:5px;height:18px;border-radius:3px;background:var(--gold)}
 .secs{display:flex;flex-wrap:wrap;gap:8px}.secs a{display:inline-flex;gap:8px;align-items:center;background:var(--card);border-radius:999px;padding:8px 14px;text-decoration:none;color:var(--txt);font-size:13.5px;font-weight:700;box-shadow:0 2px 8px #0b1f3f10}.secs i{width:9px;height:9px;border-radius:50%}
 #note{font-size:12.5px;color:#b45309;text-align:center;margin-top:16px}
@@ -34,7 +34,7 @@ $('pf').href=MEU?'profile.html':'login.html';
 $('pf').innerHTML=MEU?`${MEU.av?`<img src="${MEU.av}" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none">`:`<span style="width:56px;height:56px;border-radius:50%;background:#0b1f3f;color:#f0cd6e;display:grid;place-items:center;font-size:24px;font-weight:800;flex:none">${esc(MEU.init)}</span>`}<div><b>${esc(MEU.n)}</b><small>${t.view}</small></div>${ic('chev',20,'dir')}`:`<span style="width:56px;height:56px;border-radius:50%;background:#eef0f6;color:#0b1f3f;display:grid;place-items:center;font-size:24px;font-weight:800;flex:none">?</span><div><b>${t.gu}</b><small>${t.si}</small></div>${ic('chev',20,'dir')}`;
 const tl=[['friends.html','users',t.fr,FR],['groups.html','people',t.grp,0],['library.html','library',t.lib,0],['saved.html','bookmark',t.svd,0],['events.html','star',t.ev,0],['planner.html','planner',t.pl,0],['edit-profile.html','edit',t.ed,0],['settings.html','gear',t.st,0]];
 if(ISADMIN)tl.push(['admin.html','shield',t.adm,0]);
-$('grid').innerHTML=tl.map(x=>`<a class="tile" href="${x[0]}"><span class="ib">${ic(x[1],24)}</span>${x[2]}${x[3]?`<i>${x[3]}</i>`:''}</a>`).join('');
+$('grid').innerHTML=tl.map(x=>`<a class="tile" href="${x[0]}"><span class="ib">${ic(x[1],24)}</span><span class="tl">${x[2]}</span>${x[3]?`<i>${x[3]}</i>`:''}</a>`).join('');
 $('secs').innerHTML=secsList().map(s=>`<a href="section.html?s=${s[0]}"><i style="background:${s[3]}"></i>${s[i]}</a>`).join('')}
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};$('back').onclick=()=>history.length>1?history.back():location.href='forum.html';
 let MEU=null,FR=0,UN=0,SECS=null,ISADMIN=false;

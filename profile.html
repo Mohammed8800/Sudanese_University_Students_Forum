@@ -40,7 +40,7 @@ header{background:linear-gradient(135deg,var(--navy),var(--navy2));position:stic
 <div class="pc"><div class="top"><div class="avw"><div class="big" id="av"></div><button class="pbtn" id="avb" aria-label="photo" style="display:none"></button></div><div class="nm"><h1 id="nm"></h1><small id="jn"></small></div><div class="acts" id="acts"></div></div>
 <p class="bio" id="bio"></p><div class="stats" id="stats"><div class="stat"><b id="s1"></b><span data-k="posts"></span></div><div class="stat"><b id="s2"></b><span data-k="comments"></span></div><div class="stat"><b id="s3"></b><span data-k="likes"></span></div></div><div class="tabs" id="tabs"></div></div>
 <div id="pane"></div><div id="note" data-k="note"></div></div>
-<script src="ui.js"></script><script src="social.js"></script><script src="media.js"></script><script src="posts.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script>
+<script src="ui.js"></script><script src="social.js"></script><script src="media.js"></script><script src="posts.js"></script><script src="cards.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="auth.js"></script>
 <script>
 
 const JOIN={1:["أكتوبر 2026","October 2026"],2:["سبتمبر 2026","September 2026"],3:["نوفمبر 2026","November 2026"]};
@@ -60,14 +60,14 @@ function dataURLtoBlob(d){const a=d.split(','),m=a[0].match(/:(.*?);/),b=atob(a[
 async function uploadImage(file,folder){const ext=((file.name||'').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';const path=folder+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;const up=await window.forumAuth.storage.from('post-media').upload(path,file);if(up.error)throw up.error;return window.forumAuth.storage.from('post-media').getPublicUrl(path).data.publicUrl;}
 async function meUser(){if(!window.forumAuth)return null;try{const r=await window.forumAuth.auth.getSession();return r.data&&r.data.session?r.data.session.user:null}catch(e){return null}}
 function P(){if(REAL&&RPROF){return {name:RPROF.display_name||'—',bio:RPROF.bio||'',u:RPROF.university||'—',m:RPROF.major||'—',y:RPROF.academic_year||'—',j:monthYear(RPROF.created_at),av:RPROF.avatar_url||'',cv:RPROF.cover_url||''};}const p=person(id,L),m=own?ME():{};return {name:p.name,bio:p.bio,u:p.u,m:p.m,y:p.y,j:JOIN[id]||['2026','2026'],av:m.av||'',cv:m.cv||''};}
-const uposts=()=>{if(REAL)return Object.keys(RPOSTS);return POST_ORDER.filter(k=>POSTS[k].u==id);};
-const photos=()=>{if(REAL){const l=[];Object.keys(RPOSTS).forEach(k=>(RPOSTS[k].m||[]).forEach(x=>{if(x.k=='img')l.push(x.s)}));if(RPROF&&RPROF.avatar_url)l.unshift(RPROF.avatar_url);if(RPROF&&RPROF.cover_url)l.unshift(RPROF.cover_url);return l;}const m=own?ME():{},l=[];uposts().forEach(k=>(POSTS[k].m||[]).forEach(x=>{if(x.k=='img')l.push(x.s)}));if(m.av)l.unshift(m.av);if(m.cv)l.unshift(m.cv);return l;};
+const uposts=()=>{const ks=REAL?Object.keys(RPOSTS).filter(k=>POSTS[k]):POST_ORDER.filter(k=>POSTS[k]&&POSTS[k].u==id);return ks.filter(k=>!window.isPostHidden(k)&&!window.isBlockedAuthor(POSTS[k].u));};
+const photos=()=>{if(REAL){const l=[];Object.keys(RPOSTS).filter(k=>POSTS[k]).forEach(k=>(RPOSTS[k].m||[]).forEach(x=>{if(x.k=='img')l.push(x.s)}));if(RPROF&&RPROF.avatar_url)l.unshift(RPROF.avatar_url);if(RPROF&&RPROF.cover_url)l.unshift(RPROF.cover_url);return l;}const m=own?ME():{},l=[];uposts().forEach(k=>(POSTS[k].m||[]).forEach(x=>{if(x.k=='img')l.push(x.s)}));if(m.av)l.unshift(m.av);if(m.cv)l.unshift(m.cv);return l;};
 const friends=()=>{if(REAL)return FRIENDS;return own?frList('f'):[2,3,4,5,6,7,8,9,10,11,12].filter(x=>x!=id&&(x+id)%3!=0).slice(0,7);};
 const ico=(d)=>`<div class="ic2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></div>`;
 const details=(t,p)=>[[t.uv,p.u,'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5'],[t.mj,p.m,'M4 5h7a3 3 0 013 3v12a2 2 0 00-2-2H4zM20 5h-7'],[t.yr,p.y,'M5 4h14v16H5zM9 9h6M9 13h6']].map(x=>`<div class="it">${ico(x[2])}<div><small>${x[0]}</small><b>${esc(x[1])}</b></div></div>`).join('');
 const headAv=()=>{const p=P();if(p.av)return `<img src="${esc(p.av)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;return `<span class="av2" style="width:136px;height:136px;font-size:57px">${esc((p.name||'?')[0])}</span>`;};
 const fcard=(f,t,i)=>{if(REAL){return `<div class="fcd"><a href="profile.html?u=${f.id}">${f.av?`<img src="${esc(f.av)}" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover">`:`<span class="av2" style="width:72px;height:72px;font-size:30px">${esc((f.n||'?')[0])}</span>`}</a><div class="pi"><a href="profile.html?u=${f.id}">${esc(f.n)}</a><div class="pa"><a class="fb" href="chat.html?to=${f.id}">${ic('comment',16)}${t.msg}</a></div></div></div>`;}return `<div class="fcd"><a href="profile.html?u=${f}">${AV(f,72)}</a><div class="pi"><a href="profile.html?u=${f}">${nm(f,L)}</a><small>${frMutual(f)} ${t.mut}</small><div class="pa">${frBtn(f,L,true)}</div></div></div>`;};
-const pcard=(k,t,i)=>{const p=REAL?RPOSTS[k]:POSTS[k];if(!p)return'';const s=SEC[p.s]||[p.s,p.s];const cc=(p.cc!=null?p.cc:totalComments(p));const anm=p.an||(isUUID(p.u)?'':nm(p.u,L));const aav=p.au?`<span class="av2" style="width:44px;height:44px;font-size:18px">${p.au}</span>`:AV(p.u,44);return `<article class="post"><div class="who"><a href="profile.html?u=${p.u}">${aav}</a><div><a class="n" href="profile.html?u=${p.u}">${anm}</a><small>${p.d[i]}</small></div><a class="tag" href="section.html?s=${p.s}">${s[i]}</a></div>${p.t[i].trim()?`<h4><a href="post.html?p=${k}">${p.t[i]}</a></h4>`:''}<p class="b" style="${p.t[i].trim()?'':'margin-top:12px'}">${safeHTML(p.b[i])}</p>${mediaHTML(p.m,'pr'+k,postTitle(p,i))}<div class="ft"><a href="post.html?p=${k}">${cc} ${t.cmt}</a></div></article>`};
+const pcard=(k,t,i)=>window.postCard(k,L,{pfx:'pr'});
 function r(){const t=T[L],i=L=='ar'?0:1,p=P(),m=own?ME():{},fl=SHOWFR?friends():[],ph=photos(),ps=uposts();
 document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
 document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);$('lang').textContent=L=='ar'?'English':'العربية';
@@ -100,7 +100,7 @@ const f=$('fq');if(f){f.oninput=()=>{fq=f.value;const pos=f.selectionStart;r();c
 if(REAL)$('note').textContent='';}
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;r()}};
 $('pane').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;r();window.scrollTo({top:0,behavior:'smooth'});return}const p=e.target.closest('[data-ph]');if(p)openLightbox(photos(),+p.dataset.ph,P().name)});
-bindFr($('acts'),r);bindMedia($('pane'));
+bindFr($('acts'),r);bindCards($('pane'),()=>L,r);bindMedia($('pane'));
 const savePhoto=async(k,d)=>{if(REAL&&own){try{const url=await uploadImage(dataURLtoBlob(d),k=='cv'?'covers':'avatars');const field=k=='cv'?'cover_url':'avatar_url';const up=await window.forumAuth.from('profiles').update({[field]:url}).eq('id',MEID);if(up.error)throw up.error;if(k=='cv')RPROF.cover_url=url;else RPROF.avatar_url=url;r();}catch(e){}return;}const m=ME();m[k]=d;DB.set('me',m);r();};
 $('cvb').onclick=e=>{e.stopPropagation();changePhoto('cover',d=>savePhoto('cv',d))};$('avb').onclick=e=>{e.stopPropagation();changePhoto('avatar',d=>savePhoto('av',d))};
 $('av').onclick=()=>{const p=P();if(p.av)openLightbox([p.av],0,p.name)};$('cv').onclick=e=>{if(e.target.closest('.pbtn'))return;const p=P();if(p.cv)openLightbox([p.cv],0,p.name)};
@@ -116,7 +116,7 @@ let prof=null;
 try{const r=await window.forumAuth.from('profiles').select('id,display_name,university,major,academic_year,bio,avatar_url,created_at').eq('id',pid).maybeSingle();if(!r.error&&r.data)prof=r.data;}catch(e){}
 if(!prof&&me&&me.id===pid){const md=me.user_metadata||{};prof={id:me.id,display_name:md.display_name||'',university:md.university||null,major:md.major||null,academic_year:md.academic_year||null,bio:'',avatar_url:null,created_at:me.created_at};}
 if(!prof){$('nm').textContent=L=='ar'?'الملف غير موجود':'Profile not found';r();return;}
-own=!!(me&&me.id===pid);REAL=true;RPROF=prof;if(me)MEID=me.id;
+own=!!(me&&me.id===pid);REAL=true;RPROF=prof;if(me){MEID=me.id;window.forumMeId=me.id;}
 let extra={};try{const r2=await window.forumAuth.from('profiles').select('cover_url,settings').eq('id',pid).maybeSingle();if(!r2.error&&r2.data)extra=r2.data;}catch(e){}
 profSettings=extra.settings||{};RPROF.cover_url=extra.cover_url||'';
 DEAC=!!(profSettings&&profSettings.deactivated);
@@ -124,12 +124,13 @@ let friends=[];try{const fr=await window.forumAuth.from('friendships').select('r
 FRIENDS=friends;SHOWFR=!(profSettings.pv4==='m'&&!own);
 let posts=[];try{const r=await window.forumAuth.from('posts').select('id,author_id,section_id,title,body,created_at,image_urls,video_url,video_poster_url,file_urls').eq('author_id',pid).order('created_at',{ascending:false}).limit(20);posts=r.data||[];}catch(e){}
 let cCount=0;try{const r=await window.forumAuth.from('comments').select('id',{count:'exact',head:true}).eq('author_id',pid);cCount=r.count||0;}catch(e){}
-let likes=0,tally={};
-if(posts.length){const ids=posts.map(x=>x.id);try{const r=await window.forumAuth.from('post_likes').select('post_id').in('post_id',ids);likes=(r.data||[]).length;}catch(e){}try{const r=await window.forumAuth.from('comments').select('post_id').in('post_id',ids);(r.data||[]).forEach(c=>{tally[c.post_id]=(tally[c.post_id]||0)+1;});}catch(e){}}
+let likes=0,tally={},likeRows=[];
+if(posts.length){const ids=posts.map(x=>x.id);try{const r=await window.forumAuth.from('post_likes').select('post_id,user_id,reaction_type').in('post_id',ids);likeRows=r.data||[];likes=likeRows.length;}catch(e){}try{const r=await window.forumAuth.from('comments').select('post_id').in('post_id',ids);(r.data||[]).forEach(c=>{tally[c.post_id]=(tally[c.post_id]||0)+1;});}catch(e){}}
 RSTAT={p:posts.length,c:cCount,l:likes};
-const anm2=prof.display_name||'',au2=anm2?anm2[0]:'';
+const anm2=prof.display_name||'',au2=prof.avatar_url||(anm2?anm2[0]:'');
 RPOSTS={};
-posts.forEach(x=>{const m=[];(x.image_urls||[]).forEach(u=>m.push({k:'img',s:u}));if(x.video_url)m.push({k:'vid',s:x.video_url,p:x.video_poster_url||''});(x.file_urls||[]).forEach(f=>m.push({k:'file',n:f.name,s:f.size,u:f.url}));RPOSTS[x.id]={id:x.id,s:x.section_id,u:x.author_id,an:anm2,au:au2,t:[x.title||'',x.title||''],b:[x.body||'',x.body||''],d:rel(x.created_at),r:{},cc:tally[x.id]||0,c:[],m:m};});
+posts.forEach(x=>{const m=[];(x.image_urls||[]).forEach(u=>m.push({k:'img',s:u}));if(x.video_url)m.push({k:'vid',s:x.video_url,p:x.video_poster_url||''});(x.file_urls||[]).forEach(f=>m.push({k:'file',n:f.name,s:f.size,u:f.url}));const rc={};likeRows.forEach(l=>{if(l.post_id===x.id&&!(me&&l.user_id===me.id)){const kk=l.reaction_type||'like';rc[kk]=(rc[kk]||0)+1;}});const mine=me?likeRows.find(l=>l.post_id===x.id&&l.user_id===me.id):null;if(mine&&window.SAVED_MY)window.SAVED_MY['p'+x.id]=mine.reaction_type||'like';RPOSTS[x.id]={id:x.id,s:x.section_id,u:x.author_id,an:anm2,au:au2,t:[x.title||'',x.title||''],b:[x.body||'',x.body||''],d:rel(x.created_at),r:rc,cc:tally[x.id]||0,c:[],m:m};POSTS[x.id]=RPOSTS[x.id];});
+try{if(window.forumAdminPromise)await window.forumAdminPromise;if(window.loadBlockedIds)await window.loadBlockedIds();}catch(e){}
 r();}
 r();load();
 
