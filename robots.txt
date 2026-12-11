@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sudanese-university-students-forum.cv/sitemap.xml
