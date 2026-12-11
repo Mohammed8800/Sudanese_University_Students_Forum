@@ -42,6 +42,32 @@ input:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 
 #toast{position:fixed;inset-inline:0;bottom:22px;margin:auto;width:max-content;max-width:90%;background:var(--navy);color:var(--gold2);padding:11px 20px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none}#toast.show{opacity:1;transform:none}
 #note{font-size:12.5px;color:#b45309;text-align:center;margin-top:18px}
 @media(max-width:640px){.bar{gap:8px;padding:8px 12px}.brand span{display:none}.brand svg{width:44px;height:44px}.btn{height:36px;font-size:13px;padding:0 12px}.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:20px}.tabs{border-radius:20px}.tabs button{flex:1 1 auto;padding:0 10px}.r{padding:14px}.form .btn{width:100%}}
+
+.av{border-radius:50%;object-fit:cover;flex:none}
+.av.ini{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--gold2);font-weight:800}
+.r .m{min-width:0}
+.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chips button{border:1.5px solid #dde1ec;background:#fff;font:inherit;font-weight:700;font-size:13px;height:34px;padding:0 14px;border-radius:999px;cursor:pointer;color:var(--mut)}
+.chips button.on{background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--gold2);border-color:transparent}
+.tot{color:var(--mut);font-size:13px;margin-bottom:10px;font-weight:700}
+.more{width:100%;margin-top:12px;height:44px;background:#fff}
+.sel{appearance:none;-webkit-appearance:none}
+.bdg{background:#dc2626;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px;vertical-align:middle}
+.rhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.rhead .tg{margin-inline-start:0}
+.rsn{font-size:14.5px;color:var(--navy)}
+.ptitle{font-size:16px;font-weight:800;color:var(--navy);text-decoration:none;line-height:1.6;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+a.ptitle:hover{color:var(--gold)}
+.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px;font-size:13.5px;font-weight:700}
+.meta .dt{display:inline;margin:0}
+.secchip{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;color:var(--sc);background:#eef0f6;border:1px solid #dde1ec;background:color-mix(in srgb,var(--sc) 12%,#fff);border-color:color-mix(in srgb,var(--sc) 35%,#fff)}
+.rep{align-items:flex-start}
+select{width:100%;border:1.5px solid #dde1ec;border-radius:14px;padding:0 14px;font:inherit;background:#fafbfe;color:var(--txt);height:46px}
+.bdgs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 2px}
+.bdgs .tg{margin-inline-start:0}
+.anm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
 </style></head><body>
 <header><div class="bar"><button class="btn ghost" id="back"><span id="arr">→</span><span data-k="back"></span></button><a class="brand" href="forum.html"><svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f0cd6e"/><stop offset="1" stop-color="#c8951f"/></linearGradient></defs><path d="M32 3l25 9v20c0 15-11 24-25 29C18 56 7 47 7 32V12z" fill="#0b1f3f" stroke="url(#g)" stroke-width="3"/><path d="M32 17L13 26l19 9 19-9z" fill="url(#g)"/><path d="M20 32v8c6 5 18 5 24 0v-8l-12 5z" fill="#f0cd6e"/><path d="M51 27v10" stroke="url(#g)" stroke-width="2"/></svg><span data-k="adm"></span></a><button class="btn ghost" id="lang">English</button></div></header>
 <div class="wrap"><h1 data-k="h1"></h1><div class="sub" data-k="sub"></div>
@@ -53,16 +79,26 @@ input:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 
 /* Real admin panel: all data comes from Supabase.
    Only a signed-in user whose profile role is 'admin' can use it;
    everyone else sees a gate message. Admin rights are enforced by
-   the database policies in forum-pages-migration-20261209-admin.sql,
-   not by this page alone. */
+   the database policies (is_admin() plpgsql helper), not by this
+   page alone. Lists are paginated server-side (20 per page) so the
+   panel stays usable with many users/posts/reports. */
 const SEC=[["eng","الهندسة والتكنولوجيا","Engineering & Technology","#2563eb"],["med","الطب والعلوم الصحية","Medicine & Health Sciences","#dc2626"],["sci","العلوم","Sciences","#059669"],["cs","الحاسوب وتقانة المعلومات","Computing & IT","#7c3aed"],["bus","الدراسات التجارية والإدارة","Business & Management","#d97706"],["law","القانون","Law","#475569"],["art","الآداب واللغات","Arts & Languages","#db2777"],["edu","التربية","Education","#0891b2"],["agr","الزراعة والموارد الطبيعية","Agriculture & Natural Resources","#65a30d"],["media","الفنون والإعلام","Arts & Media","#ea580c"],["help","المساعدة الدراسية","Study Help","#0d9488"],["mkt","بيع وشراء","Buy & Sell","#ca8a04"],["lost","المفقودات والموجودات","Lost & Found","#9333ea"],["club","الأنشطة والنوادي","Activities & Clubs","#e11d48"],["jobs","وظائف ودوام جزئي","Jobs & Part-time","#1d4ed8"],["life","الحياة الجامعية","Campus Life","#16a34a"]];
-const T={ar:{back:"رجوع",adm:"المشرف",h1:"لوحة تحكم المشرف",sub:"إدارة المستخدمين والمنشورات والبلاغات والإعلان الرسمي.",su:"المستخدمون",sp:"المنشورات",sc:"التعليقات",sr:"البلاغات",tu:"المستخدمون",tp:"المنشورات",tr:"البلاغات",ta:"الإعلان الرسمي",ts:"الأقسام",act:"نشط",sus:"موقوف",suspend:"إيقاف",activate:"تفعيل",del:"حذف",sure:"تأكيد الحذف",view:"عرض",pin:"تثبيت",unpin:"إلغاء التثبيت",pinned:"مثبّت",dismiss:"تجاهل البلاغ",remove:"إزالة المحتوى",by:"بلاغ من",pst:"منشور",cm:"تعليق",none:"لا توجد بلاغات. كل شيء على ما يرام.",at:"عنوان الإعلان",ab:"نص الإعلان",save:"حفظ الإعلان",saved:"تم حفظ الإعلان",sn:"الأقسام للتنظيم فقط ولا تفصل المنشورات عن أحد.",done:"تم",note:"",loading:"جارٍ التحميل…",needlogin:"سجّل الدخول أولاً",needlogin2:"لوحة التحكم للأدمن فقط. سجّل الدخول بحساب الأدمن للمتابعة.",noadmin:"ليس لديك صلاحية الأدمن",noadmin2:"حسابك الحالي دوره مستخدم عادي، ولوحة التحكم تفتح للأدمن فقط.",login:"تسجيل الدخول",srch:"ابحث بالاسم…",roleAdm:"أدمن",roleUsr:"مستخدم",you:"أنت",mkadm:"تعيين أدمن",unadm:"إزالة الأدمن",banPost:"حظر من النشر",unbanPost:"فك حظر النشر",bannedPost:"محظور من النشر",nousers:"لا يوجد مستخدمون بعد.",noposts:"لا توجد منشورات بعد.",open:"مفتوح",err:"تعذّر تحميل البيانات، تحقق من الاتصال وحاول مجدداً."},
-en:{back:"Back",adm:"Admin",h1:"Admin dashboard",sub:"Manage users, posts, reports and the official announcement.",su:"Users",sp:"Posts",sc:"Comments",sr:"Reports",tu:"Users",tp:"Posts",tr:"Reports",ta:"Announcement",ts:"Sections",act:"Active",sus:"Suspended",suspend:"Suspend",activate:"Activate",del:"Delete",sure:"Confirm delete",view:"View",pin:"Pin",unpin:"Unpin",pinned:"Pinned",dismiss:"Dismiss report",remove:"Remove content",by:"Reported by",pst:"Post",cm:"Comment",none:"No reports. Everything looks fine.",at:"Announcement title",ab:"Announcement text",save:"Save announcement",saved:"Announcement saved",sn:"Sections are for organizing only and never separate posts from anyone.",done:"Done",note:"",loading:"Loading…",needlogin:"Please sign in first",needlogin2:"The admin panel is for admins only. Sign in with the admin account to continue.",noadmin:"You are not an admin",noadmin2:"Your account is a regular user, and this panel opens for admins only.",login:"Sign in",srch:"Search by name…",roleAdm:"Admin",roleUsr:"User",you:"You",mkadm:"Make admin",unadm:"Remove admin",banPost:"Ban from posting",unbanPost:"Unban from posting",bannedPost:"Banned from posting",nousers:"No users yet.",noposts:"No posts yet.",open:"Open",err:"Could not load the data, check your connection and try again."}};
-const $=i=>document.getElementById(i);let L='ar',tab=0,sure=null,tm,gate='loading',ME=null,U=[],P=[],R=[],AN=null,COUNTS={u:0,p:0,c:0,r:0},q='';
+const T={ar:{back:"رجوع",adm:"المشرف",h1:"لوحة تحكم المشرف",sub:"إدارة المستخدمين والمنشورات والبلاغات والإعلان الرسمي.",su:"المستخدمون",sp:"المنشورات",sc:"التعليقات",sr:"بلاغات قيد الانتظار",tu:"المستخدمون",tp:"المنشورات",tr:"البلاغات",ta:"الإعلان الرسمي",ts:"الأقسام",sus:"موقوف",suspend:"إيقاف",activate:"تفعيل",del:"حذف",sure:"تأكيد الحذف",view:"عرض",pin:"تثبيت",unpin:"إلغاء التثبيت",pinned:"مثبّت",locked:"مقفل",lock:"قفل التعليقات",unlock:"فتح التعليقات",dismiss:"تم الحل",remove:"حذف المنشور",by:"بلاغ من",pst:"منشور",cm:"تعليق",none:"لا توجد بلاغات. كل شيء على ما يرام.",at:"عنوان الإعلان",ab:"نص الإعلان",save:"حفظ الإعلان",saved:"تم حفظ الإعلان",sn:"الأقسام للتنظيم فقط ولا تفصل المنشورات عن أحد.",done:"تم",loading:"جارٍ التحميل…",needlogin:"سجّل الدخول أولاً",needlogin2:"لوحة التحكم للأدمن فقط. سجّل الدخول بحساب الأدمن للمتابعة.",noadmin:"ليس لديك صلاحية الأدمن",noadmin2:"حسابك الحالي دوره مستخدم عادي، ولوحة التحكم تفتح للأدمن فقط.",login:"تسجيل الدخول",srch:"ابحث بالاسم…",srchP:"ابحث في العنوان أو النص…",roleAdm:"أدمن",roleUsr:"مستخدم",you:"أنت",mkadm:"تعيين أدمن",unadm:"إزالة الأدمن",banPost:"حظر من النشر",unbanPost:"فك حظر النشر",bannedPost:"محظور من النشر",nousers:"لا يوجد مستخدمون مطابقون.",noposts:"لا توجد منشورات مطابقة.",err:"تعذّر تحميل البيانات، تحقق من الاتصال وحاول مجدداً.",all:"الكل",admins:"مشرفون",banned:"محظورون من النشر",pending:"قيد الانتظار",resolved:"تم حلها",stOpen:"قيد الانتظار",stDismissed:"تم الحل",stRemoved:"تمت إزالة المحتوى",reason:"سبب البلاغ",openPost:"فتح المنشور",banAuthor:"حظر صاحب المنشور من النشر",unbanAuthor:"فك حظر صاحب المنشور",more:"عرض المزيد",total:"الإجمالي",joined:"انضم",postedOn:"نُشر",reportedOn:"تاريخ البلاغ",allSecs:"كل الأقسام",profile:"عرض الملف",deletedPost:"(المنشور محذوف)",noTitle:"(بدون عنوان)"},
+en:{back:"Back",adm:"Admin",h1:"Admin dashboard",sub:"Manage users, posts, reports and the official announcement.",su:"Users",sp:"Posts",sc:"Comments",sr:"Pending reports",tu:"Users",tp:"Posts",tr:"Reports",ta:"Announcement",ts:"Sections",sus:"Suspended",suspend:"Suspend",activate:"Activate",del:"Delete",sure:"Confirm delete",view:"View",pin:"Pin",unpin:"Unpin",pinned:"Pinned",locked:"Locked",lock:"Lock comments",unlock:"Unlock comments",dismiss:"Resolved",remove:"Delete post",by:"Reported by",pst:"Post",cm:"Comment",none:"No reports. Everything looks fine.",at:"Announcement title",ab:"Announcement text",save:"Save announcement",saved:"Announcement saved",sn:"Sections are for organizing only and never separate posts from anyone.",done:"Done",loading:"Loading…",needlogin:"Please sign in first",needlogin2:"The admin panel is for admins only. Sign in with the admin account to continue.",noadmin:"You are not an admin",noadmin2:"Your account is a regular user, and this panel opens for admins only.",login:"Sign in",srch:"Search by name…",srchP:"Search title or text…",roleAdm:"Admin",roleUsr:"User",you:"You",mkadm:"Make admin",unadm:"Remove admin",banPost:"Ban from posting",unbanPost:"Unban from posting",bannedPost:"Banned from posting",nousers:"No matching users.",noposts:"No matching posts.",err:"Could not load the data, check your connection and try again.",all:"All",admins:"Admins",banned:"Banned from posting",pending:"Pending",resolved:"Resolved",stOpen:"Pending",stDismissed:"Resolved",stRemoved:"Content removed",reason:"Report reason",openPost:"Open post",banAuthor:"Ban post author from posting",unbanAuthor:"Unban post author",more:"Load more",total:"Total",joined:"Joined",postedOn:"Posted",reportedOn:"Reported",allSecs:"All sections",profile:"View profile",deletedPost:"(post deleted)",noTitle:"(no title)"}};
+const $=i=>document.getElementById(i),PAGE=20;
+let L='ar',tab=0,sure=null,tm,gate='loading',ME=null,AN=null,COUNTS={u:0,p:0,c:0,r:0},secCounts=null;
+let U=[],uF='all',uQ='',uPg=0,uTot=0,uBusy=false;
+let P=[],pQ='',pSec='all',pPg=0,pTot=0,pBusy=false;
+let R=[],rF='open',rPg=0,rTot=0,rBusy=false;
+let deb=null;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const toast=m=>{const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(tm);tm=setTimeout(()=>e.classList.remove('show'),2200)};
 const btn=(a,i,txt,c='')=>`<button class="a ${c}" data-a="${a}" data-i="${i}">${txt}</button>`;
 function secName(id){const s=SEC.find(x=>x[0]==id);return s?s[L=='ar'?1:2]:id}
+function secColor(id){const s=SEC.find(x=>x[0]==id);return s?s[3]:'#64748b'}
+function fmt(d){if(!d)return'';const x=new Date(d);if(isNaN(x))return'';const p=n=>String(n).padStart(2,'0');return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate())+' '+p(x.getHours())+':'+p(x.getMinutes())}
+function ava(u,sz){const n=(u&&u.display_name)||'?';if(u&&u.avatar_url)return `<img class="av" style="width:${sz}px;height:${sz}px" src="${esc(u.avatar_url)}" alt="">`;return `<span class="av ini" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px">${esc(n.trim()[0]||'?')}</span>`}
+const cleanQ=q=>q.replace(/[%_,()\\]/g,' ').trim();
 async function boot(){
   if(!window.forumAuth){gate='login';r();return}
   let me=null;
@@ -72,11 +108,11 @@ async function boot(){
   let prof=null;
   try{const p=await window.forumAuth.from('profiles').select('role').eq('id',me.id).maybeSingle();prof=p.data}catch(e){}
   if(!prof||prof.role!=='admin'){gate='noadmin';r();return}
-  gate='ok';
-  await loadAll();
+  gate='ok';r();
+  await Promise.all([loadCounts(),loadReports(true),loadUsers(true),loadPosts(true),loadAnnouncement(),loadSecCounts()]);
   r();
 }
-async function loadAll(){
+async function loadCounts(){
   const db=window.forumAuth;
   try{
     const [cu,cp,cc,cr]=await Promise.all([
@@ -87,24 +123,104 @@ async function loadAll(){
     ]);
     COUNTS={u:cu.count||0,p:cp.count||0,c:cc.count||0,r:cr.count||0};
   }catch(e){}
-  try{const u=await db.from('profiles').select('id,display_name,university,major,academic_year,role,settings,banned_from_posting,created_at').order('created_at',{ascending:false}).limit(100);if(u.error)throw u.error;U=u.data||[]}catch(e){/* Ban column not added yet (migration pending): fall back without it. */
-    try{const u2=await db.from('profiles').select('id,display_name,university,major,academic_year,role,settings,created_at').order('created_at',{ascending:false}).limit(100);U=(u2.data||[]).map(x=>Object.assign(x,{banned_from_posting:false}))}catch(e2){U=[]}}
-  try{const p=await db.from('posts').select('id,title,body,section_id,is_pinned,created_at,author_id,profiles(display_name)').order('created_at',{ascending:false}).limit(100);P=p.data||[]}catch(e){P=[]}
+}
+async function loadAnnouncement(){
+  try{const a=await window.forumAuth.from('announcements').select('id,title,body').eq('is_active',true).order('created_at',{ascending:false}).limit(1).maybeSingle();AN=a.data||null}catch(e){AN=null}
+}
+async function loadSecCounts(){
+  const db=window.forumAuth,counts={};
   try{
-    const rp=await db.from('reports').select('id,reason,status,created_at,reporter_id,post_id,comment_id').order('created_at',{ascending:false}).limit(100);
-    R=rp.data||[];
-    if(R.length){
-      const rids=[...new Set(R.map(x=>x.reporter_id).filter(Boolean))];
-      const pids=[...new Set(R.map(x=>x.post_id).filter(Boolean))];
-      const cids=[...new Set(R.map(x=>x.comment_id).filter(Boolean))];
-      let names={},titles={},ctitles={};
-      try{const pr=await db.from('profiles').select('id,display_name').in('id',rids);(pr.data||[]).forEach(x=>names[x.id]=x.display_name)}catch(e){}
-      try{const pp=await db.from('posts').select('id,title').in('id',pids);(pp.data||[]).forEach(x=>titles[x.id]=x.title)}catch(e){}
-      try{const cm=await db.from('comments').select('id,body').in('id',cids);(cm.data||[]).forEach(x=>ctitles[x.id]=x.body)}catch(e){}
-      R.forEach(x=>{x._by=names[x.reporter_id]||'';x._t=x.post_id?(titles[x.post_id]||''):(ctitles[x.comment_id]||'')});
+    const res=await Promise.all(SEC.map(s=>db.from('posts').select('id',{count:'exact',head:true}).eq('section_id',s[0])));
+    SEC.forEach((s,i)=>counts[s[0]]=res[i].count||0);
+    secCounts=counts;
+  }catch(e){secCounts={}}
+}
+async function loadUsers(reset){
+  if(uBusy)return;uBusy=true;
+  if(reset){uPg=0;U=[]}
+  const db=window.forumAuth;
+  const build=cols=>{
+    let q=db.from('profiles').select(cols,{count:'exact'});
+    if(uF=='admins')q=q.eq('role','admin');
+    if(uF=='banned')q=q.eq('banned_from_posting',true);
+    const s=cleanQ(uQ);if(s)q=q.ilike('display_name','%'+s+'%');
+    return q.order('created_at',{ascending:false}).range(uPg*PAGE,uPg*PAGE+PAGE-1);
+  };
+  try{
+    let res=await build('id,display_name,university,major,academic_year,role,settings,banned_from_posting,avatar_url,created_at');
+    if(res.error)throw res.error;
+    U=U.concat(res.data||[]);uTot=res.count||0;
+  }catch(e){/* Ban column missing (migration pending): fall back without it. */
+    try{
+      let q=db.from('profiles').select('id,display_name,university,major,academic_year,role,settings,avatar_url,created_at',{count:'exact'});
+      if(uF=='admins')q=q.eq('role','admin');
+      const s=cleanQ(uQ);if(s)q=q.ilike('display_name','%'+s+'%');
+      const res2=await q.order('created_at',{ascending:false}).range(uPg*PAGE,uPg*PAGE+PAGE-1);
+      if(res2.error)throw res2.error;
+      U=U.concat((res2.data||[]).map(x=>Object.assign(x,{banned_from_posting:false})));uTot=res2.count||0;
+    }catch(e2){if(reset)U=[]}
+  }
+  uBusy=false;
+}
+async function loadPosts(reset){
+  if(pBusy)return;pBusy=true;
+  if(reset){pPg=0;P=[]}
+  const db=window.forumAuth;
+  try{
+    let q=db.from('posts').select('id,title,body,section_id,is_pinned,is_locked,created_at,author_id,profiles(display_name,avatar_url)',{count:'exact'});
+    if(pSec!='all')q=q.eq('section_id',pSec);
+    const s=cleanQ(pQ);if(s)q=q.or('title.ilike.%'+s+'%,body.ilike.%'+s+'%');
+    const res=await q.order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).range(pPg*PAGE,pPg*PAGE+PAGE-1);
+    if(res.error)throw res.error;
+    P=P.concat(res.data||[]);pTot=res.count||0;
+  }catch(e){if(reset)P=[]}
+  pBusy=false;
+}
+async function loadReports(reset){
+  if(rBusy)return;rBusy=true;
+  if(reset){rPg=0;R=[]}
+  const db=window.forumAuth;
+  try{
+    let q=db.from('reports').select('id,reason,status,created_at,reporter_id,post_id,comment_id',{count:'exact'});
+    if(rF=='open')q=q.eq('status','open');
+    else if(rF=='resolved')q=q.in('status',['dismissed','removed']);
+    const res=await q.order('created_at',{ascending:false}).range(rPg*PAGE,rPg*PAGE+PAGE-1);
+    if(res.error)throw res.error;
+    const rows=res.data||[];rTot=res.count||0;
+    if(rows.length){
+      const rids=[...new Set(rows.map(x=>x.reporter_id).filter(Boolean))];
+      const pids=[...new Set(rows.map(x=>x.post_id).filter(Boolean))];
+      const cids=[...new Set(rows.map(x=>x.comment_id).filter(Boolean))];
+      let people={},posts={},comments={};
+      const grabPeople=async ids=>{
+        const miss=ids.filter(id=>id&&!people[id]);
+        if(!miss.length)return;
+        try{const pr=await db.from('profiles').select('id,display_name,avatar_url,banned_from_posting').in('id',miss);(pr.data||[]).forEach(x=>people[x.id]=x)}catch(e){
+          try{const pr2=await db.from('profiles').select('id,display_name,avatar_url').in('id',miss);(pr2.data||[]).forEach(x=>people[x.id]=Object.assign(x,{banned_from_posting:false}))}catch(e2){}
+        }
+      };
+      await grabPeople(rids);
+      if(pids.length){try{const pp=await db.from('posts').select('id,title,body,section_id,created_at,author_id').in('id',pids);(pp.data||[]).forEach(x=>posts[x.id]=x)}catch(e){}}
+      if(cids.length){try{const cm=await db.from('comments').select('id,body,created_at,author_id,post_id').in('id',cids);(cm.data||[]).forEach(x=>comments[x.id]=x)}catch(e){}}
+      await grabPeople([...Object.values(posts).map(x=>x.author_id),...Object.values(comments).map(x=>x.author_id)]);
+      rows.forEach(x=>{
+        x._reporter=people[x.reporter_id]||null;
+        x._post=x.post_id?posts[x.post_id]||null:null;
+        x._comment=x.comment_id?comments[x.comment_id]||null:null;
+        const aid=x._post?x._post.author_id:(x._comment?x._comment.author_id:null);
+        x._author=aid?people[aid]||null:null;
+        x._authorId=aid;
+      });
     }
-  }catch(e){R=[]}
-  try{const a=await db.from('announcements').select('id,title,body').eq('is_active',true).order('created_at',{ascending:false}).limit(1).maybeSingle();AN=a.data||null}catch(e){AN=null}
+    R=R.concat(rows);
+  }catch(e){if(reset)R=[]}
+  rBusy=false;
+}
+function chips(id,opts,cur){
+  return `<div class="chips" id="${id}">`+opts.map(o=>`<button class="${o[0]==cur?'on':''}" data-v="${o[0]}">${o[1]}</button>`).join('')+`</div>`;
+}
+function moreBtn(a,shown,total,t){
+  return shown<total?`<button class="a more" data-a="${a}">${t.more} (${shown} / ${total})</button>`:'';
 }
 function r(){const t=T[L],i=L=='ar'?0:1;
 document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';
@@ -112,25 +228,72 @@ document.querySelectorAll('[data-k]').forEach(e=>e.textContent=t[e.dataset.k]);
 $('lang').textContent=L=='ar'?'English':'العربية';$('arr').textContent=L=='ar'?'→':'←';
 document.title=t.h1+' | Sudanese Universities Students Forum';
 $('stats').innerHTML=gate=='ok'?[[COUNTS.u,t.su],[COUNTS.p,t.sp],[COUNTS.c,t.sc],[COUNTS.r,t.sr]].map(x=>`<div class="stat"><b>${x[0]}</b><span>${x[1]}</span></div>`).join(''):'';
-$('tabs').innerHTML=gate=='ok'?[t.tu,t.tp,t.tr,t.ta,t.ts].map((s,k)=>`<button class="${k==tab?'on':''}" data-t="${k}">${s}</button>`).join(''):'';
+$('tabs').innerHTML=gate=='ok'?[t.tu,t.tp,t.tr+(COUNTS.r?` <span class="bdg">${COUNTS.r}</span>`:''),t.ta,t.ts].map((s,k)=>`<button class="${k==tab?'on':''}" data-t="${k}">${s}</button>`).join(''):'';
 let h='';
 if(gate=='loading')h=`<div class="gate"><b>${t.loading}</b></div>`;
 else if(gate=='login')h=`<div class="gate"><b>${t.needlogin}</b><p>${t.needlogin2}</p><button class="btn gold" onclick="location.href='login.html'">${t.login}</button></div>`;
 else if(gate=='noadmin')h=`<div class="gate"><b>${t.noadmin}</b><p>${t.noadmin2}</p><button class="btn gold" onclick="location.href='forum.html'">${t.back}</button></div>`;
 else{
-  const dl=(k,x)=>btn('del'+k,x,sure==k+x?t.sure:t.del,'red'+(sure==k+x?' sure':''));
+  const dl=(k,x,txt)=>btn('del'+k,x,sure==k+x?t.sure:(txt||t.del),'red'+(sure==k+x?' sure':''));
   if(tab==0){
-    const list=U.filter(u=>!q||(u.display_name||'').toLowerCase().includes(q.toLowerCase()));
-    h=`<input class="search" id="q" placeholder="${t.srch}" value="${esc(q)}">`+(list.length?`<div class="list">${list.map(u=>{const x=U.indexOf(u),off=(u.settings&&u.settings.deactivated),self=u.id===ME.id;
-      return `<div class="r"><div class="m"><b><a href="profile.html?u=${u.id}">${esc(u.display_name)}</a>${self?` <span class="tg ok">${t.you}</span>`:''}<span class="tg ${u.role=='admin'?'adm':'ok'}">${u.role=='admin'?t.roleAdm:t.roleUsr}</span>${off?`<span class="tg bad">${t.sus}</span>`:''}${u.banned_from_posting?`<span class="tg bad">${t.bannedPost}</span>`:''}</b><small>${esc([u.university,u.major,u.academic_year].filter(Boolean).join(' · '))}</small></div><div class="as">${self?'':btn('role',x,u.role=='admin'?t.unadm:t.mkadm)+btn('sus',x,off?t.activate:t.suspend)+btn('ban',x,u.banned_from_posting?t.unbanPost:t.banPost)+dl('u',x)}</div></div>`}).join('')}</div>`:`<div class="list"><div class="empty">${t.nousers}</div></div>`);
+    h=`<input class="search" id="q" placeholder="${t.srch}" value="${esc(uQ)}">`
+      +chips('uf',[['all',t.all],['admins',t.admins],['banned',t.banned]],uF)
+      +`<div class="tot">${t.total}: ${uTot}</div>`
+      +(U.length?`<div class="list">${U.map((u,x)=>{const off=(u.settings&&u.settings.deactivated),self=u.id===ME.id;
+        return `<div class="r">${ava(u,44)}<div class="m"><b class="nm"><a href="profile.html?u=${u.id}">${esc(u.display_name)}</a></b><div class="bdgs">${self?`<span class="tg ok">${t.you}</span>`:''}<span class="tg ${u.role=='admin'?'adm':'ok'}">${u.role=='admin'?t.roleAdm:t.roleUsr}</span>${off?`<span class="tg bad">${t.sus}</span>`:''}${u.banned_from_posting?`<span class="tg bad">${t.bannedPost}</span>`:''}</div><small>${esc([u.university,u.major,u.academic_year].filter(Boolean).join(' · '))}</small><small class="dt">${t.joined}: ${fmt(u.created_at)}</small></div><div class="as"><button class="a" onclick="location.href='profile.html?u=${u.id}'">${t.profile}</button>${self?'':btn('role',x,u.role=='admin'?t.unadm:t.mkadm)+btn('sus',x,off?t.activate:t.suspend)+btn('ban',x,u.banned_from_posting?t.unbanPost:t.banPost)+dl('u',x)}</div></div>`}).join('')}</div>`
+        +moreBtn('umore',U.length,uTot,t)
+        :`<div class="list"><div class="empty">${uBusy?t.loading:t.nousers}</div></div>`);
   }
-  if(tab==1)h=P.length?`<div class="list">${[...P].sort((a,b)=>(b.is_pinned?1:0)-(a.is_pinned?1:0)).map(p=>{const x=P.indexOf(p);return `<div class="r"><div class="m"><b>${esc(p.title||p.body||'').slice(0,120)}${p.is_pinned?`<span class="tg pin">${t.pinned}</span>`:''}</b><small>${esc(p.profiles&&p.profiles.display_name||'')} · ${esc(secName(p.section_id))}</small></div><div class="as"><button class="a" onclick="location.href='post.html?p=${p.id}'">${t.view}</button>${btn('pin',x,p.is_pinned?t.unpin:t.pin)}${dl('p',x)}</div></div>`}).join('')}</div>`:`<div class="list"><div class="empty">${t.noposts}</div></div>`;
-  if(tab==2){const open=R.filter(x=>x.status=='open');h=open.length?`<div class="list">${open.map(x=>{const k=R.indexOf(x);return `<div class="r"><div class="m"><b>${esc(x._t||'')}</b><small>${x.post_id?t.pst:t.cm} · ${esc(x.reason)} · ${t.by} ${esc(x._by||'')}</small></div><div class="as">${btn('dis',k,t.dismiss)}${btn('rem',k,t.remove,'red')}</div></div>`}).join('')}</div>`:`<div class="list"><div class="empty">${t.none}</div></div>`}
+  if(tab==1){
+    h=`<input class="search" id="pq" placeholder="${t.srchP}" value="${esc(pQ)}">`
+      +`<select class="search sel" id="psec"><option value="all" ${pSec=='all'?'selected':''}>${t.allSecs}</option>${SEC.map(s=>`<option value="${s[0]}" ${pSec==s[0]?'selected':''}>${s[i+1]}</option>`).join('')}</select>`
+      +`<div class="tot">${t.total}: ${pTot}</div>`
+      +(P.length?`<div class="list">${P.map((p,x)=>`<div class="r">${ava(p.profiles,40)}<div class="m"><b class="nm"><a href="post.html?p=${p.id}">${esc((p.title||'').trim()||(p.body||'').slice(0,120)||t.noTitle)}</a></b>${(p.is_pinned||p.is_locked)?`<div class="bdgs">${p.is_pinned?`<span class="tg pin">${t.pinned}</span>`:''}${p.is_locked?`<span class="tg bad">${t.locked}</span>`:''}</div>`:''}<small>${esc(p.profiles&&p.profiles.display_name||'')} · <span class="secchip" style="--sc:${secColor(p.section_id)}">${esc(secName(p.section_id))}</span></small><small class="dt">${t.postedOn}: ${fmt(p.created_at)}</small></div><div class="as"><button class="a" onclick="location.href='post.html?p=${p.id}'">${t.view}</button>${btn('pin',x,p.is_pinned?t.unpin:t.pin)}${btn('lock',x,p.is_locked?t.unlock:t.lock)}${dl('p',x)}</div></div>`).join('')}</div>`
+        +moreBtn('pmore',P.length,pTot,t)
+        :`<div class="list"><div class="empty">${pBusy?t.loading:t.noposts}</div></div>`);
+  }
+  if(tab==2){
+    h=chips('rf',[['all',t.all],['open',t.pending],['resolved',t.resolved]],rF)
+      +`<div class="tot">${t.total}: ${rTot}</div>`
+      +(R.length?`<div class="list">${R.map((x,k)=>{
+        const st=x.status=='open'?`<span class="tg bad">${t.stOpen}</span>`:x.status=='removed'?`<span class="tg bad">${t.stRemoved}</span>`:`<span class="tg ok">${t.stDismissed}</span>`;
+        const target=x._post||x._comment;
+        const title=x._post?((x._post.title||'').trim()||(x._post.body||'').slice(0,140)||t.noTitle)
+          :x._comment?(x._comment.body||'').slice(0,140):t.deletedPost;
+        const postId=x.post_id||(x._comment&&x._comment.post_id);
+        const author=x._author;
+        const banned=author&&author.banned_from_posting;
+        return `<div class="r rep"><div class="m">
+          <div class="rhead">${st}<span class="tg pin">${x.post_id?t.pst:t.cm}</span><b class="rsn">${t.reason}: ${esc(x.reason)}</b></div>
+          ${postId?`<a class="ptitle" href="post.html?p=${postId}">${esc(title)}</a>`:`<span class="ptitle">${esc(title)}</span>`}
+          <div class="meta">${ava(author,26)}<span class="anm">${esc(author&&author.display_name||'')}</span>${x._post?`<span class="secchip" style="--sc:${secColor(x._post.section_id)}">${esc(secName(x._post.section_id))}</span>`:''}${target?`<span class="dt">${t.postedOn}: ${fmt(target.created_at)}</span>`:''}</div>
+          <small>${t.by} ${esc(x._reporter&&x._reporter.display_name||'')} · ${t.reportedOn}: ${fmt(x.created_at)}</small>
+        </div><div class="as">
+          ${postId?`<button class="a" onclick="location.href='post.html?p=${postId}'">${t.openPost}</button>`:''}
+          ${x.status=='open'?dl('r',k,t.remove):''}
+          ${x.status=='open'&&x._authorId&&x._authorId!==ME.id?btn('rban',k,banned?t.unbanAuthor:t.banAuthor):''}
+          ${x.status=='open'?btn('dis',k,t.dismiss):''}
+        </div></div>`}).join('')}</div>`
+        +moreBtn('rmore',R.length,rTot,t)
+        :`<div class="list"><div class="empty">${rBusy?t.loading:t.none}</div></div>`);
+  }
   if(tab==3)h=`<div class="form"><label>${t.at}</label><input id="at" value="${esc(AN?AN.title:'')}"><label>${t.ab}</label><textarea id="ab">${esc(AN?AN.body:'')}</textarea><button class="btn gold" id="sv">${t.save}</button></div>`;
-  if(tab==4){const counts={};P.forEach(p=>counts[p.section_id]=(counts[p.section_id]||0)+1);h=`<div class="list"><div class="secs">${SEC.map(s=>`<div class="sc"><i style="background:${s[3]}"></i>${s[i+1]}<small>${counts[s[0]]||0}</small></div>`).join('')}</div></div><p class="sub" style="margin-top:10px">${t.sn}</p>`}
+  if(tab==4)h=`<div class="list"><div class="secs">${SEC.map(s=>`<div class="sc"><i style="background:${s[3]}"></i>${s[i+1]}<small>${secCounts?secCounts[s[0]]||0:'…'}</small></div>`).join('')}</div></div><p class="sub" style="margin-top:10px">${t.sn}</p>`;
 }
 $('pane').innerHTML=h;
-const qi=$('q');if(qi)qi.oninput=()=>{q=qi.value;const pos=qi.selectionStart;r();const nq=$('q');if(nq){nq.focus();nq.setSelectionRange(pos,pos)}};
+const bindSearch=(id,get,set,load)=>{
+  const el=$(id);if(!el)return;
+  el.oninput=()=>{set(el.value);clearTimeout(deb);deb=setTimeout(async()=>{
+    const pos=el.selectionStart;await load(true);r();
+    const n=$(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}
+  },350)};
+};
+bindSearch('q',()=>uQ,v=>uQ=v,loadUsers);
+bindSearch('pq',()=>pQ,v=>pQ=v,loadPosts);
+const ps=$('psec');if(ps)ps.onchange=async()=>{pSec=ps.value;await loadPosts(true);r()};
+const chipBind=(id,fn)=>{const el=$(id);if(el)el.onclick=async e=>{const b=e.target.closest('[data-v]');if(b)await fn(b.dataset.v)}};
+chipBind('uf',async v=>{uF=v;await loadUsers(true);r()});
+chipBind('rf',async v=>{rF=v;await loadReports(true);r()});
 if(tab==3&&gate=='ok')$('sv').onclick=async()=>{
   const ti=$('at').value.trim(),bi=$('ab').value.trim();if(!ti&&!bi)return;
   try{
@@ -146,21 +309,40 @@ $('pane').onclick=async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a,x=+b.dataset.i,t=T[L],db=window.forumAuth;
   try{
-    if(a=='role'){const u=U[x];const r2=await db.from('profiles').update({role:u.role=='admin'?'user':'admin'}).eq('id',u.id);if(r2.error)throw r2.error;u.role=u.role=='admin'?'user':'admin';toast(t.done)}
+    if(a=='umore'){uPg++;await loadUsers(false)}
+    else if(a=='pmore'){pPg++;await loadPosts(false)}
+    else if(a=='rmore'){rPg++;await loadReports(false)}
+    else if(a=='role'){const u=U[x];const r2=await db.from('profiles').update({role:u.role=='admin'?'user':'admin'}).eq('id',u.id);if(r2.error)throw r2.error;u.role=u.role=='admin'?'user':'admin';toast(t.done)}
     else if(a=='sus'){const u=U[x];const st=Object.assign({},u.settings||{}, {deactivated:!(u.settings&&u.settings.deactivated)});const r2=await db.from('profiles').update({settings:st}).eq('id',u.id);if(r2.error)throw r2.error;u.settings=st;toast(t.done)}
     else if(a=='ban'){const u=U[x];const r2=await db.from('profiles').update({banned_from_posting:!u.banned_from_posting}).eq('id',u.id);if(r2.error)throw r2.error;u.banned_from_posting=!u.banned_from_posting;toast(t.done)}
     else if(a=='delu'||a=='delp'){const k=a.slice(3)+x;if(sure!=k){sure=k;r();return}
-      if(a=='delu'){const r2=await db.from('profiles').delete().eq('id',U[x].id);if(r2.error)throw r2.error;U.splice(x,1)}
-      else{const r2=await db.from('posts').delete().eq('id',P[x].id);if(r2.error)throw r2.error;P.splice(x,1)}
+      if(a=='delu'){const r2=await db.from('profiles').delete().eq('id',U[x].id);if(r2.error)throw r2.error;U.splice(x,1);uTot=Math.max(0,uTot-1);COUNTS.u=Math.max(0,COUNTS.u-1)}
+      else{const r2=await db.from('posts').delete().eq('id',P[x].id);if(r2.error)throw r2.error;P.splice(x,1);pTot=Math.max(0,pTot-1);COUNTS.p=Math.max(0,COUNTS.p-1)}
       sure=null;toast(t.done)}
     else if(a=='pin'){const p=P[x];const r2=await db.from('posts').update({is_pinned:!p.is_pinned}).eq('id',p.id);if(r2.error)throw r2.error;p.is_pinned=!p.is_pinned;toast(t.done)}
-    else if(a=='dis'){const q2=R[x];const r2=await db.from('reports').update({status:'dismissed'}).eq('id',q2.id);if(r2.error)throw r2.error;q2.status='dismissed';toast(t.done)}
-    else if(a=='rem'){const q2=R[x];
-      if(q2.post_id){const d=await db.from('posts').delete().eq('id',q2.post_id);if(d.error)throw d.error}
-      else if(q2.comment_id){const d=await db.from('comments').delete().eq('id',q2.comment_id);if(d.error)throw d.error}
-      const r2=await db.from('reports').update({status:'removed'}).eq('id',q2.id);if(r2.error)throw r2.error;q2.status='removed';toast(t.done)}
+    else if(a=='lock'){const p=P[x];const r2=await db.from('posts').update({is_locked:!p.is_locked}).eq('id',p.id);if(r2.error)throw r2.error;p.is_locked=!p.is_locked;toast(t.done)}
+    else if(a=='dis'){const q2=R[x];const r2=await db.from('reports').update({status:'dismissed'}).eq('id',q2.id);if(r2.error)throw r2.error;
+      q2.status='dismissed';COUNTS.r=Math.max(0,COUNTS.r-1);
+      if(rF=='open'){R.splice(x,1);rTot=Math.max(0,rTot-1)}
+      toast(t.done)}
+    else if(a=='rban'){const q2=R[x];const cur=!!(q2._author&&q2._author.banned_from_posting);
+      const r2=await db.from('profiles').update({banned_from_posting:!cur}).eq('id',q2._authorId);if(r2.error)throw r2.error;
+      if(q2._author)q2._author.banned_from_posting=!cur;
+      R.forEach(o=>{if(o._authorId===q2._authorId&&o._author)o._author.banned_from_posting=!cur});
+      toast(t.done)}
+    else if(a=='delr'){const k='r'+x;if(sure!=k){sure=k;r();return}
+      const q2=R[x];
+      if(q2.post_id){const d=await db.from('posts').delete().eq('id',q2.post_id);if(d.error)throw d.error;COUNTS.p=Math.max(0,COUNTS.p-1)}
+      else if(q2.comment_id){const d=await db.from('comments').delete().eq('id',q2.comment_id);if(d.error)throw d.error;COUNTS.c=Math.max(0,COUNTS.c-1)}
+      /* Deleting the post/comment cascades to its reports; mark
+         removed as well for any report row that survives. */
+      try{await db.from('reports').update({status:'removed'}).eq('id',q2.id)}catch(e2){}
+      q2.status='removed';COUNTS.r=Math.max(0,COUNTS.r-1);
+      if(rF=='open'){R.splice(x,1);rTot=Math.max(0,rTot-1)}
+      sure=null;toast(t.done)}
   }catch(err){toast(t.err)}
-  sure=null;r();
+  if(a!='delu'&&a!='delp'&&a!='delr')sure=null;
+  r();
 };
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';r()};
 $('back').onclick=()=>history.length>1?history.back():location.href='forum.html';
