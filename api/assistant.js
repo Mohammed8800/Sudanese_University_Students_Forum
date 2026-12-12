@@ -10,9 +10,9 @@
  * 403 «free tier is not available for this project»; DeepSeek gateway
  * added 2026-12-12 as an extra free option while Groq sign-in is blocked):
  *   1. Groq (primary, OpenAI-compatible chat completions).
- *      Text:   GROQ_MODEL        (default llama-3.3-70b-versatile)
+ *      Text:   GROQ_MODEL        (default openai/gpt-oss-120b; llama-3.3-70b-versatile retired 2026-08-16)
  *      Vision: GROQ_VISION_MODEL (default
- *              meta-llama/llama-4-scout-17b-16e-instruct) for images.
+ *              qwen/qwen3.8-27b, preview; llama-4-scout retired 2026-07-17) for images.
  *   2. DeepSeek via the runcomputer.id gateway (OpenAI-compatible),
  *      text/PDF-text only: image input is NOT assumed for this model,
  *      so image turns skip it (vision stays on Groq/Gemini; with neither
@@ -202,9 +202,9 @@ function logErr(stage, e, extra) {
 function env() {
   return {
     groqKey: process.env.GROQ_API_KEY || '',
-    groqModel: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
     groqVisionModel: process.env.GROQ_VISION_MODEL ||
-      'meta-llama/llama-4-scout-17b-16e-instruct',
+      'qwen/qwen3.8-27b',
     deepseekKey: process.env.DEEPSEEK_API_KEY || '',
     deepseekBaseUrl: (process.env.DEEPSEEK_BASE_URL ||
       'https://api.runcomputer.id/v1').replace(/\/+$/, ''),
@@ -299,7 +299,8 @@ async function callGroq(cfg, turns, opts) {
         model,
         messages,
         max_completion_tokens: (opts && opts.maxTokens) || MAX_OUTPUT_TOKENS,
-        temperature: 0.7
+        temperature: 0.7,
+        ...(model.indexOf('gpt-oss') >= 0 ? { reasoning_effort: 'low' } : {})
       })
     });
     let data = null;
