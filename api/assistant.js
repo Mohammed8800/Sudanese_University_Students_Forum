@@ -594,43 +594,33 @@ function providers(cfg) {
   return list;
 }
 
+/* Retry-until-success (user rule 2026-12-12: «يعد المحاولات كل ٣ ثوان
+   لحد ما تنجح الرسالة ويرسل الرسالة الناجحة فقط سوا تعليق أو غيره»):
+   rounds over the provider chain every 3s until a reply succeeds or
+   the function budget (maxDuration 60s) runs out; the client then
+   re-calls every 3s until success, so no «تعذر» bubble/comment is
+   ever delivered for a transient failure. Permanent conditions
+   (unreadable PDF / no vision provider) are not retried — retrying
+   cannot heal them and the student gets the honest explanation. */
+const RETRY_WAIT_MS = 3000;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
 async function generateReply(cfg, turns, opts) {
-  let lastErr = null;
-  let pdfUnreadable = false;
-  let visionUnavailable = false;
   const list = providers(cfg);
   const hasVisionProvider = list.some(p => p.vision);
   const deadline = Date.now() + PROVIDER_BUDGET_MS;
-  for (const p of list) {
-    const remaining = deadline - Date.now();
-    if (remaining < 3000 && lastErr) break;
-    try {
-      return await p.call(cfg, turns, {
-        timeoutMs: Math.max(remaining, 3000),
-        system: opts && opts.system,
-        maxTokens: opts && opts.maxTokens
-      });
-    }
-    catch (e) {
-      if (e && e.code === 'pdf_unreadable') pdfUnreadable = true;
-      else if (e && e.code === 'vision_unavailable') visionUnavailable = true;
-      else lastErr = e;
-      logErr('provider_' + p.name, e);
-    }
-  }
-  /* 2026-12-12 logs: free gateway models returned fast 503 «Free models
-     are temporarily unavailable» for BOTH models, so the whole chain
-     died in ~2s. If every provider failed fast with a transient
-     429/503, wait briefly and run one more round over the non-Gemini
-     providers (Gemini 403 is permanent for this project). */
-  const elapsedMs = PROVIDER_BUDGET_MS - (deadline - Date.now());
-  const transient = lastErr && (lastErr.status === 429 || lastErr.status === 503);
-  if (transient && elapsedMs < 15000 && !pdfUnreadable) {
-    await new Promise(r => setTimeout(r, 5000));
+  let lastErr = null;
+  let round = 0;
+  for (;;) {
+    round++;
+    let pdfUnreadable = false;
+    let visionUnavailable = false;
+    let retryable = false;
     for (const p of list) {
-      if (p.name === 'gemini') continue;
+      /* Gemini 403 is permanent for this project: try it once only. */
+      if (round > 1 && p.name === 'gemini') continue;
       const remaining = deadline - Date.now();
-      if (remaining < 3000) break;
+      if (remaining < 3000 && round > 1) break;
       try {
         return await p.call(cfg, turns, {
           timeoutMs: Math.max(remaining, 3000),
@@ -639,18 +629,29 @@ async function generateReply(cfg, turns, opts) {
         });
       } catch (e) {
         if (e && e.code === 'pdf_unreadable') pdfUnreadable = true;
-        else if (!(e && e.code === 'vision_unavailable')) lastErr = e;
-        logErr('provider_retry_' + p.name, e);
+        else if (e && e.code === 'vision_unavailable') visionUnavailable = true;
+        else { lastErr = e; retryable = true; }
+        logErr('provider_' + p.name, e, { round });
       }
     }
+    if (!retryable) {
+      const err = lastErr || new Error('no_provider');
+      if (pdfUnreadable) err.code = 'pdf_unreadable';
+      else if (visionUnavailable && !hasVisionProvider) {
+        err.code = 'vision_unavailable';
+      } else if (visionUnavailable || pdfUnreadable) {
+        err.code = pdfUnreadable ? 'pdf_unreadable' : 'vision_unavailable';
+      }
+      throw err;
+    }
+    const remaining = deadline - Date.now();
+    if (remaining <= RETRY_WAIT_MS + 3000) {
+      const err = lastErr || new Error('ai_failed');
+      err.retry = true; /* client re-calls every 3s until success */
+      throw err;
+    }
+    await sleep(RETRY_WAIT_MS);
   }
-  const err = lastErr || new Error('no_provider');
-  if (pdfUnreadable) err.code = 'pdf_unreadable';
-  /* Honest image bubble only when no vision provider is configured at
-     all; if Groq/Gemini exist but failed, their real error (e.g. 429
-     quota) is the truthful user-facing cause. */
-  else if (visionUnavailable && !hasVisionProvider) err.code = 'vision_unavailable';
-  throw err;
 }
 
 async function insertAssistantMessage(cfg, conversationId, body) {
@@ -1092,8 +1093,7 @@ async function handleMention(cfg, req, res, body) {
     mlog('generate', e, { kind });
     await releaseClaim();
     return send(res, 200, {
-      ok: false, error: 'ai_failed',
-      message: (e && e.status === 429) ? MSG.quota : MSG.fail
+      ok: false, error: 'ai_failed', retry: true
     });
   }
   /* Reply cap (~1200) + «متابعة» invitation; comments.body limit 2000. */
@@ -1112,7 +1112,7 @@ async function handleMention(cfg, req, res, body) {
   if (!ins.ok || !Array.isArray(ins.data) || !ins.data[0]) {
     mlog('insert_reply', new Error('insert_http_' + ins.status), { data: ins.data });
     await releaseClaim();
-    return send(res, 502, { ok: false, error: 'insert_failed', message: MSG.fail });
+    return send(res, 502, { ok: false, error: 'insert_failed', retry: true });
   }
   const reply = ins.data[0];
   await sbFetch(cfg,
@@ -1193,6 +1193,7 @@ async function handler(req, res) {
         assistant's last reply (the student's current request). */
   let turns = [];
   let attachMsgs = [];
+  let histRows = [];
   let lastAssistantText = '';
   const continuation = isContinuation(message);
   const hist = await sbFetch(cfg,
@@ -1201,6 +1202,7 @@ async function handler(req, res) {
     '&order=created_at.desc&limit=' + HISTORY_LIMIT);
   if (hist.ok && Array.isArray(hist.data)) {
     const rows = hist.data.slice().reverse();
+    histRows = rows;
     /* Attachments after the last assistant message = current request. */
     let lastAssistant = -1;
     rows.forEach((m, i) => { if (m.sender_id === ASSISTANT_ID) lastAssistant = i; });
@@ -1248,6 +1250,28 @@ async function handler(req, res) {
   /* Providers expect the first turn to be from the user. */
   while (turns.length && turns[0].role !== 'user') turns.shift();
 
+  /* Retry dedupe: the client re-calls every 3s until success; if a
+     previous call already inserted the reply but its response was
+     lost, history ends with the assistant reply and no newer user
+     message — return that same reply instead of generating another. */
+  const lastRow = histRows[histRows.length - 1];
+  if (lastRow && lastRow.sender_id === ASSISTANT_ID &&
+      lastRow.kind === 'text' && lastRow.body) {
+    const lastUserText = histRows.filter(m =>
+      m.sender_id === userId && m.kind === 'text' && m.body).pop();
+    if (!message || message === MSG.attachDefault ||
+        (lastUserText && String(lastUserText.body).trim() === message)) {
+      return send(res, 200, {
+        ok: true,
+        reply: {
+          id: lastRow.id, conversation_id: conversationId,
+          sender_id: ASSISTANT_ID, kind: 'text', body: lastRow.body,
+          created_at: lastRow.created_at, is_read: false
+        }
+      });
+    }
+  }
+
   /* 5) Attach files to the final user turn. */
   if (attachMsgs.length) {
     const finalTurn = turns[turns.length - 1];
@@ -1276,15 +1300,21 @@ async function handler(req, res) {
       : undefined);
     const text = capReply(generated, REPLY_CAP_CHARS);
     const reply = await insertAssistantMessage(cfg, conversationId, text);
-    if (!reply) return send(res, 502, { ok: false, error: 'insert_failed', message: MSG.fail });
+    if (!reply) return send(res, 502, { ok: false, error: 'insert_failed', retry: true });
     return send(res, 200, { ok: true, reply });
   } catch (e) {
-    let friendly = MSG.fail;
-    if (e && e.code === 'pdf_unreadable') friendly = MSG.attachPdf;
-    else if (e && e.code === 'vision_unavailable') friendly = MSG.attachImage;
-    else if (e && e.status === 429) friendly = MSG.quota;
-    const reply = await insertAssistantMessage(cfg, conversationId, friendly).catch(() => null);
-    return send(res, 200, { ok: false, error: 'ai_failed', message: friendly, reply });
+    /* Permanent, informative cases only (unreadable PDF / image with
+       no vision provider): explain honestly, retrying cannot heal.
+       Every transient failure inserts NOTHING — the client retries
+       every 3s until the successful reply arrives (user rule). */
+    if (e && (e.code === 'pdf_unreadable' ||
+              e.code === 'vision_unavailable')) {
+      const friendly = e.code === 'pdf_unreadable'
+        ? MSG.attachPdf : MSG.attachImage;
+      const reply = await insertAssistantMessage(cfg, conversationId, friendly).catch(() => null);
+      return send(res, 200, { ok: false, error: 'ai_failed', message: friendly, reply });
+    }
+    return send(res, 200, { ok: false, error: 'ai_failed', retry: true });
   }
 }
 

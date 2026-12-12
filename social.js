@@ -481,25 +481,37 @@
     return o.kind === 'comment' && !!o.firstOnAssistantPost &&
       o.postAuthorId === ASSISTANT_ID && !o.parentAuthorId;
   };
-  /* Resolves to the server JSON (or null); never throws. */
+  /* Resolves to the server JSON (or null); never throws.
+     Retry-until-success (user rule 2026-12-12): transient failure is
+     retried every 3s until the successful reply arrives — only the
+     successful comment is ever delivered, no «تعذر» message. */
   window.aiMentionCheck = async function (o) {
-    try {
-      if (!o || !o.id || !window.forumAuth) return null;
-      if (!window.aiAssistantMayReply(o)) return null;
-      var ses = await window.forumAuth.auth.getSession();
-      var tok = ses && ses.data && ses.data.session &&
-        ses.data.session.access_token;
-      if (!tok) return null;
-      var r = await fetch('/api/assistant', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer ' + tok
-        },
-        body: JSON.stringify({ mode: 'mention', kind: o.kind, id: o.id })
-      });
-      try { return await r.json(); } catch (e) { return null; }
-    } catch (e) { return null; }
+    if (!o || !o.id || !window.forumAuth) return null;
+    if (!window.aiAssistantMayReply(o)) return null;
+    for (;;) {
+      var j = null;
+      try {
+        var ses = await window.forumAuth.auth.getSession();
+        var tok = ses && ses.data && ses.data.session &&
+          ses.data.session.access_token;
+        if (!tok) return null;
+        var r = await fetch('/api/assistant', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + tok
+          },
+          body: JSON.stringify({ mode: 'mention', kind: o.kind, id: o.id })
+        });
+        try { j = await r.json(); } catch (e) { j = null; }
+      } catch (e) { j = null; }
+      if (j && (j.ok || !j.retry &&
+          ['ai_failed', 'insert_failed', 'claim_unavailable',
+           'eligibility_unavailable'].indexOf(j.error) === -1)) {
+        return j;
+      }
+      await new Promise(function (res) { setTimeout(res, 3000); });
+    }
   };
 })();
 
