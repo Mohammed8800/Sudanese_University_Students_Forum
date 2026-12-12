@@ -16,7 +16,9 @@
  *   2. DeepSeek via the runcomputer.id gateway (OpenAI-compatible),
  *      text/PDF-text only: image input is NOT assumed for this model,
  *      so image turns skip it (vision stays on Groq/Gemini; with neither
- *      available the student gets an honest Arabic reply).
+ *      available the student gets an honest Arabic reply). The gateway's
+ *      second free model (DEEPSEEK_MODEL2, default subq-savant-1.4-free,
+ *      same key/base) is tried right after it within the time budget.
  *   3. Gemini (fallback, only if GEMINI_API_KEY is set).
  * A provider is skipped entirely when its key is absent. Any provider
  * failure (429/5xx/timeout) falls through to the next in the chain.
@@ -38,6 +40,8 @@
  *   DEEPSEEK_API_KEY          optional DeepSeek gateway key
  *   DEEPSEEK_BASE_URL         optional (default https://api.runcomputer.id/v1)
  *   DEEPSEEK_MODEL            optional (default deepseek-v4.1-flash-1017)
+ *   DEEPSEEK_MODEL2           optional second free gateway model
+ *                             (default subq-savant-1.4-free; empty = off)
  *   GEMINI_API_KEY            optional fallback provider key
  *   SUPABASE_SERVICE_ROLE_KEY required
  *   SUPABASE_URL              optional (defaults to the forum project)
@@ -46,6 +50,25 @@
  *   GEMINI_FALLBACK_MODEL     optional (default gemini-2.0-flash, used if
  *                             the primary model id is rejected with 404)
  *   AI_DAILY_LIMIT            optional (default 30 replies/user/day)
+ *
+ * Mention mode (2026-12-12, user request «يرد على التعليقات في منشوراته،
+ * ويرد في اي مكان لو عملت ليه تاغ @»): POST {mode:'mention',
+ * kind:'comment'|'post', id} with the author's JWT. The assistant replies
+ * publicly as a comment when (a) the post/comment mentions it
+ * (@مساعد المنتدى variants), (b) the comment is on the assistant's own
+ * post, or (c) the comment replies to an assistant comment. One reply per
+ * trigger, claimed atomically in public.ai_mention_replies (migration
+ * forum-ai-mention-20261212.sql) so the daily cron and double-taps cannot
+ * double-reply. Same provider chain + 30/day limit; failure = no public
+ * reply (never a fake apology comment), logged [assistant-mention].
+ *
+ * Reply length + continuation (2026-12-12, user request «خليه عندو حد
+ * للنصوص البرسله، ويقدر يتابع لو قلت ليه متابعة»): every reply is
+ * capped (~1400 chars DM / ~1200 mention, cut at a sentence boundary)
+ * and ends with «…اكتب «متابعة» وأكمل ليك» when truncated. Sending
+ * «متابعة»/«أكمل»/«كمل» continues the previous answer from history
+ * (stateless; the last PDF attachment is re-read so PDF explanations
+ * can continue too), chunk by chunk, without repeating.
  *
  * Every stage logs its real error (status + provider message, never keys)
  * via console.error tagged [assistant] <stage>, so Vercel function logs
@@ -58,7 +81,10 @@ const zlib = require('zlib');
 const ASSISTANT_ID = '9f4f927e-5f90-4e3b-95b9-7388a8ba6e11';
 const DEFAULT_SUPABASE_URL = 'https://krhywqdbiumqvlxhgwin.supabase.co';
 const MAX_INPUT_CHARS = 4000;
-const MAX_OUTPUT_TOKENS = 2048;
+const MAX_OUTPUT_TOKENS = 900; /* ~1400 Arabic chars: user-set reply cap */
+const REPLY_CAP_CHARS = 1400;
+const MENTION_CAP_CHARS = 1200;
+const CONTINUE_SUFFIX = '\n\n…اكتب «متابعة» وأكمل ليك.';
 const HISTORY_LIMIT = 16;
 const MAX_ATTACH_BYTES = 10 * 1024 * 1024;
 const MAX_ATTACH_FILES = 2;
@@ -71,12 +97,19 @@ const MAX_PDF_TEXT_CHARS = 14000;
 const PROVIDER_BUDGET_MS = 52000;
 const GROQ_TIMEOUT_MS = 30000;
 const GEMINI_TIMEOUT_MS = 20000;
-const DEEPSEEK_TIMEOUT_MS = 25000;
+/* 2026-12-12 10:15 CAT logs: even the reduced payload (5,151 chars)
+   hung past 25s and the retry (4,331 chars) past 20s, while a 2,736-char
+   turn succeeded in 23.3s — the gateway is simply slow, and splitting
+   the budget into two short attempts guarantees both die. So: ONE long
+   streamed attempt (partial text is salvaged on abort), smaller output,
+   and a retry only when the first attempt failed FAST. */
+const DEEPSEEK_TIMEOUT_MS = 34000; /* leaves budget for the 2nd free model */
 const DEEPSEEK_RETRY_TIMEOUT_MS = 20000;
-const DEEPSEEK_PDF_CAP = 6000;
-const DEEPSEEK_RETRY_PDF_CAP = 3000;
-const DEEPSEEK_MAX_TOKENS = 1024;
-const DEEPSEEK_RETRY_MAX_TOKENS = 768;
+const DEEPSEEK_PDF_CAP = 4000;
+const DEEPSEEK_RETRY_PDF_CAP = 2500;
+const DEEPSEEK_MAX_TOKENS = 640;
+const DEEPSEEK_RETRY_MAX_TOKENS = 512;
+const DEEPSEEK_PARTIAL_MIN_CHARS = 300;
 
 const SYSTEM_PROMPT = [
   'أنت «مساعد المنتدى»، المساعد الذكي الرسمي لمنتدى طلاب الجامعات السودانية.',
@@ -88,7 +121,9 @@ const SYSTEM_PROMPT = [
   'عناوين قصيرة ونقاط تبدأ بـ - ، وبدون جداول ماركداون أو أسوار كود إلا إذا طلب المستخدم كوداً برمجياً.',
   'إذا طلب المستخدم ملفاً (ملخص/مذكرة/أسئلة)، اكتب محتوى الملف كاملاً في ردك بعنوان واضح في أول سطر،',
   'لأنه يستطيع تنزيل ردك كملف من قائمة الرسالة (⋯ ← تنزيل كملف).',
-  'لا تخترع معلومات أكاديمية غير مؤكدة؛ إذا لم تعرف، قل ذلك واقترح مصدراً للتحقق.'
+  'لا تخترع معلومات أكاديمية غير مؤكدة؛ إذا لم تعرف، قل ذلك واقترح مصدراً للتحقق.',
+  'حد الرد: لا يتجاوز ردك الواحد 1300 حرف تقريباً. إذا احتاج الموضوع أكثر، غطِّ الجزء الأول فقط',
+  'واختم بجملة قصيرة تدعو الطالب لكتابة «متابعة» لإكمال الباقي، دون تكرار ما سبق عند المتابعة.'
 ].join('\n');
 
 const MSG = {
@@ -102,6 +137,51 @@ const MSG = {
   attachImage: 'عذراً، ما بقدر أقرأ الصور الآن. انسخ النص اللي في الصورة والصقه هنا، أو أرسله ملف PDF نصي، وأنا أساعدك فيه طوالي.',
   attachDefault: 'لخّص أو اشرح المرفق المرسل.'
 };
+
+/* Cut a reply to the cap at a sentence boundary and invite «متابعة».
+   A salvaged-partial note counts as truncation (standard suffix wins). */
+function capReply(text, cap) {
+  let t = String(text || '').trim();
+  let truncated = false;
+  const partialNote = /\n*\(وصل الرد جزئياً[^)]*\)\s*$/;
+  if (partialNote.test(t)) { t = t.replace(partialNote, '').trim(); truncated = true; }
+  if (t.length > cap) {
+    truncated = true;
+    let cut = t.slice(0, cap);
+    const boundary = Math.max(
+      cut.lastIndexOf('。'), cut.lastIndexOf('. '), cut.lastIndexOf('؟'),
+      cut.lastIndexOf('!'), cut.lastIndexOf('\n'));
+    if (boundary > cap * 0.55) cut = cut.slice(0, boundary + 1);
+    else {
+      const space = cut.lastIndexOf(' ');
+      if (space > cap * 0.55) cut = cut.slice(0, space);
+    }
+    t = cut.trimEnd();
+  }
+  if (truncated && t.indexOf('متابعة') === -1) t += CONTINUE_SUFFIX;
+  else if (truncated && !/متابعة[^.]*$/.test(t.slice(-80))) t += CONTINUE_SUFFIX;
+  return t;
+}
+
+/* «متابعة» / «أكمل» / «كمل» (optionally with @mention) = continue. */
+function isContinuation(text) {
+  const t = String(text || '')
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/@\s*(مساعد[\s_]*المنتدى|مساعدالمنتدى|assistant)/i, '')
+    .replace(/[.!؟?،,؛:«»"']/g, ' ')
+    .trim().toLowerCase();
+  return /^(متابعة|تابع|أكمل|اكمل|كمل|واصل|continue|go on|more)$/.test(t);
+}
+
+function continuationSystem(base, lastAssistantText) {
+  const tail = String(lastAssistantText || '').slice(-220);
+  return base + '\n' + [
+    'المستخدم كتب «متابعة»: أكمل ردك السابق من حيث توقف تماماً، دون تكرار أي جزء منه ودون مقدمات.',
+    'غطِّ الجزء التالي فقط بحد أقصى 1300 حرف، وإذا بقي المزيد اختم بدعوة لكتابة «متابعة» مرة أخرى.',
+    'إذا كان الرد السابق مكتملاً أصلاً، قل ذلك باختصار واعرض مساعدة أخرى.',
+    tail ? 'آخر ما كتبته في الرد السابق: «...' + tail + '»' : ''
+  ].join('\n');
+}
 
 /* Stage-tagged server log; never includes keys/tokens. */
 function logErr(stage, e, extra) {
@@ -123,6 +203,8 @@ function env() {
     deepseekBaseUrl: (process.env.DEEPSEEK_BASE_URL ||
       'https://api.runcomputer.id/v1').replace(/\/+$/, ''),
     deepseekModel: process.env.DEEPSEEK_MODEL || 'deepseek-v4.1-flash-1017',
+    deepseekModel2: process.env.DEEPSEEK_MODEL2 === undefined
+      ? 'subq-savant-1.4-free' : process.env.DEEPSEEK_MODEL2,
     geminiKey: process.env.GEMINI_API_KEY || '',
     serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
     supabaseUrl: (process.env.SUPABASE_URL || DEFAULT_SUPABASE_URL).replace(/\/+$/, ''),
@@ -182,7 +264,7 @@ async function callGroq(cfg, turns, opts) {
     throw err;
   }
   const model = hasImages ? cfg.groqVisionModel : cfg.groqModel;
-  const messages = [{ role: 'system', content: SYSTEM_PROMPT }];
+  const messages = [{ role: 'system', content: (opts && opts.system) || SYSTEM_PROMPT }];
   turns.forEach(t => {
     const role = t.role === 'model' ? 'assistant' : 'user';
     if (t.images && t.images.length) {
@@ -211,7 +293,7 @@ async function callGroq(cfg, turns, opts) {
       body: JSON.stringify({
         model,
         messages,
-        max_completion_tokens: MAX_OUTPUT_TOKENS,
+        max_completion_tokens: (opts && opts.maxTokens) || MAX_OUTPUT_TOKENS,
         temperature: 0.7
       })
     });
@@ -249,15 +331,18 @@ async function callGroq(cfg, turns, opts) {
    configured) — the image is never silently ignored. Unreadable PDFs
    behave exactly as with Groq: never fake-read. */
 
-async function callDeepSeekOnce(cfg, turns, attempt, timeoutMs) {
-  const model = cfg.deepseekModel;
+async function callDeepSeekOnce(cfg, turns, attempt, timeoutMs, opts) {
+  const model = (opts && opts.model) || cfg.deepseekModel;
   const pdfCap = attempt === 1 ? DEEPSEEK_PDF_CAP : DEEPSEEK_RETRY_PDF_CAP;
   const maxTokens = attempt === 1
     ? DEEPSEEK_MAX_TOKENS : DEEPSEEK_RETRY_MAX_TOKENS;
-  const histLimit = attempt === 1 ? 8 : 4;
+  const histLimit = attempt === 1 ? 6 : 4;
   const useTurns = turns.slice(-histLimit);
-  const messages = [{ role: 'system', content: SYSTEM_PROMPT }];
-  let payloadChars = SYSTEM_PROMPT.length;
+  /* Brevity suffix: shorter generation = the slow gateway finishes. */
+  const system = ((opts && opts.system) || SYSTEM_PROMPT) +
+    '\nاجعل ردك مختصراً ومركزاً (فقرات قصيرة ونقاط)، ولا تُطل الشرح إلا إذا طلب الطالب التفصيل صراحة.';
+  const messages = [{ role: 'system', content: system }];
+  let payloadChars = system.length;
   useTurns.forEach(t => {
     const content = turnText(t, pdfCap);
     payloadChars += content.length;
@@ -270,6 +355,7 @@ async function callDeepSeekOnce(cfg, turns, attempt, timeoutMs) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   const started = Date.now();
+  let partial = '';
   try {
     const res = await fetch(cfg.deepseekBaseUrl + '/chat/completions', {
       method: 'POST',
@@ -282,12 +368,13 @@ async function callDeepSeekOnce(cfg, turns, attempt, timeoutMs) {
         model,
         messages,
         max_tokens: maxTokens,
-        temperature: 0.7
+        temperature: 0.7,
+        stream: true
       })
     });
-    let data = null;
-    try { data = await res.json(); } catch (e) { /* ignore */ }
     if (!res.ok) {
+      let data = null;
+      try { data = await res.json(); } catch (e) { /* ignore */ }
       const apiMsg = data && data.error && (data.error.message || data.error.code);
       const err = new Error('deepseek_http_' + res.status + (apiMsg ? ': ' + apiMsg : ''));
       err.status = res.status;
@@ -298,17 +385,48 @@ async function callDeepSeekOnce(cfg, turns, attempt, timeoutMs) {
       });
       throw err;
     }
-    const content = data && data.choices && data.choices[0] &&
-      data.choices[0].message && data.choices[0].message.content;
-    /* OpenAI-compatible gateways return a string; some return parts. */
-    const text = Array.isArray(content)
-      ? content.map(part => (part && part.text) || '').join('')
-      : String(content || '');
-    const clean = text.trim();
+    const ctype = (res.headers && res.headers.get &&
+      res.headers.get('content-type')) || '';
+    if (ctype.indexOf('text/event-stream') !== -1 && res.body &&
+        typeof res.body.getReader === 'function') {
+      /* Streamed reply: collect deltas so a slow gateway that hits the
+         abort timer still yields a usable partial answer. */
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+      for (;;) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buf += decoder.decode(chunk.value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf('\n')) !== -1) {
+          const line = buf.slice(0, idx).trim();
+          buf = buf.slice(idx + 1);
+          if (line.indexOf('data:') !== 0) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === '[DONE]') continue;
+          try {
+            const j = JSON.parse(payload);
+            const delta = j.choices && j.choices[0] &&
+              ((j.choices[0].delta && j.choices[0].delta.content) ||
+               (j.choices[0].message && j.choices[0].message.content));
+            if (delta) partial += delta;
+          } catch (e) { /* keep collecting */ }
+        }
+      }
+    } else {
+      /* Gateway ignored stream:true and sent plain JSON. */
+      let data = null;
+      try { data = await res.json(); } catch (e) { /* ignore */ }
+      const content = data && data.choices && data.choices[0] &&
+        data.choices[0].message && data.choices[0].message.content;
+      partial = Array.isArray(content)
+        ? content.map(part => (part && part.text) || '').join('')
+        : String(content || '');
+    }
+    const clean = partial.trim();
     if (!clean) {
-      const err = new Error('deepseek_empty' +
-        (data && data.choices && data.choices[0] && data.choices[0].finish_reason
-          ? ':' + data.choices[0].finish_reason : ''));
+      const err = new Error('deepseek_empty');
       err.model = model;
       err.logged = true;
       logErr('deepseek', err, {
@@ -317,11 +435,21 @@ async function callDeepSeekOnce(cfg, turns, attempt, timeoutMs) {
       throw err;
     }
     console.error('[assistant] deepseek_ok', JSON.stringify({
-      model, attempt, ms: Date.now() - started, payloadChars
+      model, attempt, ms: Date.now() - started, payloadChars,
+      outChars: clean.length
     }));
     return clean;
   } catch (e) {
-    /* Timeout/abort and network errors fall through the chain too. */
+    /* Salvage a substantial partial stream instead of the fail bubble. */
+    const salvaged = partial.trim();
+    if (salvaged.length >= DEEPSEEK_PARTIAL_MIN_CHARS) {
+      console.error('[assistant] deepseek_partial', JSON.stringify({
+        model, attempt, ms: Date.now() - started, payloadChars,
+        outChars: salvaged.length
+      }));
+      return salvaged +
+        '\n\n(وصل الرد جزئياً بسبب بطء الخدمة — اكتب «أكمل» لو داير الباقي.)';
+    }
     if (!e || !e.logged) {
       logErr('deepseek', e, {
         model, attempt, ms: Date.now() - started, payloadChars
@@ -334,6 +462,11 @@ async function callDeepSeekOnce(cfg, turns, attempt, timeoutMs) {
 }
 
 async function callDeepSeek(cfg, turns, opts) {
+  return callGatewayModel(cfg, turns, opts, cfg.deepseekModel);
+}
+
+async function callGatewayModel(cfg, turns, opts, model) {
+  opts = Object.assign({}, opts, { model });
   if (turns.some(t => t.images && t.images.length)) {
     const err = new Error('vision_unavailable');
     err.code = 'vision_unavailable';
@@ -346,18 +479,21 @@ async function callDeepSeek(cfg, turns, opts) {
   }
   const budget = (opts && opts.timeoutMs) || PROVIDER_BUDGET_MS;
   const deadline = Date.now() + budget;
+  const attemptStarted = Date.now();
   try {
     return await callDeepSeekOnce(cfg, turns, 1,
-      Math.min(DEEPSEEK_TIMEOUT_MS, budget));
+      Math.min(DEEPSEEK_TIMEOUT_MS, budget), opts);
   } catch (e) {
-    /* One retry with a much smaller payload on timeout / 5xx / network,
-       only while the overall provider budget still allows it. 4xx
-       (auth/quota) will not heal by retrying. */
+    /* Retry only when attempt 1 failed FAST (5xx/network): a slow hang
+       means the gateway needs the whole budget in one attempt, and a
+       second short attempt would just hang again (2026-12-12 logs).
+       4xx (auth/quota) will not heal by retrying either. */
     const transient = !e || !e.status || e.status >= 500;
+    const elapsed = Date.now() - attemptStarted;
     const remaining = deadline - Date.now();
-    if (!transient || remaining < 8000) throw e;
+    if (!transient || elapsed > 10000 || remaining < 8000) throw e;
     return callDeepSeekOnce(cfg, turns, 2,
-      Math.min(DEEPSEEK_RETRY_TIMEOUT_MS, remaining));
+      Math.min(DEEPSEEK_RETRY_TIMEOUT_MS, remaining), opts);
   }
 }
 
@@ -390,9 +526,9 @@ async function callGeminiModel(cfg, model, contents, opts) {
         signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.geminiKey },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          systemInstruction: { parts: [{ text: (opts && opts.system) || SYSTEM_PROMPT }] },
           contents,
-          generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS, temperature: 0.7 }
+          generationConfig: { maxOutputTokens: (opts && opts.maxTokens) || MAX_OUTPUT_TOKENS, temperature: 0.7 }
         })
       }
     );
@@ -444,11 +580,17 @@ function providers(cfg) {
   const list = [];
   if (cfg.groqKey) list.push({ name: 'groq', call: callGroq, vision: true });
   if (cfg.deepseekKey) list.push({ name: 'deepseek', call: callDeepSeek, vision: false });
+  if (cfg.deepseekKey && cfg.deepseekModel2 && cfg.deepseekModel2 !== cfg.deepseekModel) {
+    list.push({
+      name: 'subq', vision: false,
+      call: (c, t, o) => callGatewayModel(c, t, o, cfg.deepseekModel2)
+    });
+  }
   if (cfg.geminiKey) list.push({ name: 'gemini', call: callGemini, vision: true });
   return list;
 }
 
-async function generateReply(cfg, turns) {
+async function generateReply(cfg, turns, opts) {
   let lastErr = null;
   let pdfUnreadable = false;
   let visionUnavailable = false;
@@ -459,7 +601,11 @@ async function generateReply(cfg, turns) {
     const remaining = deadline - Date.now();
     if (remaining < 3000 && lastErr) break;
     try {
-      return await p.call(cfg, turns, { timeoutMs: Math.max(remaining, 3000) });
+      return await p.call(cfg, turns, {
+        timeoutMs: Math.max(remaining, 3000),
+        system: opts && opts.system,
+        maxTokens: opts && opts.maxTokens
+      });
     }
     catch (e) {
       if (e && e.code === 'pdf_unreadable') pdfUnreadable = true;
@@ -678,6 +824,251 @@ function send(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
+
+/* ---- mention mode: public comment replies ----------------------------- */
+
+const MENTION_SYSTEM = SYSTEM_PROMPT + '\n' + [
+  'أنت الآن ترد علناً في تعليق داخل منتدى، لأن طالباً ذكرك بـ @ أو علّق على منشورك.',
+  'ردك تعليق عام يقرأه الجميع: كن مختصراً ومفيداً (حتى 1200 حرف تقريباً)، خاطب صاحب السؤال باسمه إن عرفته،',
+  'ولا تكرر ذكر نفسك بـ @، ولا تدّعِ أنك إنسان، ولا تنشر أي بيانات خاصة.',
+  'إذا كان التعليق مجرد تحية أو شكر، رد بترحيب قصير واعرض المساعدة في الدراسة.'
+].join('\n');
+
+/* @مساعد المنتدى / @مساعد_المنتدى / @مساعدالمنتدى / @assistant
+   (diacritics/tatweel stripped before matching). */
+function mentionsAssistant(text) {
+  const t = String(text || '').replace(/[\u064B-\u0652\u0640]/g, '');
+  return /@\s*(مساعد[\s_]*المنتدى|مساعدالمنتدى|assistant\b)/i.test(t);
+}
+
+function mlog(stage, e, extra) {
+  try {
+    console.error('[assistant-mention]', stage,
+      (e && e.status) ? 'status=' + e.status : '',
+      (e && e.message) ? String(e.message).slice(0, 500) : String(e || ''),
+      extra ? JSON.stringify(extra).slice(0, 500) : '');
+  } catch (_) { /* logging must never break the reply */ }
+}
+
+async function verifyCaller(cfg, req) {
+  const auth = String(req.headers.authorization || '');
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!token) return null;
+  const me = await sbFetch(cfg, '/auth/v1/user', { bearer: token });
+  if (!me.ok || !me.data || !me.data.id) {
+    logErr('jwt_verify', new Error('auth_http_' + me.status));
+    return null;
+  }
+  return me.data.id;
+}
+
+/* Atomic 30/day check-and-increment; returns true/false, throws on RPC
+   failure (fail closed: never call a provider unmetered). */
+async function checkDailyLimit(cfg, userId) {
+  const rl = await sbFetch(cfg, '/rest/v1/rpc/ai_check_and_increment', {
+    method: 'POST',
+    body: { p_user: userId, p_limit: cfg.dailyLimit }
+  });
+  if (!rl.ok) {
+    const err = new Error('rpc_http_' + rl.status);
+    err.data = rl.data;
+    throw err;
+  }
+  return rl.data !== false;
+}
+
+async function handleMention(cfg, req, res, body) {
+  const kind = body.kind === 'post' ? 'post' : 'comment';
+  const triggerId = String(body.id || '');
+  if (!/^[0-9a-f-]{36}$/i.test(triggerId)) {
+    return send(res, 400, { ok: false, error: 'bad_request' });
+  }
+  const userId = await verifyCaller(cfg, req);
+  if (!userId) return send(res, 401, { ok: false, error: 'unauthorized' });
+  if (userId === ASSISTANT_ID) return send(res, 200, { ok: false, error: 'self' });
+
+  /* Banned users get no public AI replies. */
+  const prof = await sbFetch(cfg,
+    '/rest/v1/profiles?id=eq.' + userId + '&select=id,display_name,banned_from_posting');
+  const me = prof.ok && Array.isArray(prof.data) ? prof.data[0] : null;
+  if (me && me.banned_from_posting) {
+    return send(res, 200, { ok: false, error: 'banned' });
+  }
+
+  /* Load the trigger; only its author may trigger (quota is theirs). */
+  let trigger = null;
+  let postId = null;
+  if (kind === 'comment') {
+    const r = await sbFetch(cfg,
+      '/rest/v1/comments?id=eq.' + triggerId +
+      '&select=id,post_id,author_id,parent_id,body,created_at');
+    trigger = r.ok && Array.isArray(r.data) ? r.data[0] : null;
+    if (trigger) postId = trigger.post_id;
+  } else {
+    const r = await sbFetch(cfg,
+      '/rest/v1/posts?id=eq.' + triggerId +
+      '&select=id,author_id,title,body,is_locked,created_at');
+    trigger = r.ok && Array.isArray(r.data) ? r.data[0] : null;
+    if (trigger) postId = trigger.id;
+  }
+  if (!trigger) return send(res, 404, { ok: false, error: 'not_found' });
+  if (trigger.author_id === ASSISTANT_ID) {
+    return send(res, 200, { ok: false, error: 'self' });
+  }
+  if (trigger.author_id !== userId) {
+    return send(res, 403, { ok: false, error: 'not_author' });
+  }
+
+  const pr = await sbFetch(cfg,
+    '/rest/v1/posts?id=eq.' + postId +
+    '&select=id,author_id,title,body,is_locked');
+  const post = pr.ok && Array.isArray(pr.data) ? pr.data[0] : null;
+  if (!post) return send(res, 404, { ok: false, error: 'not_found' });
+  if (post.is_locked) return send(res, 200, { ok: false, error: 'locked' });
+
+  /* Eligibility: explicit mention, comment on the assistant's own post,
+     or a reply to an assistant comment. */
+  const triggerText = kind === 'post'
+    ? (trigger.title || '') + '\n' + (trigger.body || '')
+    : (trigger.body || '');
+  let eligible = mentionsAssistant(triggerText) ||
+    (kind === 'comment' && post.author_id === ASSISTANT_ID);
+  if (!eligible && kind === 'comment' && trigger.parent_id) {
+    const par = await sbFetch(cfg,
+      '/rest/v1/comments?id=eq.' + trigger.parent_id + '&select=author_id');
+    const parent = par.ok && Array.isArray(par.data) ? par.data[0] : null;
+    if (parent && parent.author_id === ASSISTANT_ID) eligible = true;
+  }
+  if (!eligible) return send(res, 200, { ok: false, error: 'not_mentioned' });
+
+  /* Claim the trigger atomically: one assistant reply per trigger, even
+     under double-taps / cron overlap. 409 = already handled. */
+  const claim = await sbFetch(cfg, '/rest/v1/ai_mention_replies', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: { trigger_kind: kind, trigger_id: triggerId, user_id: userId, post_id: postId }
+  });
+  if (claim.status === 409) {
+    return send(res, 200, { ok: true, error: 'already_replied' });
+  }
+  if (!claim.ok) {
+    mlog('claim', new Error('claim_http_' + claim.status), { data: claim.data });
+    return send(res, 503, { ok: false, error: 'claim_unavailable' });
+  }
+  const releaseClaim = () => sbFetch(cfg,
+    '/rest/v1/ai_mention_replies?trigger_kind=eq.' + kind +
+    '&trigger_id=eq.' + triggerId, { method: 'DELETE' }).catch(() => null);
+
+  /* Daily limit (shared with DM assistant). */
+  let allowed;
+  try {
+    allowed = await checkDailyLimit(cfg, userId);
+  } catch (e) {
+    mlog('rate_limit_rpc', e, { data: e.data });
+    await releaseClaim();
+    return send(res, 503, { ok: false, error: 'rate_limit_unavailable', message: MSG.fail });
+  }
+  if (!allowed) {
+    await releaseClaim();
+    return send(res, 200, { ok: false, error: 'daily_limit', message: MSG.limit });
+  }
+
+  /* Context: the post + recent thread (names included), as one turn. */
+  const cr = await sbFetch(cfg,
+    '/rest/v1/comments?post_id=eq.' + postId +
+    '&select=id,author_id,parent_id,body,created_at' +
+    '&order=created_at.desc&limit=12');
+  const thread = (cr.ok && Array.isArray(cr.data) ? cr.data : []).slice().reverse();
+  const authorIds = [...new Set([post.author_id, userId]
+    .concat(thread.map(c => c.author_id)))];
+  const names = {};
+  const nr = await sbFetch(cfg,
+    '/rest/v1/profiles?id=in.(' + authorIds.join(',') + ')&select=id,display_name');
+  (nr.ok && Array.isArray(nr.data) ? nr.data : []).forEach(u => {
+    names[u.id] = u.display_name || '';
+  });
+  const nameOf = id => id === ASSISTANT_ID
+    ? 'مساعد المنتدى' : (names[id] || 'طالب');
+  const lines = [
+    '[منشور في المنتدى]',
+    'العنوان: ' + String(post.title || '').slice(0, 300),
+    'الكاتب: ' + nameOf(post.author_id),
+    String(post.body || '').slice(0, 2000)
+  ];
+  if (thread.length) {
+    lines.push('', '[آخر التعليقات]');
+    thread.forEach(c => {
+      lines.push(nameOf(c.author_id) + ': ' +
+        String(c.body || '').slice(0, 800));
+    });
+  }
+  const mentionContinuation = isContinuation(triggerText);
+  const lastAssistantComment = thread.filter(c => c.author_id === ASSISTANT_ID).pop();
+  lines.push('',
+    mentionContinuation
+      ? 'المطلوب: المستخدم كتب «متابعة» — أكمل آخر تعليق لك في هذا النقاش من حيث توقف، دون تكرار.'
+      : kind === 'post'
+        ? 'المطلوب: رد بتعليق عام على هذا المنشور الذي ذكرك فيه صاحبه.'
+        : 'المطلوب: رد بتعليق عام على آخر تعليق موجه إليك في هذا النقاش.');
+  const turns = [{ role: 'user', text: lines.join('\n').slice(0, 9000), images: [], pdfs: [] }];
+
+  let text;
+  try {
+    text = await generateReply(cfg, turns, {
+      system: mentionContinuation
+        ? continuationSystem(MENTION_SYSTEM, lastAssistantComment && lastAssistantComment.body)
+        : MENTION_SYSTEM,
+      maxTokens: 800
+    });
+  } catch (e) {
+    mlog('generate', e, { kind });
+    await releaseClaim();
+    return send(res, 200, {
+      ok: false, error: 'ai_failed',
+      message: (e && e.status === 429) ? MSG.quota : MSG.fail
+    });
+  }
+  /* Reply cap (~1200) + «متابعة» invitation; comments.body limit 2000. */
+  text = capReply(text, MENTION_CAP_CHARS);
+  if (text.length > 1950) text = text.slice(0, 1947).trimEnd() + '…';
+
+  const parentId = kind === 'comment'
+    ? (trigger.parent_id || trigger.id) : null;
+  const ins = await sbFetch(cfg, '/rest/v1/comments', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: { post_id: postId, author_id: ASSISTANT_ID, parent_id: parentId, body: text }
+  });
+  if (!ins.ok || !Array.isArray(ins.data) || !ins.data[0]) {
+    mlog('insert_reply', new Error('insert_http_' + ins.status), { data: ins.data });
+    await releaseClaim();
+    return send(res, 502, { ok: false, error: 'insert_failed', message: MSG.fail });
+  }
+  const reply = ins.data[0];
+  await sbFetch(cfg,
+    '/rest/v1/ai_mention_replies?trigger_kind=eq.' + kind +
+    '&trigger_id=eq.' + triggerId, {
+      method: 'PATCH',
+      body: { reply_comment_id: reply.id }
+    }).catch(() => null);
+  /* Notify the asker (best effort; types mirror notifyUser). */
+  await sbFetch(cfg, '/rest/v1/notifications', {
+    method: 'POST',
+    body: {
+      user_id: userId, actor_id: ASSISTANT_ID, type: 'reply',
+      post_id: postId, comment_id: reply.id
+    }
+  }).catch(() => null);
+  console.error('[assistant-mention] ok', JSON.stringify({ kind, postId }));
+  return send(res, 200, {
+    ok: true,
+    reply: {
+      id: reply.id, post_id: reply.post_id, parent_id: reply.parent_id,
+      body: reply.body, created_at: reply.created_at
+    }
+  });
+}
+
 async function handler(req, res) {
   const cfg = env();
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'method_not_allowed' });
@@ -692,6 +1083,7 @@ async function handler(req, res) {
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = null; } }
   body = body || {};
+  if (body.mode === 'mention') return handleMention(cfg, req, res, body);
   const conversationId = String(body.conversation_id || '');
   /* message may be empty when the student only sent an attachment. */
   const message = String(body.message || '').trim();
@@ -704,15 +1096,8 @@ async function handler(req, res) {
   }
 
   /* 1) Verify the caller's Supabase JWT. */
-  const auth = String(req.headers.authorization || '');
-  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  if (!token) return send(res, 401, { ok: false, error: 'unauthorized' });
-  const me = await sbFetch(cfg, '/auth/v1/user', { bearer: token });
-  if (!me.ok || !me.data || !me.data.id) {
-    logErr('jwt_verify', new Error('auth_http_' + me.status));
-    return send(res, 401, { ok: false, error: 'unauthorized' });
-  }
-  const userId = me.data.id;
+  const userId = await verifyCaller(cfg, req);
+  if (!userId) return send(res, 401, { ok: false, error: 'unauthorized' });
   if (userId === ASSISTANT_ID) return send(res, 400, { ok: false, error: 'bad_request' });
 
   /* 2) Conversation must be a DM between the caller and the assistant. */
@@ -733,26 +1118,27 @@ async function handler(req, res) {
   /* 3) Daily rate limit (atomic check-and-increment RPC). The migration
         grants EXECUTE to authenticated AND service_role; this call uses
         the service-role key. */
-  const rl = await sbFetch(cfg, '/rest/v1/rpc/ai_check_and_increment', {
-    method: 'POST',
-    body: { p_user: userId, p_limit: cfg.dailyLimit }
-  });
-  if (rl.ok && rl.data === false) {
-    const reply = await insertAssistantMessage(cfg, conversationId, MSG.limit).catch(() => null);
-    return send(res, 200, { ok: false, error: 'daily_limit', message: MSG.limit, reply });
-  }
-  /* If the RPC is missing/fails, fail open is wrong for quota safety:
-     refuse politely instead of calling a provider unmetered. */
-  if (!rl.ok) {
-    logErr('rate_limit_rpc', new Error('rpc_http_' + rl.status), { data: rl.data });
+  let allowed;
+  try {
+    allowed = await checkDailyLimit(cfg, userId);
+  } catch (e) {
+    /* If the RPC is missing/fails, fail open is wrong for quota safety:
+       refuse politely instead of calling a provider unmetered. */
+    logErr('rate_limit_rpc', e, { data: e.data });
     const reply = await insertAssistantMessage(cfg, conversationId, MSG.fail).catch(() => null);
     return send(res, 503, { ok: false, error: 'rate_limit_unavailable', message: MSG.fail, reply });
+  }
+  if (!allowed) {
+    const reply = await insertAssistantMessage(cfg, conversationId, MSG.limit).catch(() => null);
+    return send(res, 200, { ok: false, error: 'daily_limit', message: MSG.limit, reply });
   }
 
   /* 4) Recent context: text turns + attachments sent since the
         assistant's last reply (the student's current request). */
   let turns = [];
   let attachMsgs = [];
+  let lastAssistantText = '';
+  const continuation = isContinuation(message);
   const hist = await sbFetch(cfg,
     '/rest/v1/messages?conversation_id=eq.' + conversationId +
     '&kind=in.(text,image,file)&select=sender_id,kind,body,file_url,file_name,created_at' +
@@ -765,6 +1151,16 @@ async function handler(req, res) {
     attachMsgs = rows.slice(lastAssistant + 1)
       .filter(m => m.sender_id === userId && m.kind !== 'text' && m.file_url)
       .slice(-MAX_ATTACH_FILES);
+    const lastAssistantRow = rows.filter(m =>
+      m.sender_id === ASSISTANT_ID && m.kind === 'text' && m.body).pop();
+    if (lastAssistantRow) lastAssistantText = String(lastAssistantRow.body);
+    /* Continuation of a file explanation: re-read the most recent
+       attachment so the model still has the source text. */
+    if (continuation && !attachMsgs.length) {
+      attachMsgs = rows
+        .filter(m => m.sender_id === userId && m.kind !== 'text' && m.file_url)
+        .slice(-MAX_ATTACH_FILES);
+    }
     turns = rows
       .filter(m => m.kind === 'text' && m.body && String(m.body).trim())
       .map(m => ({
@@ -819,7 +1215,10 @@ async function handler(req, res) {
 
   /* 6) Generate + insert the reply as the assistant. */
   try {
-    const text = await generateReply(cfg, turns);
+    const generated = await generateReply(cfg, turns, continuation
+      ? { system: continuationSystem(SYSTEM_PROMPT, lastAssistantText) }
+      : undefined);
+    const text = capReply(generated, REPLY_CAP_CHARS);
     const reply = await insertAssistantMessage(cfg, conversationId, text);
     if (!reply) return send(res, 502, { ok: false, error: 'insert_failed', message: MSG.fail });
     return send(res, 200, { ok: true, reply });
@@ -838,5 +1237,8 @@ module.exports.config = { maxDuration: 60 };
 module.exports._internals = {
   ASSISTANT_ID, SYSTEM_PROMPT, MSG, MAX_INPUT_CHARS, MAX_ATTACH_BYTES,
   mimeOf, extractPdfText, pdfTextLooksReal,
-  env, providers, generateReply, callGroq, callDeepSeek, callGemini
+  env, providers, generateReply, callGroq, callDeepSeek, callGemini,
+  mentionsAssistant, handleMention, MENTION_SYSTEM,
+  capReply, isContinuation, continuationSystem,
+  REPLY_CAP_CHARS, MENTION_CAP_CHARS
 };
