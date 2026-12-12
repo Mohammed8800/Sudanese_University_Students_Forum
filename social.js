@@ -502,3 +502,101 @@
     } catch (e) { return null; }
   };
 })();
+
+/* Mention suggestions for comment composers (2026-12-12): typing @
+   opens a list with «مساعد المنتدى» pinned FIRST (user rule), then
+   thread participants matching the query. provider() returns
+   [{id, name}] candidates (assistant excluded; added here). */
+(function () {
+  var ASSISTANT = { id: '9f4f927e-5f90-4e3b-95b9-7388a8ba6e11',
+    name: 'مساعد المنتدى', sub: 'مساعد ذكاء اصطناعي — رد فوري عند التاغ' };
+  function norm(s) {
+    return String(s || '').replace(/[ً-ْـ]/g, '').trim().toLowerCase();
+  }
+  window.mentionCandidates = function (query, people) {
+    var q = norm(query);
+    var out = [];
+    if (!q || 'مساعد المنتدى'.indexOf(q) === 0 ||
+        'assistant'.indexOf(q) === 0 || q.indexOf('مساعد') === 0) {
+      out.push(ASSISTANT);
+    }
+    (people || []).forEach(function (person) {
+      if (!person || !person.name || person.id === ASSISTANT.id) return;
+      if (out.some(function (x) { return x.id === person.id; })) return;
+      if (!q || norm(person.name).indexOf(q) >= 0) out.push(person);
+    });
+    return out.slice(0, 6);
+  };
+  window.attachMentionBox = function (ta, provider) {
+    if (!ta || ta.dataset.mentionBox) return;
+    ta.dataset.mentionBox = '1';
+    if (!document.getElementById('mentionBoxCss')) {
+      var st = document.createElement('style');
+      st.id = 'mentionBoxCss';
+      st.textContent = '.mention-box{position:absolute;inset-inline:0;bottom:calc(100% + 6px);background:#fff;border:1px solid #e5e0d0;border-radius:14px;box-shadow:0 10px 30px rgba(11,31,63,.18);overflow:hidden;z-index:40}' +
+        '.mention-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;background:none;border:0;border-bottom:1px solid #f3efe2;cursor:pointer;text-align:start;font:inherit}' +
+        '.mention-item:last-child{border-bottom:0}.mention-item:active{background:#f7f3e6}' +
+        '.mention-av{width:34px;height:34px;border-radius:50%;background:#0b1f3f;color:#f0cd6e;display:grid;place-items:center;font-weight:800;flex:none}' +
+        '.mention-nm{font-weight:700;color:#0b1f3f}.mention-sub{display:block;font-size:12px;color:#8a8570;font-weight:400}';
+      document.head.appendChild(st);
+    }
+    var wrap = ta.closest('.cp') || ta.parentElement;
+    if (wrap && getComputedStyle(wrap).position === 'static') {
+      wrap.style.position = 'relative';
+    }
+    var box = document.createElement('div');
+    box.className = 'mention-box';
+    box.hidden = true;
+    wrap.appendChild(box);
+    var match = null;
+    function close() { box.hidden = true; match = null; }
+    function render() {
+      var caret = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
+      var before = ta.value.slice(0, caret);
+      var m = before.match(/(^|\s)@([^\n@]{0,30})$/);
+      if (!m) { close(); return; }
+      var query = m[2];
+      var people = [];
+      try { people = provider ? provider() : []; } catch (e) { people = []; }
+      var items = window.mentionCandidates(query, people);
+      if (!items.length) { close(); return; }
+      match = { start: caret - query.length - 1, end: caret };
+      box.innerHTML = '';
+      items.forEach(function (person) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'mention-item';
+        var av = document.createElement('span');
+        av.className = 'mention-av';
+        av.textContent = (person.name || '؟').charAt(0);
+        var tx = document.createElement('span');
+        tx.className = 'mention-nm';
+        tx.textContent = '@' + person.name;
+        if (person.sub) {
+          var sub = document.createElement('span');
+          sub.className = 'mention-sub';
+          sub.textContent = person.sub;
+          tx.appendChild(sub);
+        }
+        b.appendChild(av); b.appendChild(tx);
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function () {
+          if (!match) return;
+          var insert = '@' + person.name + ' ';
+          ta.value = ta.value.slice(0, match.start) + insert +
+            ta.value.slice(match.end);
+          var pos = match.start + insert.length;
+          close();
+          ta.focus();
+          try { ta.setSelectionRange(pos, pos); } catch (e) {}
+          ta.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        box.appendChild(b);
+      });
+      box.hidden = false;
+    }
+    ta.addEventListener('input', render);
+    ta.addEventListener('click', render);
+    ta.addEventListener('blur', function () { setTimeout(close, 150); });
+  };
+})();

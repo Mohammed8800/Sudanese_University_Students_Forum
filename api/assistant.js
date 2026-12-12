@@ -1106,8 +1106,10 @@ async function handleMention(cfg, req, res, body) {
   text = capReply(text, MENTION_CAP_CHARS);
   if (text.length > 1950) text = text.slice(0, 1947).trimEnd() + '…';
 
-  const parentId = kind === 'comment'
-    ? (trigger.parent_id || trigger.id) : null;
+  /* Nest directly under the tagging comment itself (not its parent),
+     so the reply sits in sequence under the tag; post.html flattens
+     descendants depth-first for display. */
+  const parentId = kind === 'comment' ? trigger.id : null;
   const ins = await sbFetch(cfg, '/rest/v1/comments', {
     method: 'POST',
     headers: { Prefer: 'return=representation' },
