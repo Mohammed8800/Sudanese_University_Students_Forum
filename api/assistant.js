@@ -140,7 +140,8 @@ const MSG = {
   attachType: 'ما بقدر أقرأ نوع الملف ده. أرسله PDF أو صورة (JPG/PNG)، أو انسخ النص والصقه هنا وأنا أساعدك فيه.',
   attachPdf: 'عذراً، ما قدرت أقرأ ملف الـPDF ده (غالباً صفحاته صور ممسوحة ضوئياً). أرسل الصفحات المهمة كصور، أو انسخ النص والصقه هنا وأنا ألخّصه ليك طوالي.',
   attachImage: 'عذراً، ما بقدر أقرأ الصور الآن. انسخ النص اللي في الصورة والصقه هنا، أو أرسله ملف PDF نصي، وأنا أساعدك فيه طوالي.',
-  attachDefault: 'لخّص أو اشرح المرفق المرسل.'
+  attachDefault: 'لخّص أو اشرح المرفق المرسل.',
+  providerDown: 'عذراً، خدمة الذكاء الاصطناعي واقفة حالياً من جهة المزود وما بقدر أرد هسه. جرّب بعد فترة، أو اسأل زملاءك في أقسام المنتدى.'
 };
 
 /* Cut a reply to the cap at a sentence boundary and invite «متابعة».
@@ -616,6 +617,7 @@ async function generateReply(cfg, turns, opts) {
     let pdfUnreadable = false;
     let visionUnavailable = false;
     let retryable = false;
+    let permanent = false;
     for (const p of list) {
       /* Gemini 403 is permanent for this project: try it once only. */
       if (round > 1 && p.name === 'gemini') continue;
@@ -630,7 +632,16 @@ async function generateReply(cfg, turns, opts) {
       } catch (e) {
         if (e && e.code === 'pdf_unreadable') pdfUnreadable = true;
         else if (e && e.code === 'vision_unavailable') visionUnavailable = true;
-        else { lastErr = e; retryable = true; }
+        else {
+          lastErr = e;
+          /* 401/402/403 = auth/billing: retrying every 10s cannot heal
+             it (2026-12-12: gateway free models turned 402
+             «Insufficient balance», typing stuck forever). Only
+             transient failures (network/408/429/5xx) are retried. */
+          if (e && (e.status === 401 || e.status === 402 || e.status === 403)) {
+            permanent = true;
+          } else retryable = true;
+        }
         logErr('provider_' + p.name, e, { round });
       }
     }
@@ -641,6 +652,8 @@ async function generateReply(cfg, turns, opts) {
         err.code = 'vision_unavailable';
       } else if (visionUnavailable || pdfUnreadable) {
         err.code = pdfUnreadable ? 'pdf_unreadable' : 'vision_unavailable';
+      } else if (permanent) {
+        err.code = 'provider_unavailable';
       }
       throw err;
     }
@@ -1092,6 +1105,13 @@ async function handleMention(cfg, req, res, body) {
   } catch (e) {
     mlog('generate', e, { kind });
     await releaseClaim();
+    if (e && e.code === 'provider_unavailable') {
+      /* Permanent provider/billing failure: stop the client retry
+         loop, insert NO fake comment; message is shown as a toast. */
+      return send(res, 200, {
+        ok: false, error: 'provider_unavailable', message: MSG.providerDown
+      });
+    }
     return send(res, 200, {
       ok: false, error: 'ai_failed', retry: true
     });
@@ -1308,11 +1328,17 @@ async function handler(req, res) {
        Every transient failure inserts NOTHING — the client retries
        every 10s until the successful reply arrives (user rule). */
     if (e && (e.code === 'pdf_unreadable' ||
-              e.code === 'vision_unavailable')) {
+              e.code === 'vision_unavailable' ||
+              e.code === 'provider_unavailable')) {
       const friendly = e.code === 'pdf_unreadable'
-        ? MSG.attachPdf : MSG.attachImage;
+        ? MSG.attachPdf
+        : e.code === 'provider_unavailable' ? MSG.providerDown : MSG.attachImage;
       const reply = await insertAssistantMessage(cfg, conversationId, friendly).catch(() => null);
-      return send(res, 200, { ok: false, error: 'ai_failed', message: friendly, reply });
+      return send(res, 200, {
+        ok: false,
+        error: e.code === 'provider_unavailable' ? 'provider_unavailable' : 'ai_failed',
+        message: friendly, reply
+      });
     }
     return send(res, 200, { ok: false, error: 'ai_failed', retry: true });
   }
