@@ -4,14 +4,16 @@
 
    Descriptor (the one shape used everywhere):
      { img: 'media/stickers/like.webp' | 'https://…/x.webp',
-       audio: 'https://…/voice.m4a' | null,   // recorded / uploaded sound
+       audio: 'https://…/voice.m4a' | null,   // legacy recorded / uploaded sound
+       video: 'https://…/clip.mp4' | null,    // sound sticker = video (img = poster)
        snd: 'like' | null,                    // synth sound id (defaults)
        kind: 'gif' | 'sound',
        normal: 'smile' | undefined }          // legacy SVG face (chat only)
 
    Storage encoding:
      chat message : kind='sticker', file_url=img,
-                    body = audio ? 'audio:'+audio
+                    body = video ? 'video:'+video
+                         : audio ? 'audio:'+audio
                          : snd   ? 'snd:'+snd : ''
                     (legacy bodies 'heart','thumbs','laugh','star','fire',
                      'party','normal:<id>' still parse + render)
@@ -51,6 +53,8 @@
   var MAX_ANIM = 2 * 1024 * 1024;   /* animated gif/webp cap */
   var MAX_AUDIO = 2 * 1024 * 1024;  /* picked audio file cap */
   var MAX_REC_S = 15;               /* voice recording cap (seconds) */
+  var MAX_VIDEO = 10 * 1024 * 1024; /* sound-sticker video cap */
+  var MAX_VIDEO_S = 15;             /* sound-sticker video duration cap */
   var MAX_PACK_NAME = 40;
 
   /* ---------- i18n ---------- */
@@ -76,16 +80,22 @@
       removeQ: 'إزالة هذا الملصق؟', removeFail: 'تعذّر إزالة الملصق.',
       back: 'رجوع', cancel: 'إلغاء', confirm: 'تأكيد', saveBtn: 'حفظ', close: 'إغلاق',
       stickersCount: '{n} ملصق', longPress: 'اضغط مطولاً على ملصق لإزالته.',
-      createTitle: 'اصنع ملصقك', typeNormal: 'ملصق عادي', typeSound: 'ملصق صوتي',
-      typeNormalD: 'صورة أو GIF من معرضك', typeSoundD: 'صورة مع صوتك أو ملف صوتي',
-      pickImage: 'اختر صورة من المعرض', changeImage: 'تغيير الصورة',
+      createTitle: 'اصنع ملصقك', typeNormal: 'ملصق GIF', typeSound: 'ملصق صوتي',
+      typeNormalD: 'صورة GIF من معرضك فقط', typeSoundD: 'فيديو بصوت من معرضك فقط',
+      pickImage: 'اختر صورة GIF من المعرض', changeImage: 'تغيير الـGIF',
+      pickVideo: 'اختر فيديو من المعرض', changeVideo: 'تغيير الفيديو',
+      notGif: 'اختر صورة GIF فقط.', notVideo: 'اختر ملف فيديو فقط.',
+      videoBig: 'الفيديو أكبر من ١٠ ميجا — اختر فيديو أصغر.',
+      videoLong: 'الفيديو أطول من ١٥ ثانية — اختر فيديو أقصر.',
+      videoNote: 'فيديو بصوت — يُشغَّل بصوته عند الضغط عليه. الحد الأقصى ١٥ ثانية.',
+      vidFirst: 'اختر فيديو أولاً.',
       cropHint: 'اسحب الصورة لتحريكها، وحرّك الشريط للتكبير.',
-      animNote: 'صورة متحركة — ستُحفظ كما هي بحركتها (بدون قص).',
+      animNote: 'صورة GIF متحركة — ستُحفظ كما هي بحركتها (بدون قص).',
       next: 'التالي', finish: 'حفظ الملصق', saving: 'جارٍ الحفظ…',
       created: 'تم صنع ملصقك — تجده في «ملصقاتي»',
       createFail: 'تعذّر صنع الملصق — حاول مجدداً.',
-      imgFirst: 'اختر صورة أولاً.', notImage: 'اختر ملف صورة.',
-      animBig: 'الصورة المتحركة أكبر من ٢ ميجا — اختر صورة أصغر.',
+      imgFirst: 'اختر صورة GIF أولاً.', notImage: 'اختر صورة GIF فقط.',
+      animBig: 'صورة الـGIF أكبر من ٢ ميجا — اختر صورة أصغر.',
       audioStep: 'أضف الصوت', record: 'سجّل صوتك', stop: 'إيقاف', rerecord: 'إعادة التسجيل',
       pickAudio: 'أو اختر ملفاً صوتياً', audioBig: 'الملف الصوتي أكبر من ٢ ميجا.',
       notAudio: 'اختر ملفاً صوتياً.', audioFirst: 'سجّل صوتك أو اختر ملفاً صوتياً أولاً.',
@@ -114,16 +124,22 @@
       removeQ: 'Remove this sticker?', removeFail: 'Could not remove the sticker.',
       back: 'Back', cancel: 'Cancel', confirm: 'Confirm', saveBtn: 'Save', close: 'Close',
       stickersCount: '{n} stickers', longPress: 'Long-press a sticker to remove it.',
-      createTitle: 'Create your sticker', typeNormal: 'Normal sticker', typeSound: 'Sound sticker',
-      typeNormalD: 'An image or GIF from your gallery', typeSoundD: 'An image with your voice or an audio file',
-      pickImage: 'Choose an image from your gallery', changeImage: 'Change image',
+      createTitle: 'Create your sticker', typeNormal: 'GIF sticker', typeSound: 'Sound sticker',
+      typeNormalD: 'A GIF image from your gallery only', typeSoundD: 'A video with sound from your gallery only',
+      pickImage: 'Choose a GIF from your gallery', changeImage: 'Change GIF',
+      pickVideo: 'Choose a video from your gallery', changeVideo: 'Change video',
+      notGif: 'Choose a GIF image only.', notVideo: 'Choose a video file only.',
+      videoBig: 'Video is over 10 MB — choose a smaller video.',
+      videoLong: 'Video is longer than 15 seconds — choose a shorter video.',
+      videoNote: 'Video with sound — tap it to play with sound. 15 seconds max.',
+      vidFirst: 'Choose a video first.',
       cropHint: 'Drag the image to move it, use the slider to zoom.',
-      animNote: 'Animated image — it will be kept as-is, with its animation (no crop).',
+      animNote: 'Animated GIF — it will be kept as-is, with its animation (no crop).',
       next: 'Next', finish: 'Save sticker', saving: 'Saving…',
       created: 'Your sticker is ready — find it in “My stickers”',
       createFail: 'Could not create the sticker — try again.',
-      imgFirst: 'Choose an image first.', notImage: 'Choose an image file.',
-      animBig: 'Animated image is over 2 MB — choose a smaller one.',
+      imgFirst: 'Choose a GIF first.', notImage: 'Choose a GIF image only.',
+      animBig: 'GIF is over 2 MB — choose a smaller one.',
       audioStep: 'Add the sound', record: 'Record your voice', stop: 'Stop', rerecord: 'Re-record',
       pickAudio: 'Or choose an audio file', audioBig: 'Audio file is over 2 MB.',
       notAudio: 'Choose an audio file.', audioFirst: 'Record your voice or choose an audio file first.',
@@ -193,10 +209,11 @@
   /* ---------- descriptors ---------- */
   function normalize(d) {
     if (!d || (!d.img && !d.normal)) return null;
-    var audio = d.audio || null, snd = d.snd || null;
+    var audio = d.audio || null, snd = d.snd || null, video = d.video || null;
     if (audio && audio.indexOf('snd:') === 0) { snd = audio.slice(4); audio = null; }
-    return { img: d.img || '', audio: audio, snd: snd,
-             kind: (audio || snd) ? 'sound' : 'gif',
+    if (audio && audio.indexOf('video:') === 0) { video = audio.slice(6); audio = null; }
+    return { img: d.img || '', audio: audio, snd: snd, video: video,
+             kind: (video || audio || snd) ? 'sound' : 'gif',
              normal: d.normal || undefined, id: d.id || undefined,
              label: d.label || undefined };
   }
@@ -207,14 +224,15 @@
     if (!r) return null;
     return normalize({ img: r.image_url, audio: r.audio_url || null, id: r.id });
   }
-  function audioCol(d) { return d.audio ? d.audio : (d.snd ? 'snd:' + d.snd : null); }
-  function chatBody(d) { return d.audio ? 'audio:' + d.audio : (d.snd ? 'snd:' + d.snd : ''); }
+  function audioCol(d) { return d.video ? 'video:' + d.video : (d.audio ? d.audio : (d.snd ? 'snd:' + d.snd : null)); }
+  function chatBody(d) { return d.video ? 'video:' + d.video : (d.audio ? 'audio:' + d.audio : (d.snd ? 'snd:' + d.snd : '')); }
   function commentMedia(d) {
     return { media_kind: 'sticker', media_url: d.img, media_audio_url: audioCol(d) };
   }
   function parseBody(body, img) {
     body = body == null ? '' : String(body);
     if (body.indexOf('normal:') === 0) return normalize({ img: '', normal: body.slice(7) });
+    if (body.indexOf('video:') === 0) return normalize({ img: img, video: body.slice(6) });
     if (body.indexOf('audio:') === 0) return normalize({ img: img, audio: body.slice(6) });
     if (body.indexOf('snd:') === 0) {
       var sid = body.slice(4);
@@ -259,17 +277,32 @@
   }
 
   /* ---------- playback (image never hides; only the badge pulses) ---------- */
-  var curAudio = null, curBtn = null;
+  var curAudio = null, curBtn = null, curVideo = null;
   function stopPlay() {
     if (curAudio) { try { curAudio.pause(); } catch (e) {} curAudio = null; }
+    if (curVideo) { try { curVideo.pause(); curVideo.muted = true; } catch (e) {} curVideo = null; }
     if (curBtn) { curBtn.classList.remove('stkpl'); curBtn = null; }
   }
   function play(d, btn) {
     d = normalize(d); if (!d) return;
+    var wasBtn = curBtn;
     stopPlay();
+    if (btn && btn === wasBtn && (d.video || d.audio)) return; /* tap again = stop */
     if (btn) { btn.classList.add('stkpl'); curBtn = btn; }
     var done = function () { if (curBtn === btn) stopPlay(); };
-    if (d.audio) {
+    if (d.video) {
+      var v = btn ? btn.querySelector('video') : null;
+      if (v) {
+        curVideo = v; v.muted = false; v.loop = false;
+        try { v.currentTime = 0; } catch (e) {}
+        v.onended = done;
+        var pv = v.play(); if (pv && pv.catch) pv.catch(function () { setTimeout(done, 400); });
+      } else { /* picker pick: play the video's audio track */
+        var av = new Audio(d.video); curAudio = av;
+        av.onended = done; av.onerror = function () { setTimeout(done, 400); };
+        var pa = av.play(); if (pa && pa.catch) pa.catch(function () { setTimeout(done, 400); });
+      }
+    } else if (d.audio) {
       var a = new Audio(d.audio); curAudio = a;
       a.onended = done; a.onerror = function () { setTimeout(done, 400); };
       var p = a.play(); if (p && p.catch) p.catch(function () { setTimeout(done, 400); });
@@ -291,11 +324,13 @@
     if (d.normal) /* legacy SVG face — symbols live in chat.html */
       return '<span class="nstk" data-nstk="' + esc(d.normal) + '" role="img" aria-label="' +
         esc(tt.sticker) + '"><svg aria-hidden="true"><use href="#nstk-' + esc(d.normal) + '"></use></svg></span>';
-    var hasSound = !!(d.audio || d.snd);
-    var enc = encodeURIComponent(JSON.stringify({ img: d.img, audio: d.audio, snd: d.snd, kind: d.kind }));
+    var hasSound = !!(d.video || d.audio || d.snd);
+    var enc = encodeURIComponent(JSON.stringify({ img: d.img, audio: d.audio, snd: d.snd, video: d.video, kind: d.kind }));
+    var media = d.video
+      ? '<video src="' + esc(d.video) + '" poster="' + esc(d.img) + '" muted loop playsinline preload="metadata"></video>'
+      : '<img src="' + esc(d.img) + '" alt="" loading="eager" decoding="sync">';
     return '<button type="button" class="stk stk2" data-stkplay="' + enc + '" aria-label="' +
-      esc(hasSound ? tt.soundSticker : tt.sticker) + '">' +
-      '<img src="' + esc(d.img) + '" alt="" loading="eager" decoding="sync">' +
+      esc(hasSound ? tt.soundSticker : tt.sticker) + '">' + media +
       (hasSound ? '<span class="spk">' + ic('speaker', 16) + '</span>' : '') + '</button>';
   }
 
@@ -494,7 +529,7 @@
       if (!tabs.some(function (x) { return x.id === tab; })) tab = 'defaults';
       var list = items();
       var grid = list.length ? list.map(function (it, i) {
-        var hasSound = !!(it.desc.audio || it.desc.snd);
+        var hasSound = !!(it.desc.video || it.desc.audio || it.desc.snd);
         return '<button type="button" class="stkit" data-i="' + i + '" title="' + esc(it.desc.label || '') + '">' +
           '<img src="' + esc(it.desc.img) + '" alt="' + esc(it.desc.label || tt.sticker) + '" loading="lazy">' +
           (hasSound ? '<span class="spk">' + ic('speaker', 13) + '</span>' : '') +
@@ -560,7 +595,7 @@
         if (!it) return;
         var desc = it.desc;
         d.remove();
-        if (desc.snd || desc.audio) play(desc, null);
+        if (desc.video || desc.snd || desc.audio) play(desc, null);
         if (opts.onPick) opts.onPick(desc);
       }
     };
@@ -633,7 +668,7 @@
             (rows.length ? '<div class="stkgrid mng">' + rows.map(function (r) {
               var desc = fromRow(r);
               return '<span class="stkit wrap"><img src="' + esc(desc.img) + '" alt="">' +
-                ((desc.audio || desc.snd) ? '<span class="spk">' + ic('speaker', 13) + '</span>' : '') +
+                ((desc.video || desc.audio || desc.snd) ? '<span class="spk">' + ic('speaker', 13) + '</span>' : '') +
                 '<button type="button" class="stkx" data-rm="' + esc(r.id) + '" aria-label="' +
                 esc(tt.remove) + '">' + ic('close', 13) + '</button></span>';
             }).join('') + '</div>' : '<div class="stkempty">' + esc(tt.emptyPack) + '</div>') +
@@ -761,203 +796,143 @@
             '<span><b>' + esc(tt.typeSound) + '</b><small>' + esc(tt.typeSoundD) + '</small></span></button>';
           box.onclick = function (e) {
             var b = e.target.closest('[data-type]');
-            if (b) { st.type = b.dataset.type; stepImage(); }
+            if (b) { st.type = b.dataset.type; st.file = null; if (st.url) { URL.revokeObjectURL(st.url); st.url = null; } if (st.type === 'sound') stepVideo(); else stepImage(); }
           };
         }
-        function stepImage() {
+        function isGifFile(f) {
+          return !!f && (f.type === 'image/gif' ||
+            (!f.type && /\.gif$/i.test(f.name || '')));
+        }
+        function isVideoFile(f) {
+          return !!f && (String(f.type || '').indexOf('video/') === 0 ||
+            (!f.type && /\.(mp4|webm|mov|m4v|3gp)$/i.test(f.name || '')));
+        }
+        function stepImage() { /* GIF sticker: GIF images only, kept animated */
           box.innerHTML =
             '<button type="button" class="stkback" data-back>' + ic('arrow', 16) + esc(tt.back) + '</button>' +
             '<div class="stkcrophost">' + (st.url
-              ? '<div class="stkcrop"><img class="stkcropimg" src="' + esc(st.url) + '" alt="" draggable="false"></div>' +
-                (st.animated ? '<p class="stkhint">' + esc(tt.animNote) + '</p>'
-                             : '<p class="stkhint">' + esc(tt.cropHint) + '</p>' +
-                               '<input type="range" class="stkzoom" min="1" max="3" step="0.01" value="' + st.zoom + '" aria-label="zoom">')
+              ? '<div class="stkcrop"><img class="stkcropimg stkfit" src="' + esc(st.url) + '" alt="" draggable="false"></div>' +
+                '<p class="stkhint">' + esc(tt.animNote) + '</p>'
               : '<div class="stkempty">' + esc(tt.pickImage) + '</div>') + '</div>' +
-            '<input type="file" class="stk-file" accept="image/*,.gif,.webp" hidden>' +
+            '<input type="file" class="stk-file" accept="image/gif,.gif" hidden>' +
             '<div class="stkrow"><button type="button" class="stkbtn" data-pick>' + ic('image', 16) +
             esc(st.url ? tt.changeImage : tt.pickImage) + '</button>' +
-            '<button type="button" class="stkbtn gold" data-next>' +
-            esc(st.type === 'sound' ? tt.next : tt.finish) + '</button></div>';
+            '<button type="button" class="stkbtn gold" data-next>' + esc(tt.finish) + '</button></div>';
           var inp = box.querySelector('.stk-file');
-          var imgEl = box.querySelector('.stkcropimg');
-          if (imgEl) {
-            var place = function () {
-              if (!st.img) return;
-              var box2 = 260, base = Math.max(box2 / st.img.naturalWidth, box2 / st.img.naturalHeight);
-              var w = st.img.naturalWidth * base * st.zoom, h = st.img.naturalHeight * base * st.zoom;
-              st.ox = Math.min(0, Math.max(box2 - w, st.ox));
-              st.oy = Math.min(0, Math.max(box2 - h, st.oy));
-              imgEl.style.width = w + 'px'; imgEl.style.height = h + 'px';
-              imgEl.style.transform = 'translate(' + st.ox + 'px,' + st.oy + 'px)';
-              st._w = w; st._h = h;
-            };
-            st._place = place;
-            var pre = new Image();
-            pre.onload = function () { st.img = pre; place(); };
-            pre.src = st.url;
-            if (imgEl.complete && imgEl.naturalWidth) { st.img = imgEl; place(); }
-            var drag = null;
-            imgEl.addEventListener('pointerdown', function (e) {
-              drag = { x: e.clientX - st.ox, y: e.clientY - st.oy };
-              imgEl.setPointerCapture(e.pointerId);
-            });
-            imgEl.addEventListener('pointermove', function (e) {
-              if (!drag) return;
-              st.ox = e.clientX - drag.x; st.oy = e.clientY - drag.y; place();
-            });
-            imgEl.addEventListener('pointerup', function () { drag = null; });
-            var zoom = box.querySelector('.stkzoom');
-            if (zoom) zoom.oninput = function () {
-              var old = st.zoom; st.zoom = +zoom.value;
-              st.ox = 130 - (130 - st.ox) * (st.zoom / old);
-              st.oy = 130 - (130 - st.oy) * (st.zoom / old);
-              place();
-            };
-          }
           inp.onchange = function () {
             var f = inp.files && inp.files[0]; inp.value = '';
             if (!f) return;
-            if (f.type && f.type.indexOf('image/') !== 0) { toast(tt.notImage); return; }
-            isAnimated(f).then(function (anim) {
-              if (anim && f.size > MAX_ANIM) { toast(tt.animBig); return; }
-              st.file = f; st.animated = anim; st.zoom = 1; st.ox = 0; st.oy = 0; st.img = null;
-              if (st.url) URL.revokeObjectURL(st.url);
-              st.url = URL.createObjectURL(f);
-              stepImage();
-              /* centre the crop once the image size is known */
-              var im = new Image();
-              im.onload = function () {
-                var base = Math.max(260 / im.naturalWidth, 260 / im.naturalHeight);
-                st.ox = (260 - im.naturalWidth * base) / 2;
-                st.oy = (260 - im.naturalHeight * base) / 2;
-                if (st._place) st._place();
-              };
-              im.src = st.url;
-            });
+            if (!isGifFile(f)) { toast(tt.notGif); return; }
+            if (f.size > MAX_ANIM) { toast(tt.animBig); return; }
+            st.file = f; st.animated = true;
+            if (st.url) URL.revokeObjectURL(st.url);
+            st.url = URL.createObjectURL(f);
+            stepImage();
           };
           box.onclick = function (e) {
             if (e.target.closest('[data-back]')) { stepType(); return; }
             if (e.target.closest('[data-pick]')) { inp.click(); return; }
             if (e.target.closest('[data-next]')) {
               if (!st.file) { toast(tt.imgFirst); return; }
-              if (st.type === 'sound') stepAudio(); else finish(box);
-            }
-          };
-        }
-        function stepAudio() {
-          box.innerHTML =
-            '<button type="button" class="stkback" data-back>' + ic('arrow', 16) + esc(tt.back) + '</button>' +
-            '<h4 class="stkh4">' + esc(tt.audioStep) + '</h4>' +
-            '<div class="stkprev"><img class="stkprevimg" src="' + esc(st.url) + '" alt=""></div>' +
-            '<p class="stkhint">' + esc(tt.recMax) + '</p>' +
-            '<div class="stkrow"><button type="button" class="stkbtn" data-rec>' + ic('mic', 16) +
-            '<span>' + esc(st.audioFile ? tt.rerecord : tt.record) + '</span></button>' +
-            '<b class="stkrect" hidden>0:00</b></div>' +
-            (st.audioUrl ? '<audio class="stkaudioprev" controls src="' + esc(st.audioUrl) + '"></audio>' : '') +
-            '<input type="file" class="stk-audio-file" accept="audio/*" hidden>' +
-            '<div class="stkrow"><button type="button" class="stkbtn" data-picka>' + ic('file', 16) +
-            esc(tt.pickAudio) + '</button>' +
-            '<button type="button" class="stkbtn gold" data-finish>' + esc(tt.finish) + '</button></div>';
-          var inp = box.querySelector('.stk-audio-file');
-          inp.onchange = function () {
-            var f = inp.files && inp.files[0]; inp.value = '';
-            if (!f) return;
-            if (f.type && f.type.indexOf('audio/') !== 0) { toast(tt.notAudio); return; }
-            if (f.size > MAX_AUDIO) { toast(tt.audioBig); return; }
-            st.audioFile = f;
-            if (st.audioUrl) URL.revokeObjectURL(st.audioUrl);
-            st.audioUrl = URL.createObjectURL(f);
-            stepAudio();
-          };
-          box.onclick = function (e) {
-            if (e.target.closest('[data-back]')) { stopRec(false); stepImage(); return; }
-            if (e.target.closest('[data-picka]')) { inp.click(); return; }
-            if (e.target.closest('[data-rec]')) { toggleRec(box); return; }
-            if (e.target.closest('[data-finish]')) {
-              if (!st.audioFile) { toast(tt.audioFirst); return; }
               finish(box);
             }
           };
         }
-        function toggleRec(box) {
-          if (st.rec) { stopRec(true); return; }
-          if (!navigator.mediaDevices || !window.MediaRecorder) { toast(tt.micFail); return; }
-          navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-            var mt = ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
-              .filter(function (x) { return window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x); })[0];
-            var mr = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined);
-            var chunks = [], t0 = Date.now();
-            st.rec = { mr: mr, stream: stream, chunks: chunks };
-            mr.ondataavailable = function (e) { chunks.push(e.data); };
-            mr.onstop = function () {
-              stream.getTracks().forEach(function (x) { x.stop(); });
-              var blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
-              var ext = blob.type.indexOf('mp4') >= 0 ? 'm4a'
-                : blob.type.indexOf('aac') >= 0 ? 'aac'
-                : blob.type.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
-              st.audioFile = new File([blob], 'sticker-voice.' + ext, { type: blob.type || 'audio/webm' });
-              if (st.audioUrl) URL.revokeObjectURL(st.audioUrl);
-              st.audioUrl = URL.createObjectURL(blob);
-              st.rec = null;
-              stepAudio();
+        function stepVideo() { /* sound sticker: video only, plays with its sound */
+          box.innerHTML =
+            '<button type="button" class="stkback" data-back>' + ic('arrow', 16) + esc(tt.back) + '</button>' +
+            '<div class="stkcrophost">' + (st.url
+              ? '<div class="stkcrop"><video class="stkcropimg stkfit" src="' + esc(st.url) +
+                '" controls playsinline preload="metadata"></video></div>' +
+                '<p class="stkhint">' + esc(tt.videoNote) + '</p>'
+              : '<div class="stkempty">' + esc(tt.pickVideo) + '</div>') + '</div>' +
+            '<input type="file" class="stk-file" accept="video/*" hidden>' +
+            '<div class="stkrow"><button type="button" class="stkbtn" data-pick>' + ic('speaker', 16) +
+            esc(st.url ? tt.changeVideo : tt.pickVideo) + '</button>' +
+            '<button type="button" class="stkbtn gold" data-next>' + esc(tt.finish) + '</button></div>';
+          var inp = box.querySelector('.stk-file');
+          inp.onchange = function () {
+            var f = inp.files && inp.files[0]; inp.value = '';
+            if (!f) return;
+            if (!isVideoFile(f)) { toast(tt.notVideo); return; }
+            if (f.size > MAX_VIDEO) { toast(tt.videoBig); return; }
+            var u = URL.createObjectURL(f), probe = document.createElement('video');
+            probe.preload = 'metadata';
+            probe.onloadedmetadata = function () {
+              var dur = probe.duration;
+              if (isFinite(dur) && dur > MAX_VIDEO_S + 0.5) {
+                URL.revokeObjectURL(u); toast(tt.videoLong); return;
+              }
+              st.file = f; st.dur = dur;
+              if (st.url) URL.revokeObjectURL(st.url);
+              st.url = u;
+              stepVideo();
             };
-            mr.start();
-            var btn = box.querySelector('[data-rec] span'), lab = box.querySelector('.stkrect');
-            if (btn) btn.textContent = tt.stop;
-            if (lab) lab.hidden = false;
-            st.rec.iv = setInterval(function () {
-              var s = Math.floor((Date.now() - t0) / 1000);
-              if (lab) lab.textContent = '0:' + String(s).padStart(2, '0');
-              if (s >= MAX_REC_S) stopRec(true);
-            }, 200);
-          }).catch(function () { toast(tt.micFail); });
+            probe.onerror = function () { URL.revokeObjectURL(u); toast(tt.notVideo); };
+            probe.src = u;
+          };
+          box.onclick = function (e) {
+            if (e.target.closest('[data-back]')) { stepType(); return; }
+            if (e.target.closest('[data-pick]')) { inp.click(); return; }
+            if (e.target.closest('[data-next]')) {
+              if (!st.file) { toast(tt.vidFirst); return; }
+              finish(box);
+            }
+          };
         }
-        function stopRec(keep) {
-          if (!st.rec) return;
-          clearInterval(st.rec.iv);
-          var mr = st.rec.mr;
-          if (!keep) { mr.onstop = function () { st.rec.stream.getTracks().forEach(function (x) { x.stop(); }); st.rec = null; }; }
-          try { mr.stop(); } catch (e) { st.rec = null; }
-        }
-        function imageFile() {
-          if (st.animated) {
-            var ext = (st.file.name.split('.').pop() || 'gif').toLowerCase();
-            return Promise.resolve({ file: st.file, ext: ext });
-          }
+        function posterFile() { /* first-frame poster for a video sticker */
           return new Promise(function (resolve, reject) {
-            var im = new Image();
-            im.onload = function () {
-              var cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
-              var ctx = cv.getContext('2d');
-              /* crop rect in source pixels, from the 260px preview geometry */
-              var base = Math.max(260 / im.naturalWidth, 260 / im.naturalHeight) * st.zoom;
-              var sx = -st.ox / base, sy = -st.oy / base, ss = 260 / base;
-              ctx.drawImage(im, sx, sy, ss, ss, 0, 0, 512, 512);
-              cv.toBlob(function (blob) {
-                if (!blob) { reject(new Error('encode')); return; }
-                var isWebp = blob.type === 'image/webp';
-                resolve({ file: new File([blob], 'sticker.' + (isWebp ? 'webp' : 'png'),
-                                          { type: blob.type }),
-                          ext: isWebp ? 'webp' : 'png' });
-              }, 'image/webp', 0.92);
+            var v = document.createElement('video');
+            v.muted = true; v.playsInline = true; v.preload = 'auto';
+            var done = false;
+            var fail = function () { if (!done) { done = true; reject(new Error('poster')); } };
+            v.onerror = fail;
+            v.onloadeddata = function () {
+              try { v.currentTime = Math.min(0.1, (v.duration || 1) / 2); } catch (e) { grab(); }
             };
-            im.onerror = reject;
-            im.src = st.url;
+            v.onseeked = grab;
+            function grab() {
+              if (done) return; done = true;
+              try {
+                var cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+                var ctx = cv.getContext('2d');
+                var vw = v.videoWidth || 512, vh = v.videoHeight || 512;
+                var sc = Math.max(512 / vw, 512 / vh);
+                ctx.drawImage(v, (512 - vw * sc) / 2, (512 - vh * sc) / 2, vw * sc, vh * sc);
+                cv.toBlob(function (blob) {
+                  if (!blob) { reject(new Error('encode')); return; }
+                  var isWebp = blob.type === 'image/webp';
+                  resolve({ file: new File([blob], 'sticker-poster.' + (isWebp ? 'webp' : 'png'),
+                                            { type: blob.type }),
+                            ext: isWebp ? 'webp' : 'png' });
+                }, 'image/webp', 0.9);
+              } catch (e) { reject(e); }
+            }
+            setTimeout(fail, 8000);
+            v.src = st.url;
           });
         }
         function finish(box) {
           var btn = box.querySelector('[data-next],[data-finish]');
           if (btn) { btn.disabled = true; btn.textContent = tt.saving; }
           var uid = lib.user.id;
-          imageFile().then(function (im) {
-            return upload(im.file, uid, im.ext);
-          }).then(function (imgUrl) {
-            if (st.type !== 'sound' || !st.audioFile) return { imgUrl: imgUrl, audioUrl: null };
-            var ext = (st.audioFile.name.split('.').pop() || 'webm').toLowerCase();
-            return upload(st.audioFile, uid, ext).then(function (a) {
-              return { imgUrl: imgUrl, audioUrl: a };
+          var job;
+          if (st.type === 'sound') { /* video + poster, audio_url = 'video:'+url */
+            var vext = (st.file.name.split('.').pop() || 'mp4').toLowerCase();
+            if (!/^(mp4|webm|mov|m4v|3gp)$/.test(vext)) vext = 'mp4';
+            job = posterFile().then(function (pf) {
+              return upload(pf.file, uid, pf.ext);
+            }).then(function (posterUrl) {
+              return upload(st.file, uid, vext).then(function (videoUrl) {
+                return { imgUrl: posterUrl, audioUrl: 'video:' + videoUrl };
+              });
             });
-          }).then(function (urls) {
+          } else { /* GIF kept as-is, animation preserved */
+            job = upload(st.file, uid, 'gif').then(function (imgUrl) {
+              return { imgUrl: imgUrl, audioUrl: null };
+            });
+          }
+          job.then(function (urls) {
             return sb().from('user_stickers').insert({
               owner: uid, kind: st.type, image_url: urls.imgUrl,
               audio_url: urls.audioUrl, pack_id: null
@@ -969,7 +944,7 @@
             if (onDone) onDone(r.data ? fromRow(r.data) : null);
           }).catch(function () {
             toast(tt.createFail);
-            if (btn) { btn.disabled = false; }
+            if (btn) { btn.disabled = false; btn.textContent = tt.finish; }
           });
         }
         stepType();
@@ -982,6 +957,8 @@
   /* ---------- styles (navy/gold, matches .gfp/.mdl; transparent stickers) ---------- */
   var css =
     '.stk.stk2 img{width:150px;height:150px;object-fit:contain;background:transparent;border-radius:0;opacity:1!important;visibility:visible!important;transform:translateZ(0)}' +
+    '.stk.stk2 video{width:150px;height:150px;object-fit:contain;background:#0b1f3f;border-radius:14px;display:block}' +
+    '.stkcropimg.stkfit{width:100%;height:100%;object-fit:contain;position:static}' +
     '.stk.stk2{position:relative;border:0;background:none;padding:0;cursor:pointer;display:block}' +
     '.stk.stk2 .spk{position:absolute;bottom:6px;inset-inline-end:6px;width:30px;height:30px;border-radius:50%;background:#0b1f3fcc;color:#f0cd6e;display:grid;place-items:center}' +
     '.stk.stk2.stkpl .spk{animation:stkpulse .55s ease-in-out infinite alternate}' +
