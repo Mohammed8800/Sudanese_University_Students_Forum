@@ -459,3 +459,41 @@
     o.querySelector('#banyes').onclick = function () { if (done) return; done = true; close(); if (onDone) onDone(true); };
   };
 })();
+
+/* «مساعد المنتدى» public replies (2026-12-12): after publishing a post or
+   comment, ask the server to reply as the assistant when the text mentions
+   it (@مساعد المنتدى), the comment is on the assistant's own post, or it
+   replies to an assistant comment. Server re-verifies everything; this
+   client check only avoids useless calls. */
+(function () {
+  var ASSISTANT_ID = '9f4f927e-5f90-4e3b-95b9-7388a8ba6e11';
+  window.AI_ASSISTANT_ID = ASSISTANT_ID;
+  window.aiMentionsAssistant = function (text) {
+    var t = String(text || '').replace(/[ً-ْـ]/g, '');
+    return /@\s*(مساعد[\s_]*المنتدى|مساعدالمنتدى|assistant\b)/i.test(t);
+  };
+  /* o: {kind:'comment'|'post', id, text, postAuthorId, parentAuthorId}
+     Resolves to the server JSON (or null); never throws. */
+  window.aiMentionCheck = async function (o) {
+    try {
+      if (!o || !o.id || !window.forumAuth) return null;
+      var eligible = window.aiMentionsAssistant(o.text) ||
+        (o.kind === 'comment' && o.postAuthorId === ASSISTANT_ID) ||
+        (o.kind === 'comment' && o.parentAuthorId === ASSISTANT_ID);
+      if (!eligible) return null;
+      var ses = await window.forumAuth.auth.getSession();
+      var tok = ses && ses.data && ses.data.session &&
+        ses.data.session.access_token;
+      if (!tok) return null;
+      var r = await fetch('/api/assistant', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + tok
+        },
+        body: JSON.stringify({ mode: 'mention', kind: o.kind, id: o.id })
+      });
+      try { return await r.json(); } catch (e) { return null; }
+    } catch (e) { return null; }
+  };
+})();

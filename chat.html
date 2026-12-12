@@ -251,49 +251,58 @@ if(!send||d<1){if(r.mr&&r.mr.state!='inactive')r.mr.stop();free();return}
 if(r.sim||!r.mr){free();if(REAL&&!(C()&&C().sup)){if(window.toast)toast(T[L].sdf);return;}add(["v",0,fmt(d)]);return}
 r.mr.onstop=async()=>{const bl=new Blob(r.ch,{type:r.mr.mimeType||'audio/webm'});free();if(REAL&&!(C()&&C().sup)){try{const _ex=(bl.type||'').indexOf('mp4')>-1?'m4a':(bl.type||'').indexOf('aac')>-1?'aac':(bl.type||'').indexOf('ogg')>-1?'ogg':'webm';const f=new File([bl],'voice.'+_ex,{type:bl.type||'audio/webm'});const url=await uploadMedia(f,'chat');const ok=await sendReal('voice',fmt(d),url,null);if(!ok&&window.toast)toast(T[L].sdf)}catch(e){if(window.toast)toast(T[L].sdf)}}else add(["v",0,fmt(d),0,URL.createObjectURL(bl)])};r.mr.stop()}
 const sz=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1)+' MB';
-/* ---- attachment staging: pick → preview tray → caption → send ---- */
-function stageFiles(files,kind){if(!cur||!files||!files.length)return;[...files].forEach(f=>{const isVid=(f.type||'').startsWith('video/'),isImg=(f.type||'').startsWith('image/');STG.push({id:++stgSeq,file:f,kind:kind,vid:isVid,img:isImg,url:(isImg||isVid)?URL.createObjectURL(f):'',state:'staged',pct:0,cap:null})});renderStg();actBtn();const i=$('ci');if(i)i.focus()}
+/* ---- attachment staging: pick → upload starts immediately → preview tray → caption → send ---- */
+function stageFiles(files,kind){if(!cur||!files||!files.length)return;const cc=C();[...files].forEach(f=>{const isVid=(f.type||'').startsWith('video/'),isImg=(f.type||'').startsWith('image/');const x={id:++stgSeq,file:f,kind:kind,vid:isVid,img:isImg,url:(isImg||isVid)?URL.createObjectURL(f):'',state:'staged',pct:0,cap:null,upUrl:null,upPath:null,upPromise:null,xhr:null};STG.push(x);if(REAL&&cc&&!cc.sup)startUpload(x)});renderStg();actBtn();const i=$('ci');if(i)i.focus()}
+function startUpload(x){if(x.state=='uploading'||x.state=='ready'||x.state=='sending')return x.upPromise;x.state='uploading';x.pct=0;renderStg();
+x.upPromise=uploadXHR(x.file,'chat',p=>{if(p!==x.pct){x.pct=p;renderStg()}},xhr=>{x.xhr=xhr})
+.then(r=>{x.upUrl=r.url;x.upPath=r.path;x.xhr=null;if(x.state=='uploading'){x.state='ready';x.pct=100;renderStg()}return r})
+.catch(err=>{x.xhr=null;if(x.state=='uploading'){x.state='failed';renderStg();if(window.toast)toast(T[L].upFail)}throw err});
+x.upPromise.catch(()=>{});return x.upPromise}
+function removeStaged(x){if(x.xhr){try{x.xhr.abort()}catch(e){}x.xhr=null}x.state='removed';
+if(x.upPath&&window.forumAuth){const p=x.upPath;x.upPath=null;x.upUrl=null;try{window.forumAuth.storage.from('post-media').remove([p]).then(()=>{},()=>{})}catch(e){}}
+if(x.url)URL.revokeObjectURL(x.url);STG=STG.filter(y=>y.id!==x.id);renderStg();actBtn()}
 function renderStg(){const e=$('stg');if(!e)return;const t=T[L];e.hidden=!STG.length;if(!STG.length){e.innerHTML='';return}
 e.innerHTML=STG.map(x=>{const f=x.file;const th=x.img?`<img src="${x.url}" alt="">`:x.vid?`<video src="${x.url}" muted preload="metadata"></video>`:`<span class="sfi">${ic('file',26)}</span>`;
 const st=x.state=='uploading'?`<span class="sgbar"><i style="width:${x.pct}%"></i></span><small>${t.uploading} ${x.pct}%</small>`
 :x.state=='sending'?`<span class="sgbar ind"><i></i></span><small>${t.sendingA}…</small>`
 :x.state=='failed'?`<button type="button" class="sgr" data-sgr="${x.id}">${t.retryA}</button>`
 :`<small><bdi dir="ltr">${sz(f.size)}</bdi></small>`;
-return `<div class="sgi">${th}<b title="${esc(f.name)}">${esc(f.name)}</b>${st}${x.state=='staged'||x.state=='failed'?`<button type="button" class="sgx" data-sgx="${x.id}" aria-label="✕">✕</button>`:''}</div>`}).join('')
+return `<div class="sgi">${th}<b title="${esc(f.name)}">${esc(f.name)}</b>${st}${x.state!='sending'?`<button type="button" class="sgx" data-sgx="${x.id}" aria-label="✕">✕</button>`:''}</div>`}).join('')
 +`<button type="button" class="sgadd" id="sgadd" title="${t.addMore}" aria-label="${t.addMore}">${ic('clip',22)}</button>`;
-e.querySelectorAll('[data-sgx]').forEach(b=>b.onclick=()=>{const x=STG.find(y=>y.id==b.dataset.sgx);if(x&&x.url)URL.revokeObjectURL(x.url);STG=STG.filter(y=>y.id!=b.dataset.sgx);renderStg();actBtn()});
-e.querySelectorAll('[data-sgr]').forEach(b=>b.onclick=()=>sendStaged(+b.dataset.sgr));
+e.querySelectorAll('[data-sgx]').forEach(b=>b.onclick=()=>{const x=STG.find(y=>y.id==b.dataset.sgx);if(x)removeStaged(x)});
+e.querySelectorAll('[data-sgr]').forEach(b=>b.onclick=()=>{const x=STG.find(y=>y.id==b.dataset.sgr);if(x)startUpload(x)});
 const ad=$('sgadd');if(ad)ad.onclick=()=>{const am=$('am');if(am)am.classList.toggle('show')}}
-function uploadXHR(file,folder,onpct){return new Promise(async(resolve,reject)=>{try{
+function uploadXHR(file,folder,onpct,onxhr){return new Promise(async(resolve,reject)=>{try{
 const ext=((file.name||'').split('.').pop()||'bin').toLowerCase();
 const path=folder+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
 const fa=window.forumAuth;const base=(fa&&fa.supabaseUrl)||'https://krhywqdbiumqvlxhgwin.supabase.co';
 const key=(fa&&fa.supabaseKey)||'sb_publishable_7zeeu5HVD_IumeslQ9jkMA_4rSNObqh';
 const ses=fa?await fa.auth.getSession():null;const tok=ses&&ses.data&&ses.data.session&&ses.data.session.access_token;
-const xhr=new XMLHttpRequest();xhr.open('POST',base+'/storage/v1/object/post-media/'+path);
+const xhr=new XMLHttpRequest();if(onxhr)onxhr(xhr);xhr.open('POST',base+'/storage/v1/object/post-media/'+path);
 xhr.setRequestHeader('apikey',key);xhr.setRequestHeader('Authorization','Bearer '+(tok||key));
 xhr.setRequestHeader('Content-Type',file.type||'application/octet-stream');xhr.setRequestHeader('x-upsert','false');
 xhr.upload.onprogress=e=>{if(e.lengthComputable&&onpct)onpct(Math.round(e.loaded/e.total*100))};
-xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300)resolve(base+'/storage/v1/object/public/post-media/'+path);else reject(new Error('upload_'+xhr.status))};
-xhr.onerror=()=>reject(new Error('upload_network'));xhr.send(file)}catch(err){reject(err)}})}
-async function sendStaged(onlyId){if(stgBusy||!cur)return;const cc=C();if(!cc)return;stgBusy=true;
-const capEl=$('ci');let caption=onlyId?'':(capEl?capEl.value.trim():'');
-const items=STG.filter(x=>(!onlyId||x.id==onlyId)&&(x.state=='staged'||x.state=='failed'));
+xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300)resolve({url:base+'/storage/v1/object/public/post-media/'+path,path:path});else reject(new Error('upload_'+xhr.status))};
+xhr.onerror=()=>reject(new Error('upload_network'));xhr.onabort=()=>reject(new Error('upload_aborted'));xhr.send(file)}catch(err){reject(err)}})}
+async function sendStaged(){if(stgBusy||!cur)return;const cc=C();if(!cc)return;stgBusy=true;
+const capEl=$('ci');let caption=capEl?capEl.value.trim():'';
+const items=STG.filter(x=>x.state!='sending'&&x.state!='removed');
 let sent=0;
-for(const x of items){const f=x.file;const cap=x.cap!=null?x.cap:(sent==0?caption:'');x.cap=cap;
+for(const x of items){if(x.state=='removed')continue;const f=x.file;const cap=x.cap!=null?x.cap:(sent==0?caption:'');x.cap=cap;
 try{
-if(REAL&&!cc.sup){x.state='uploading';x.pct=0;renderStg();
-const url=await uploadXHR(f,'chat',p=>{if(p!==x.pct){x.pct=p;renderStg()}});
+if(REAL&&!cc.sup){
+if(!x.upUrl){await startUpload(x)} /* waits for the upload started on attach; retries if it had failed */
+if(x.state=='removed')continue;
 x.state='sending';renderStg();
-const ok=x.kind=='f'?await sendRealTo(cc.id,'file',sz(f.size)+(cap?'\n'+cap:''),url,f.name,(rp&&rp._id)?rp._id:null)
-:await sendRealTo(cc.id,'image',cap||null,url,null,(rp&&rp._id)?rp._id:null);
-if(!ok)throw new Error('send_failed');}
+const ok=x.kind=='f'?await sendRealTo(cc.id,'file',sz(f.size)+(cap?'\n'+cap:''),x.upUrl,f.name,(rp&&rp._id)?rp._id:null)
+:await sendRealTo(cc.id,'image',cap||null,x.upUrl,null,(rp&&rp._id)?rp._id:null);
+if(!ok){x.state='ready';throw new Error('send_failed')}}
 else{const m=x.kind=='f'?["f",0,f.name,0,sz(f.size)+(cap?'\n'+cap:'')]:[x.vid?'vd':f.type=='image/gif'?'g':'i',0,x.url];
 if(x.kind!='f'&&cap)m.cap=cap;add(m,cc.id==cur?null:cc.id);}
 STG=STG.filter(y=>y.id!==x.id);sent++;renderStg();
-}catch(err){x.state='failed';renderStg();if(window.toast)toast(T[L].upFail)}}
+}catch(err){if(x.state!='removed'&&x.state!='ready'){x.state='failed'}renderStg();if(window.toast)toast(T[L].upFail)}}
 stgBusy=false;
-if(sent&&!onlyId&&capEl&&capEl.value.trim()==caption){capEl.value=''}
+if(sent){const ce=$('ci');if(ce&&ce.value.trim()==caption)ce.value=''}
 renderStg();actBtn();
 if(sent&&isAI(cc))aiAsk(cc,caption||(items[0]&&items[0].cap)||T[L].aiAttach)}
 $('fi').onchange=e=>{stageFiles(e.target.files,'f');e.target.value=''};
