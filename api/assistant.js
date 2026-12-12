@@ -51,12 +51,16 @@
  *                             the primary model id is rejected with 404)
  *   AI_DAILY_LIMIT            optional (default 30 replies/user/day)
  *
- * Mention mode (2026-12-12, user request «يرد على التعليقات في منشوراته،
- * ويرد في اي مكان لو عملت ليه تاغ @»): POST {mode:'mention',
- * kind:'comment'|'post', id} with the author's JWT. The assistant replies
- * publicly as a comment when (a) the post/comment mentions it
- * (@مساعد المنتدى variants), (b) the comment is on the assistant's own
- * post, or (c) the comment replies to an assistant comment. One reply per
+ * Mention mode (2026-12-12; narrowed same day by user request «يقدر يرد
+ * لما تعمل ليه تاغ بس، ويقدر النصوص السابقة ويفهم الحاصل ويرد عليك حسب
+ * فهمك»): POST {mode:'mention', kind:'comment'|'post', id} with the
+ * author's JWT. TAG-ONLY: the assistant replies publicly as a comment
+ * ONLY when the post/comment explicitly mentions it (@مساعد المنتدى
+ * variants / @assistant) — comments on its own posts and replies to its
+ * comments no longer auto-trigger (a «متابعة» comment must also tag;
+ * DM «متابعة» is unchanged). It reads the post, the parent chain and
+ * the recent thread first, understands the discussion, and answers the
+ * tagger's point in context. One reply per
  * trigger, claimed atomically in public.ai_mention_replies (migration
  * forum-ai-mention-20261212.sql) so the daily cron and double-taps cannot
  * double-reply. Same provider chain + 30/day limit; failure = no public
@@ -828,8 +832,10 @@ function send(res, status, obj) {
 /* ---- mention mode: public comment replies ----------------------------- */
 
 const MENTION_SYSTEM = SYSTEM_PROMPT + '\n' + [
-  'أنت الآن ترد علناً في تعليق داخل منتدى، لأن طالباً ذكرك بـ @ أو علّق على منشورك.',
-  'ردك تعليق عام يقرأه الجميع: كن مختصراً ومفيداً (حتى 1200 حرف تقريباً)، خاطب صاحب السؤال باسمه إن عرفته،',
+  'أنت الآن ترد علناً في تعليق داخل منتدى، لأن طالباً عمل لك تاغ @ صراحة وطلب ردك.',
+  'اقرأ النصوص السابقة أولاً وافهم الحاصل: المنشور، سلسلة التعليق الأب، وآخر تعليقات النقاش بأسماء أصحابها، ثم رد على نقطة صاحب التاغ تحديداً حسب فهمك للسياق — لا ترد رداً عاماً منفصلاً عن النقاش، ولا تكرر ما قاله غيرك إلا لتوضيح أو تصحيح.',
+  'إذا كان سؤال صاحب التاغ يعتمد على كلام سابق (مثل «اشرح دي» أو «رأيك شنو؟») فاربط إجابتك بذلك الكلام واذكر ما فهمته منه باختصار.',
+  'ردك تعليق عام يقرأه الجميع: كن مختصراً ومفيداً (حتى 1200 حرف تقريباً)، بلمسة سودانية ودودة، خاطب صاحب التاغ باسمه إن عرفته،',
   'ولا تكرر ذكر نفسك بـ @، ولا تدّعِ أنك إنسان، ولا تنشر أي بيانات خاصة.',
   'إذا كان التعليق مجرد تحية أو شكر، رد بترحيب قصير واعرض المساعدة في الدراسة.'
 ].join('\n');
@@ -926,20 +932,15 @@ async function handleMention(cfg, req, res, body) {
   if (!post) return send(res, 404, { ok: false, error: 'not_found' });
   if (post.is_locked) return send(res, 200, { ok: false, error: 'locked' });
 
-  /* Eligibility: explicit mention, comment on the assistant's own post,
-     or a reply to an assistant comment. */
+  /* Eligibility: TAG-ONLY (user rule 2026-12-12). An explicit @mention
+     is required — comments on the assistant's own posts, replies to its
+     comments, and a bare «متابعة» comment no longer trigger a reply. */
   const triggerText = kind === 'post'
     ? (trigger.title || '') + '\n' + (trigger.body || '')
     : (trigger.body || '');
-  let eligible = mentionsAssistant(triggerText) ||
-    (kind === 'comment' && post.author_id === ASSISTANT_ID);
-  if (!eligible && kind === 'comment' && trigger.parent_id) {
-    const par = await sbFetch(cfg,
-      '/rest/v1/comments?id=eq.' + trigger.parent_id + '&select=author_id');
-    const parent = par.ok && Array.isArray(par.data) ? par.data[0] : null;
-    if (parent && parent.author_id === ASSISTANT_ID) eligible = true;
+  if (!mentionsAssistant(triggerText)) {
+    return send(res, 200, { ok: false, error: 'not_mentioned' });
   }
-  if (!eligible) return send(res, 200, { ok: false, error: 'not_mentioned' });
 
   /* Claim the trigger atomically: one assistant reply per trigger, even
      under double-taps / cron overlap. 409 = already handled. */
@@ -973,14 +974,30 @@ async function handleMention(cfg, req, res, body) {
     return send(res, 200, { ok: false, error: 'daily_limit', message: MSG.limit });
   }
 
-  /* Context: the post + recent thread (names included), as one turn. */
+  /* Context understanding: the post + parent chain + recent thread
+     (names included), as one turn, so the reply fits the discussion. */
   const cr = await sbFetch(cfg,
     '/rest/v1/comments?post_id=eq.' + postId +
     '&select=id,author_id,parent_id,body,created_at' +
-    '&order=created_at.desc&limit=12');
+    '&order=created_at.desc&limit=20');
   const thread = (cr.ok && Array.isArray(cr.data) ? cr.data : []).slice().reverse();
+  /* Parent chain of the tagging comment (up to 3 levels), oldest first. */
+  const chain = [];
+  if (kind === 'comment' && trigger.parent_id) {
+    let pid = trigger.parent_id;
+    for (let depth = 0; depth < 3 && pid; depth++) {
+      const par = await sbFetch(cfg,
+        '/rest/v1/comments?id=eq.' + pid +
+        '&select=id,author_id,parent_id,body,created_at');
+      const parent = par.ok && Array.isArray(par.data) ? par.data[0] : null;
+      if (!parent) break;
+      chain.unshift(parent);
+      pid = parent.parent_id;
+    }
+  }
   const authorIds = [...new Set([post.author_id, userId]
-    .concat(thread.map(c => c.author_id)))];
+    .concat(thread.map(c => c.author_id))
+    .concat(chain.map(c => c.author_id)))];
   const names = {};
   const nr = await sbFetch(cfg,
     '/rest/v1/profiles?id=in.(' + authorIds.join(',') + ')&select=id,display_name');
@@ -993,24 +1010,41 @@ async function handleMention(cfg, req, res, body) {
     '[منشور في المنتدى]',
     'العنوان: ' + String(post.title || '').slice(0, 300),
     'الكاتب: ' + nameOf(post.author_id),
-    String(post.body || '').slice(0, 2000)
+    String(post.body || '').slice(0, 1500)
   ];
+  if (chain.length) {
+    lines.push('', '[سلسلة التعليق الذي رد عليه صاحب التاغ]');
+    chain.forEach(c => {
+      lines.push(nameOf(c.author_id) + ': ' +
+        String(c.body || '').slice(0, 600));
+    });
+  }
   if (thread.length) {
-    lines.push('', '[آخر التعليقات]');
+    lines.push('', '[آخر تعليقات النقاش]');
     thread.forEach(c => {
       lines.push(nameOf(c.author_id) + ': ' +
-        String(c.body || '').slice(0, 800));
+        String(c.body || '').slice(0, 400));
     });
   }
   const mentionContinuation = isContinuation(triggerText);
   const lastAssistantComment = thread.filter(c => c.author_id === ASSISTANT_ID).pop();
+  lines.push('', '[التعليق/المنشور الذي عمل لك تاغ]',
+    nameOf(userId) + ': ' + triggerText.slice(0, 1000));
   lines.push('',
     mentionContinuation
-      ? 'المطلوب: المستخدم كتب «متابعة» — أكمل آخر تعليق لك في هذا النقاش من حيث توقف، دون تكرار.'
+      ? 'المطلوب: صاحب التاغ كتب «متابعة» مع التاغ — أكمل آخر تعليق لك في هذا النقاش من حيث توقف، دون تكرار، وبنفس سياق النقاش.'
       : kind === 'post'
-        ? 'المطلوب: رد بتعليق عام على هذا المنشور الذي ذكرك فيه صاحبه.'
-        : 'المطلوب: رد بتعليق عام على آخر تعليق موجه إليك في هذا النقاش.');
-  const turns = [{ role: 'user', text: lines.join('\n').slice(0, 9000), images: [], pdfs: [] }];
+        ? 'المطلوب: افهم موضوع المنشور ورد بتعليق عام على طلب صاحبه الذي عمل لك تاغ.'
+        : 'المطلوب: افهم الحاصل في النقاش من النصوص السابقة، ورد بتعليق عام على نقطة صاحب التاغ تحديداً.');
+  /* Cap total context for the slow gateway, keeping head (post) + tail
+     (chain/trigger/request) so the tagger's point is never cut off. */
+  let contextText = lines.join('\n');
+  if (contextText.length > 8500) {
+    contextText = contextText.slice(0, 2500) +
+      '\n[...حُذف جزء من التعليقات الوسطى لطول النقاش]\n' +
+      contextText.slice(-5800);
+  }
+  const turns = [{ role: 'user', text: contextText, images: [], pdfs: [] }];
 
   let text;
   try {
