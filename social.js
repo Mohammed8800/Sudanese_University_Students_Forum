@@ -483,7 +483,7 @@
   };
   /* Resolves to the server JSON (or null); never throws.
      Retry-until-success (user rule 2026-12-12): transient failure is
-     retried every 5s until the successful reply arrives — only the
+     retried every 10s until the successful reply arrives — only the
      successful comment is ever delivered, no «تعذر» message. */
   window.aiMentionCheck = async function (o) {
     if (!o || !o.id || !window.forumAuth) return null;
@@ -510,7 +510,7 @@
            'eligibility_unavailable'].indexOf(j.error) === -1)) {
         return j;
       }
-      await new Promise(function (res) { setTimeout(res, 5000); });
+      await new Promise(function (res) { setTimeout(res, 10000); });
     }
   };
 })();
