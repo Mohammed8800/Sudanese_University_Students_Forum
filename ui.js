@@ -381,6 +381,38 @@
     var d = document.createElement('div'); d.appendChild(t.content.cloneNode(true)); return d.innerHTML;
   };
   window.stripHTML = function (h) { var d = document.createElement('div'); d.innerHTML = h; return d.textContent || ''; };
+  /* Long text: Facebook-style see more/less + safe **bold** markdown */
+  var escT = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  window.fmtRich = function (text) {
+    var h = escT(text);
+    h = h.replace(/\*\*([^*\n][^*]*?)\*\*/g, '<strong>$1</strong>');
+    h = h.replace(/(^|[^*])\*([^\s*][^*\n]*?)\*/g, '$1<em>$2</em>');
+    h = h.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    return h.replace(/\n/g, '<br>');
+  };
+  window.longText = function (text, lang, preHTML) {
+    var plain = String(text == null ? '' : text);
+    var html = preHTML != null ? preHTML : window.fmtRich(plain);
+    if (plain.length <= 400 && plain.split('\n').length <= 6) return html;
+    var more = lang == 'en' ? 'See more' : 'عرض المزيد', less = lang == 'en' ? 'See less' : 'عرض أقل';
+    return '<span class="lt"><span class="ltx">' + html + '</span> <button type="button" class="ltbtn" data-lt data-more="\u2026 ' + more + '" data-less="' + less + '" aria-expanded="false">\u2026 ' + more + '</button></span>';
+  };
+  window.longTextAuto = function (body, lang) {
+    var raw = String(body == null ? '' : body);
+    var hasTags = /<(b|strong|i|em|u|br|span|div|p|font)[\s>]/i.test(raw);
+    var plain = hasTags ? window.stripHTML(raw) : raw;
+    return window.longText(plain, lang, hasTags ? window.safeHTML(raw) : null);
+  };
+  if (!window.__ltCloser) { window.__ltCloser = 1;
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-lt]'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      var wrap = b.closest('.lt'); if (!wrap) return;
+      var open = wrap.classList.toggle('open');
+      b.textContent = open ? b.dataset.less : b.dataset.more;
+      b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
   var css = '.ic.up{transform:rotate(-90deg)}.ic{flex:none;vertical-align:middle}html[dir=ltr] .ic.dir{transform:scaleX(-1)}html[dir=rtl] .ic.snd{transform:scaleX(-1)}.rxi{flex:none;display:block}' +
     '.rxw{position:relative;display:inline-block}.rxb{border:1.5px solid #dde1ec;background:#fafbfe;color:#0b1f3f;font:inherit;font-weight:700;font-size:13.5px;height:38px;border-radius:999px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}' +
     '.rxp{position:absolute;bottom:calc(100% + 8px);inset-inline-start:0;display:flex;gap:4px;background:#fff;border-radius:999px;padding:6px 10px;box-shadow:0 10px 30px #0b1f3f45;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .15s,transform .15s,visibility 0s .15s;z-index:40}' +
@@ -407,6 +439,7 @@
     '.pcard .mnu button.on,.post .mnu button.on{color:#b8860b}.pcard .mnu button.on svg,.post .mnu button.on svg{fill:#d4a533;stroke:#b8860b}' +
     '.pcard .mnu button.danger,.post .mnu button.danger{color:#dc2626}.pcard .mnu button.danger:hover,.post .mnu button.danger:hover{background:#fef2f2}' +
     '.rr{display:flex;gap:10px;align-items:center;padding:10px 4px;font:700 14.5px Tajawal,Poppins,sans-serif;color:#0b1f3f;cursor:pointer}.rr input{accent-color:#d4a533;width:18px;height:18px;flex:none}';
+  css += '.lt{display:block}.ltx{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}.lt.open .ltx{display:block;-webkit-line-clamp:unset;overflow:visible}.ltbtn{border:0;background:none;padding:2px 0;cursor:pointer;font:inherit;font-weight:800;color:#16315f}.ltbtn:hover{color:#b8860b;text-decoration:underline}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   var defs = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
     '<linearGradient id="rxY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset="1" stop-color="#f5a524"/></linearGradient>' +

@@ -174,7 +174,7 @@ function open(id){cur=id;const c=C();c.un=0;sq='';sb=0;rp=null;ed=null;sc=0;stop
 function bub(m,c,t,k){if(m.hid)return'';const me=!m[1],s=c.g&&!me?`<a class="s" href="profile.html?u=${m[1]}">${nm(m[1],L)}</a>`:'';
 const q=m.q&&!m.del?`<div class="q" data-qj="${c.s.indexOf(m.q)}"><b>${who(m.q)}</b><span>${prevH(m.q,t)}</span></div>`:'';let b,kk=m[0];
 if(m.del)return `<div class="b del ${me?'me':''}" id="m${k}">${ic('block',14)} ${t.delmsg}<span class="t">${m[3]}</span></div>`;
-if(kk=='t')b=hl(pick(m[2]));
+if(kk=='t'){const _tx=pick(m[2]);const _rich=hl(_tx).replace(/\*\*([^*\n][^*]*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');b=window.longText?longText(_tx,L,_rich):_rich;}
 else if(kk=='i')b=`<img class="pic" src="${m[2]}" alt="" data-lb>${m.cap?`<div class="cap">${hl(m.cap)}</div>`:''}`;
 else if(kk=='g')b=`<img class="pic gf" src="${m[2]}" alt="GIF">${m.cap?`<div class="cap">${hl(m.cap)}</div>`:''}`;
 else if(kk=='vd')b=`<video controls preload="metadata" src="${m[2]}"></video>${m.cap?`<div class="cap">${hl(m.cap)}</div>`:''}`;
