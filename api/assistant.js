@@ -49,7 +49,6 @@
  *   GEMINI_MODEL              optional (default gemini-2.5-flash)
  *   GEMINI_FALLBACK_MODEL     optional (default gemini-2.0-flash, used if
  *                             the primary model id is rejected with 404)
- *   AI_DAILY_LIMIT            optional (default 30 replies/user/day)
  *
  * Mention mode (2026-12-12; narrowed same day by user request «يقدر يرد
  * لما تعمل ليه تاغ بس، ويقدر النصوص السابقة ويفهم الحاصل ويرد عليك حسب
@@ -66,7 +65,7 @@
  * tagger's point in context. One reply per
  * trigger, claimed atomically in public.ai_mention_replies (migration
  * forum-ai-mention-20261212.sql) so the daily cron and double-taps cannot
- * double-reply. Same provider chain + 30/day limit; failure = no public
+ * double-reply. Same provider chain, no daily quota (user: «بدون حد» 2026-12-12); failure = no public
  * reply (never a fake apology comment), logged [assistant-mention].
  *
  * Reply length + continuation (2026-12-12, user request «خليه عندو حد
@@ -134,7 +133,6 @@ const SYSTEM_PROMPT = [
 ].join('\n');
 
 const MSG = {
-  limit: 'وصلت للحد اليومي من ردود المساعد الذكي (30 رداً في اليوم). جرّب بكرة إن شاء الله، أو اسأل زملاءك في أقسام المنتدى.',
   quota: 'عذراً، خدمة المساعد الذكي مشغولة الآن بسبب ضغط الاستخدام. حاول بعد قليل.',
   fail: 'عذراً، تعذّر على المساعد الذكي الرد الآن. حاول مرة أخرى بعد قليل.',
   tooLong: 'رسالتك طويلة جداً. اختصرها أو قسّمها على أكثر من رسالة.',
@@ -216,8 +214,7 @@ function env() {
     serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
     supabaseUrl: (process.env.SUPABASE_URL || DEFAULT_SUPABASE_URL).replace(/\/+$/, ''),
     model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
-    fallbackModel: process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.0-flash',
-    dailyLimit: Math.max(1, parseInt(process.env.AI_DAILY_LIMIT || '30', 10) || 30)
+    fallbackModel: process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.0-flash'
   };
 }
 
@@ -621,6 +618,32 @@ async function generateReply(cfg, turns, opts) {
       logErr('provider_' + p.name, e);
     }
   }
+  /* 2026-12-12 logs: free gateway models returned fast 503 «Free models
+     are temporarily unavailable» for BOTH models, so the whole chain
+     died in ~2s. If every provider failed fast with a transient
+     429/503, wait briefly and run one more round over the non-Gemini
+     providers (Gemini 403 is permanent for this project). */
+  const elapsedMs = PROVIDER_BUDGET_MS - (deadline - Date.now());
+  const transient = lastErr && (lastErr.status === 429 || lastErr.status === 503);
+  if (transient && elapsedMs < 15000 && !pdfUnreadable) {
+    await new Promise(r => setTimeout(r, 5000));
+    for (const p of list) {
+      if (p.name === 'gemini') continue;
+      const remaining = deadline - Date.now();
+      if (remaining < 3000) break;
+      try {
+        return await p.call(cfg, turns, {
+          timeoutMs: Math.max(remaining, 3000),
+          system: opts && opts.system,
+          maxTokens: opts && opts.maxTokens
+        });
+      } catch (e) {
+        if (e && e.code === 'pdf_unreadable') pdfUnreadable = true;
+        else if (!(e && e.code === 'vision_unavailable')) lastErr = e;
+        logErr('provider_retry_' + p.name, e);
+      }
+    }
+  }
   const err = lastErr || new Error('no_provider');
   if (pdfUnreadable) err.code = 'pdf_unreadable';
   /* Honest image bubble only when no vision provider is configured at
@@ -882,21 +905,6 @@ async function verifyCaller(cfg, req) {
   return me.data.id;
 }
 
-/* Atomic 30/day check-and-increment; returns true/false, throws on RPC
-   failure (fail closed: never call a provider unmetered). */
-async function checkDailyLimit(cfg, userId) {
-  const rl = await sbFetch(cfg, '/rest/v1/rpc/ai_check_and_increment', {
-    method: 'POST',
-    body: { p_user: userId, p_limit: cfg.dailyLimit }
-  });
-  if (!rl.ok) {
-    const err = new Error('rpc_http_' + rl.status);
-    err.data = rl.data;
-    throw err;
-  }
-  return rl.data !== false;
-}
-
 async function handleMention(cfg, req, res, body) {
   const kind = body.kind === 'post' ? 'post' : 'comment';
   const triggerId = String(body.id || '');
@@ -995,20 +1003,6 @@ async function handleMention(cfg, req, res, body) {
   const releaseClaim = () => sbFetch(cfg,
     '/rest/v1/ai_mention_replies?trigger_kind=eq.' + kind +
     '&trigger_id=eq.' + triggerId, { method: 'DELETE' }).catch(() => null);
-
-  /* Daily limit (shared with DM assistant). */
-  let allowed;
-  try {
-    allowed = await checkDailyLimit(cfg, userId);
-  } catch (e) {
-    mlog('rate_limit_rpc', e, { data: e.data });
-    await releaseClaim();
-    return send(res, 503, { ok: false, error: 'rate_limit_unavailable', message: MSG.fail });
-  }
-  if (!allowed) {
-    await releaseClaim();
-    return send(res, 200, { ok: false, error: 'daily_limit', message: MSG.limit });
-  }
 
   /* Context understanding: the post + parent chain + recent thread
      (names included), as one turn, so the reply fits the discussion. */
@@ -1193,23 +1187,7 @@ async function handler(req, res) {
     return send(res, 403, { ok: false, error: 'not_assistant_chat' });
   }
 
-  /* 3) Daily rate limit (atomic check-and-increment RPC). The migration
-        grants EXECUTE to authenticated AND service_role; this call uses
-        the service-role key. */
-  let allowed;
-  try {
-    allowed = await checkDailyLimit(cfg, userId);
-  } catch (e) {
-    /* If the RPC is missing/fails, fail open is wrong for quota safety:
-       refuse politely instead of calling a provider unmetered. */
-    logErr('rate_limit_rpc', e, { data: e.data });
-    const reply = await insertAssistantMessage(cfg, conversationId, MSG.fail).catch(() => null);
-    return send(res, 503, { ok: false, error: 'rate_limit_unavailable', message: MSG.fail, reply });
-  }
-  if (!allowed) {
-    const reply = await insertAssistantMessage(cfg, conversationId, MSG.limit).catch(() => null);
-    return send(res, 200, { ok: false, error: 'daily_limit', message: MSG.limit, reply });
-  }
+  /* 3) No daily quota — user rule 2026-12-12: «بدون حد». */
 
   /* 4) Recent context: text turns + attachments sent since the
         assistant's last reply (the student's current request). */
