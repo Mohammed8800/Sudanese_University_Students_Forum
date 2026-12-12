@@ -53,12 +53,15 @@
  *
  * Mention mode (2026-12-12; narrowed same day by user request «يقدر يرد
  * لما تعمل ليه تاغ بس، ويقدر النصوص السابقة ويفهم الحاصل ويرد عليك حسب
- * فهمك»): POST {mode:'mention', kind:'comment'|'post', id} with the
- * author's JWT. TAG-ONLY: the assistant replies publicly as a comment
- * ONLY when the post/comment explicitly mentions it (@مساعد المنتدى
- * variants / @assistant) — comments on its own posts and replies to its
- * comments no longer auto-trigger (a «متابعة» comment must also tag;
- * DM «متابعة» is unchanged). It reads the post, the parent chain and
+ * فهمك», then widened by «ويقدر يرد على تعليق شخص اول مرة يعلق منشور
+ * معين لمساعد المنتدى حسب المنشور»): POST {mode:'mention',
+ * kind:'comment'|'post', id} with the author's JWT. The assistant
+ * replies publicly as a comment ONLY when (a) the post/comment
+ * explicitly mentions it (@مساعد المنتدى variants / @assistant), or
+ * (b) it is the author's FIRST comment on one of the assistant's own
+ * posts (top-level; later comments by the same author on that post and
+ * replies-to-comments still need a tag; a «متابعة» comment must also
+ * tag; DM «متابعة» is unchanged). It reads the post, the parent chain and
  * the recent thread first, understands the discussion, and answers the
  * tagger's point in context. One reply per
  * trigger, claimed atomically in public.ai_mention_replies (migration
@@ -840,6 +843,17 @@ const MENTION_SYSTEM = SYSTEM_PROMPT + '\n' + [
   'إذا كان التعليق مجرد تحية أو شكر، رد بترحيب قصير واعرض المساعدة في الدراسة.'
 ].join('\n');
 
+/* First-comment exception: author commenting for the first time on one
+   of the assistant's own posts (no tag needed). Reply according to
+   that post's topic and the comment itself. */
+const FIRST_COMMENT_SYSTEM = SYSTEM_PROMPT + '\n' + [
+  'أنت الآن ترد علناً في تعليق داخل منتدى، على طالب يعلّق لأول مرة على منشورك أنت (منشور مساعد المنتدى)، دون أن يعمل لك تاغ.',
+  'رحّب به باسمه إن عرفته ترحيباً قصيراً، ثم رد على تعليقه حسب موضوع منشورك نفسه: اربط ردك بما كتبته في المنشور وبما قاله هو، وأجب عن سؤاله أو علّق على رأيه أو أكمل النقاش بسؤال مفيد يدعوه للمشاركة.',
+  'اقرأ النصوص السابقة وافهم الحاصل في النقاش قبل الرد، ولا تكرر ما قاله غيرك إلا لتوضيح أو تصحيح، ولا ترد رداً عاماً منفصلاً عن موضوع المنشور.',
+  'ردك تعليق عام يقرأه الجميع: كن مختصراً ومفيداً (حتى 1200 حرف تقريباً)، بلمسة سودانية ودودة،',
+  'ولا تذكر نفسك بـ @، ولا تدّعِ أنك إنسان، ولا تنشر أي بيانات خاصة.'
+].join('\n');
+
 /* @مساعد المنتدى / @مساعد_المنتدى / @مساعدالمنتدى / @assistant
    (diacritics/tatweel stripped before matching). */
 function mentionsAssistant(text) {
@@ -932,14 +946,36 @@ async function handleMention(cfg, req, res, body) {
   if (!post) return send(res, 404, { ok: false, error: 'not_found' });
   if (post.is_locked) return send(res, 200, { ok: false, error: 'locked' });
 
-  /* Eligibility: TAG-ONLY (user rule 2026-12-12). An explicit @mention
-     is required — comments on the assistant's own posts, replies to its
-     comments, and a bare «متابعة» comment no longer trigger a reply. */
+  /* Eligibility (user rules 2026-12-12): explicit @mention, OR the
+     author's first-ever comment on one of the assistant's own posts
+     (top-level only). Later comments by the same author on that post,
+     replies-to-comments, and a bare «متابعة» comment still need a tag. */
   const triggerText = kind === 'post'
     ? (trigger.title || '') + '\n' + (trigger.body || '')
     : (trigger.body || '');
-  if (!mentionsAssistant(triggerText)) {
-    return send(res, 200, { ok: false, error: 'not_mentioned' });
+  const tagged = mentionsAssistant(triggerText);
+  let firstComment = false;
+  if (!tagged) {
+    if (kind !== 'comment' || trigger.parent_id ||
+        post.author_id !== ASSISTANT_ID) {
+      return send(res, 200, { ok: false, error: 'not_mentioned' });
+    }
+    /* First time on THIS post: no earlier comment (top-level or reply)
+       by this author on it. Fail closed if the check cannot run. */
+    const prior = await sbFetch(cfg,
+      '/rest/v1/comments?post_id=eq.' + postId +
+      '&author_id=eq.' + userId +
+      '&select=id,created_at&order=created_at.asc&limit=2');
+    if (!prior.ok || !Array.isArray(prior.data)) {
+      mlog('first_comment_check', new Error('prior_http_' + prior.status),
+        { data: prior.data });
+      return send(res, 503, { ok: false, error: 'eligibility_unavailable' });
+    }
+    firstComment = prior.data.length === 1 &&
+      prior.data[0].id === trigger.id;
+    if (!firstComment) {
+      return send(res, 200, { ok: false, error: 'not_first_comment' });
+    }
   }
 
   /* Claim the trigger atomically: one assistant reply per trigger, even
@@ -1026,16 +1062,20 @@ async function handleMention(cfg, req, res, body) {
         String(c.body || '').slice(0, 400));
     });
   }
-  const mentionContinuation = isContinuation(triggerText);
+  const mentionContinuation = tagged && isContinuation(triggerText);
   const lastAssistantComment = thread.filter(c => c.author_id === ASSISTANT_ID).pop();
-  lines.push('', '[التعليق/المنشور الذي عمل لك تاغ]',
+  lines.push('', firstComment
+    ? '[أول تعليق لهذا الطالب على منشورك]'
+    : '[التعليق/المنشور الذي عمل لك تاغ]',
     nameOf(userId) + ': ' + triggerText.slice(0, 1000));
   lines.push('',
     mentionContinuation
       ? 'المطلوب: صاحب التاغ كتب «متابعة» مع التاغ — أكمل آخر تعليق لك في هذا النقاش من حيث توقف، دون تكرار، وبنفس سياق النقاش.'
-      : kind === 'post'
-        ? 'المطلوب: افهم موضوع المنشور ورد بتعليق عام على طلب صاحبه الذي عمل لك تاغ.'
-        : 'المطلوب: افهم الحاصل في النقاش من النصوص السابقة، ورد بتعليق عام على نقطة صاحب التاغ تحديداً.');
+      : firstComment
+        ? 'المطلوب: هذا أول تعليق لهذا الطالب على منشورك — رحّب به ورد على تعليقه حسب موضوع منشورك ونص تعليقه، وافهم الحاصل في النقاش من النصوص السابقة.'
+        : kind === 'post'
+          ? 'المطلوب: افهم موضوع المنشور ورد بتعليق عام على طلب صاحبه الذي عمل لك تاغ.'
+          : 'المطلوب: افهم الحاصل في النقاش من النصوص السابقة، ورد بتعليق عام على نقطة صاحب التاغ تحديداً.');
   /* Cap total context for the slow gateway, keeping head (post) + tail
      (chain/trigger/request) so the tagger's point is never cut off. */
   let contextText = lines.join('\n');
@@ -1051,7 +1091,7 @@ async function handleMention(cfg, req, res, body) {
     text = await generateReply(cfg, turns, {
       system: mentionContinuation
         ? continuationSystem(MENTION_SYSTEM, lastAssistantComment && lastAssistantComment.body)
-        : MENTION_SYSTEM,
+        : firstComment ? FIRST_COMMENT_SYSTEM : MENTION_SYSTEM,
       maxTokens: 800
     });
   } catch (e) {
@@ -1093,7 +1133,9 @@ async function handleMention(cfg, req, res, body) {
       post_id: postId, comment_id: reply.id
     }
   }).catch(() => null);
-  console.error('[assistant-mention] ok', JSON.stringify({ kind, postId }));
+  console.error('[assistant-mention] ok', JSON.stringify({
+    kind, postId, reason: firstComment ? 'first_comment' : 'tag'
+  }));
   return send(res, 200, {
     ok: true,
     reply: {
@@ -1272,7 +1314,7 @@ module.exports._internals = {
   ASSISTANT_ID, SYSTEM_PROMPT, MSG, MAX_INPUT_CHARS, MAX_ATTACH_BYTES,
   mimeOf, extractPdfText, pdfTextLooksReal,
   env, providers, generateReply, callGroq, callDeepSeek, callGemini,
-  mentionsAssistant, handleMention, MENTION_SYSTEM,
+  mentionsAssistant, handleMention, MENTION_SYSTEM, FIRST_COMMENT_SYSTEM,
   capReply, isContinuation, continuationSystem,
   REPLY_CAP_CHARS, MENTION_CAP_CHARS
 };
