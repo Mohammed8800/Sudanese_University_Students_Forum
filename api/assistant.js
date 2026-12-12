@@ -594,15 +594,15 @@ function providers(cfg) {
   return list;
 }
 
-/* Retry-until-success (user rule 2026-12-12: «يعد المحاولات كل ٣ ثوان
+/* Retry-until-success (user rule 2026-12-12: «يعد المحاولات كل ٥ ثوان
    لحد ما تنجح الرسالة ويرسل الرسالة الناجحة فقط سوا تعليق أو غيره»):
-   rounds over the provider chain every 3s until a reply succeeds or
+   rounds over the provider chain every 5s until a reply succeeds or
    the function budget (maxDuration 60s) runs out; the client then
-   re-calls every 3s until success, so no «تعذر» bubble/comment is
+   re-calls every 5s until success, so no «تعذر» bubble/comment is
    ever delivered for a transient failure. Permanent conditions
    (unreadable PDF / no vision provider) are not retried — retrying
    cannot heal them and the student gets the honest explanation. */
-const RETRY_WAIT_MS = 3000;
+const RETRY_WAIT_MS = 5000;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function generateReply(cfg, turns, opts) {
@@ -647,7 +647,7 @@ async function generateReply(cfg, turns, opts) {
     const remaining = deadline - Date.now();
     if (remaining <= RETRY_WAIT_MS + 3000) {
       const err = lastErr || new Error('ai_failed');
-      err.retry = true; /* client re-calls every 3s until success */
+      err.retry = true; /* client re-calls every 5s until success */
       throw err;
     }
     await sleep(RETRY_WAIT_MS);
@@ -1250,7 +1250,7 @@ async function handler(req, res) {
   /* Providers expect the first turn to be from the user. */
   while (turns.length && turns[0].role !== 'user') turns.shift();
 
-  /* Retry dedupe: the client re-calls every 3s until success; if a
+  /* Retry dedupe: the client re-calls every 5s until success; if a
      previous call already inserted the reply but its response was
      lost, history ends with the assistant reply and no newer user
      message — return that same reply instead of generating another. */
@@ -1306,7 +1306,7 @@ async function handler(req, res) {
     /* Permanent, informative cases only (unreadable PDF / image with
        no vision provider): explain honestly, retrying cannot heal.
        Every transient failure inserts NOTHING — the client retries
-       every 3s until the successful reply arrives (user rule). */
+       every 5s until the successful reply arrives (user rule). */
     if (e && (e.code === 'pdf_unreadable' ||
               e.code === 'vision_unavailable')) {
       const friendly = e.code === 'pdf_unreadable'
