@@ -19,6 +19,13 @@
  *      available the student gets an honest Arabic reply). The gateway's
  *      second free model (DEEPSEEK_MODEL2, default subq-savant-1.4-free,
  *      same key/base) is tried right after it within the time budget.
+ *   0. WorkBuddy DeepSeek-V4.1-Flash (2026-12-16, user approved the
+ *      unofficial route despite ban risk; free 0.00x while it lasts).
+ *      Own minimal client: POST www.workbuddy.ai/v2/chat/completions,
+ *      stream-only SSE, access key as X-API-Key + Bearer + X-User-Id
+ *      anonymous_<last8> (as WorkBuddy's CLI sends it). Text/PDF-text
+ *      only; image turns skip to Groq vision. Any failure (ban, expiry
+ *      2026-12-31, 429 window) falls through to Groq/GLM chain below.
  *   3. Gemini (fallback, only if GEMINI_API_KEY is set).
  * A provider is skipped entirely when its key is absent. Any provider
  * failure (429/5xx/timeout) falls through to the next in the chain.
@@ -36,6 +43,8 @@
  * unsupported files likewise get an honest Arabic reply.
  *
  * Env vars (set in Vercel, NEVER hardcode):
+ *   WORKBUDDY_API_KEY         optional WorkBuddy access key (skipped if absent)
+ *   WORKBUDDY_MODEL           optional (default deepseek-v4.1-flash)
  *   GROQ_API_KEY              primary provider key
  *   DEEPSEEK_API_KEY          optional DeepSeek gateway key
  *   DEEPSEEK_BASE_URL         optional (default https://api.runcomputer.id/v1)
@@ -102,6 +111,7 @@ const MAX_PDF_TEXT_CHARS = 14000;
    timer, and one retry with an even smaller payload. */
 const PROVIDER_BUDGET_MS = 52000;
 const GROQ_TIMEOUT_MS = 30000;
+const WORKBUDDY_TIMEOUT_MS = 25000; /* leave budget for Groq fallback */
 const GEMINI_TIMEOUT_MS = 20000;
 /* 2026-12-12 10:15 CAT logs: even the reduced payload (5,151 chars)
    hung past 25s and the retry (4,331 chars) past 20s, while a 2,736-char
@@ -201,6 +211,8 @@ function logErr(stage, e, extra) {
 
 function env() {
   return {
+    workbuddyKey: process.env.WORKBUDDY_API_KEY || '',
+    workbuddyModel: process.env.WORKBUDDY_MODEL || 'deepseek-v4.1-flash',
     groqKey: process.env.GROQ_API_KEY || '',
     groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
     groqVisionModel: process.env.GROQ_VISION_MODEL ||
@@ -253,6 +265,115 @@ function turnText(t, pdfCap) {
     }
   });
   return text;
+}
+
+
+/* ---- WorkBuddy DeepSeek-V4.1-Flash (unofficial, user-approved) ------- */
+/* Text and extracted-PDF-text only; image turns throw vision_unavailable
+   so Groq vision handles them, unreadable PDFs pdf_unreadable (never
+   fake-read). Stream-only endpoint: collect SSE deltas, ignore
+   reasoning_content. reasoning_effort 'none' = no thinking, so the
+   small output budget goes to the answer. */
+async function callWorkBuddy(cfg, turns, opts) {
+  if (turns.some(t => t.images && t.images.length)) {
+    const err = new Error('vision_unavailable');
+    err.code = 'vision_unavailable';
+    throw err;
+  }
+  if (turns.some(t => (t.pdfs || []).some(p => !p.text))) {
+    const err = new Error('pdf_unreadable');
+    err.code = 'pdf_unreadable';
+    throw err;
+  }
+  const messages = [{ role: 'system', content: (opts && opts.system) || SYSTEM_PROMPT }];
+  turns.forEach(t => messages.push({
+    role: t.role === 'model' ? 'assistant' : 'user',
+    content: turnText(t)
+  }));
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(),
+    Math.min(WORKBUDDY_TIMEOUT_MS, (opts && opts.timeoutMs) || WORKBUDDY_TIMEOUT_MS));
+  const started = Date.now();
+  let partial = '';
+  try {
+    const res = await fetch('https://www.workbuddy.ai/v2/chat/completions', {
+      method: 'POST',
+      signal: ctrl.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-API-Key': cfg.workbuddyKey,
+        Authorization: 'Bearer ' + cfg.workbuddyKey,
+        'X-User-Id': 'anonymous_' + cfg.workbuddyKey.slice(-8)
+      },
+      body: JSON.stringify({
+        model: cfg.workbuddyModel,
+        messages,
+        max_tokens: (opts && opts.maxTokens) || MAX_OUTPUT_TOKENS,
+        temperature: 0.7,
+        reasoning_effort: 'none',
+        stream: true
+      })
+    });
+    if (!res.ok) {
+      let data = null;
+      try { data = await res.json(); } catch (e) { /* ignore */ }
+      const apiMsg = data && data.error && (data.error.message || data.error.code);
+      const err = new Error('workbuddy_http_' + res.status + (apiMsg ? ': ' + apiMsg : ''));
+      err.status = res.status;
+      err.model = cfg.workbuddyModel;
+      logErr('workbuddy', err, { model: cfg.workbuddyModel, ms: Date.now() - started });
+      throw err;
+    }
+    const ctype = (res.headers && res.headers.get &&
+      res.headers.get('content-type')) || '';
+    if (ctype.indexOf('text/event-stream') !== -1 && res.body &&
+        typeof res.body.getReader === 'function') {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+      for (;;) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buf += decoder.decode(chunk.value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf('\n')) !== -1) {
+          const line = buf.slice(0, idx).trim();
+          buf = buf.slice(idx + 1);
+          if (line.indexOf('data:') !== 0) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === '[DONE]') continue;
+          try {
+            const j = JSON.parse(payload);
+            const delta = j.choices && j.choices[0] &&
+              ((j.choices[0].delta && j.choices[0].delta.content) ||
+               (j.choices[0].message && j.choices[0].message.content));
+            if (delta) partial += delta;
+          } catch (e) { /* keep collecting */ }
+        }
+      }
+    } else {
+      let data = null;
+      try { data = await res.json(); } catch (e) { /* ignore */ }
+      const content = data && data.choices && data.choices[0] &&
+        data.choices[0].message && data.choices[0].message.content;
+      partial = Array.isArray(content)
+        ? content.map(part => (part && part.text) || '').join('')
+        : String(content || '');
+    }
+    const clean = partial.trim();
+    if (!clean) {
+      const err = new Error('workbuddy_empty');
+      err.model = cfg.workbuddyModel;
+      logErr('workbuddy', err, { model: cfg.workbuddyModel, ms: Date.now() - started });
+      throw err;
+    }
+    console.error('[assistant] workbuddy_ok', JSON.stringify({
+      model: cfg.workbuddyModel, ms: Date.now() - started, outChars: clean.length
+    }));
+    return clean;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /* ---- Groq (primary) --------------------------------------------------- */
@@ -584,6 +705,7 @@ async function callGemini(cfg, turns, opts) {
    cannot, so image turns skip it. */
 function providers(cfg) {
   const list = [];
+  if (cfg.workbuddyKey) list.push({ name: 'workbuddy', call: callWorkBuddy, vision: false });
   if (cfg.groqKey) list.push({ name: 'groq', call: callGroq, vision: true });
   if (cfg.deepseekKey) list.push({ name: 'deepseek', call: callDeepSeek, vision: false });
   if (cfg.deepseekKey && cfg.deepseekModel2 && cfg.deepseekModel2 !== cfg.deepseekModel) {
@@ -621,7 +743,7 @@ async function generateReply(cfg, turns, opts) {
     let permanent = false;
     for (const p of list) {
       /* Gemini 403 is permanent for this project: try it once only. */
-      if (round > 1 && p.name === 'gemini') continue;
+      if (round > 1 && (p.name === 'gemini' || p.name === 'workbuddy')) continue;
       const remaining = deadline - Date.now();
       if (remaining < 3000 && round > 1) break;
       try {
@@ -1350,7 +1472,7 @@ module.exports.config = { maxDuration: 60 };
 module.exports._internals = {
   ASSISTANT_ID, SYSTEM_PROMPT, MSG, MAX_INPUT_CHARS, MAX_ATTACH_BYTES,
   mimeOf, extractPdfText, pdfTextLooksReal,
-  env, providers, generateReply, callGroq, callDeepSeek, callGemini,
+  env, providers, generateReply, callWorkBuddy, callGroq, callDeepSeek, callGemini,
   mentionsAssistant, handleMention, MENTION_SYSTEM, FIRST_COMMENT_SYSTEM,
   capReply, isContinuation, continuationSystem,
   REPLY_CAP_CHARS, MENTION_CAP_CHARS
