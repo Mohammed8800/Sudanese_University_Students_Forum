@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin.html
+Disallow: /chat.html
 Disallow: /email-confirm-signup.html
 
 Sitemap: https://sudanese-university-students-forum.cv/sitemap.xml
