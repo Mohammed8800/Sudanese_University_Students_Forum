@@ -1,6 +1,80 @@
 {
   "headers": [
-    { "source": "/(.*)\\.(html|js)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }] },
-    { "source": "/media/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
+    {
+      "source": "/(.*)\\.(html|js)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/media/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/index",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/forum",
+      "destination": "/forum.html",
+      "permanent": true
+    },
+    {
+      "source": "/section",
+      "destination": "/section.html",
+      "permanent": true
+    },
+    {
+      "source": "/post",
+      "destination": "/post.html",
+      "permanent": true
+    },
+    {
+      "source": "/events",
+      "destination": "/events.html",
+      "permanent": true
+    },
+    {
+      "source": "/planner",
+      "destination": "/planner.html",
+      "permanent": true
+    },
+    {
+      "source": "/groups",
+      "destination": "/groups.html",
+      "permanent": true
+    },
+    {
+      "source": "/login",
+      "destination": "/login.html",
+      "permanent": true
+    },
+    {
+      "source": "/profile",
+      "destination": "/profile.html",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.sudanese-university-students-forum.cv"
+        }
+      ],
+      "destination": "https://sudanese-university-students-forum.cv/:path*",
+      "permanent": true
+    }
   ]
 }
